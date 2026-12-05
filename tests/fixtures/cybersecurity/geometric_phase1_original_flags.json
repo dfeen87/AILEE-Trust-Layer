@@ -1,0 +1,36 @@
+{
+  "flags_by_seed": {
+    "20260529": {
+      "A_existing": "sha256:d1cdb3eb8d8331d298cd702a7598199c6edeffdb269df05ff834996c3428c136",
+      "B_full_box": "sha256:b1b7a8fafbe365aa15c62d8ca1de1edd4529448bc883834f8dacf72c1475b375",
+      "B_full_sphere": "sha256:17206336cdc791d13742183f7c0400933deacbc44976d15edb9cbf4f1f593f38",
+      "C_rational_box": "sha256:27e9e6c51f00548f4be69d088a585acb0ff5619dee5576a207111fe5e4e0f651",
+      "C_rational_sphere": "sha256:63bc968f2e486372b5987b7560ef9ae93bfb4cdf474286ff068a850cd68f3168",
+      "C_sqrt2_box": "sha256:15876e08316b4ce165fe19d0171a1fded7c47eea5b6b0c953155d84be60e371b",
+      "C_sqrt2_sphere": "sha256:63bc968f2e486372b5987b7560ef9ae93bfb4cdf474286ff068a850cd68f3168",
+      "D_covariance": "sha256:ab14758902faad59ee899479321fcd0035d347011fccf0588a06a19ea56e51d7"
+    },
+    "20260601": {
+      "A_existing": "sha256:66fb4f10217dd513e49649047e5d3098c25bda959c252c7ad0e040b4f3bfd087",
+      "B_full_box": "sha256:b2d96ce9bf5ddf1687c6c9217bab19eb9eff242152ec3da7df4034c4e3d94c22",
+      "B_full_sphere": "sha256:37fe2ac50667d48f14379ffc4aaee86b553bfc7869332822e4ace76031425eef",
+      "C_rational_box": "sha256:144d86149fa7ffa91359170c1fced4f632d8f7ddd6ef58290431b8df7415437e",
+      "C_rational_sphere": "sha256:a7071eedfd0534d2a865432fd5a937f6112ea8a20fea9260d5626e8247f95a02",
+      "C_sqrt2_box": "sha256:144d86149fa7ffa91359170c1fced4f632d8f7ddd6ef58290431b8df7415437e",
+      "C_sqrt2_sphere": "sha256:a7071eedfd0534d2a865432fd5a937f6112ea8a20fea9260d5626e8247f95a02",
+      "D_covariance": "sha256:5f208c4a040e5db9944e21008fa25c2f40e89ddfd3ab69977e861d70a6b5a300"
+    },
+    "20260607": {
+      "A_existing": "sha256:268eb51fd93a0b22c15c469d3c9a8eff0cc73e51737d670310d1a22ae56f705a",
+      "B_full_box": "sha256:0a68e96213e681802f0af1be84f4cdcbaf2f4e0cf3abc0e0bc440ac18e4aeca6",
+      "B_full_sphere": "sha256:e7b1030192038134c92b72f68a716b3368fb0c78581ab0b715103975e12c8658",
+      "C_rational_box": "sha256:c1a05218050aabdffbb7844a382485f98f0ab8a813a19fe3f2b79be33ed42653",
+      "C_rational_sphere": "sha256:8942b0821cafb5c920d6e46f930adaf552a15d1de56391eb8d44ca32424ffff5",
+      "C_sqrt2_box": "sha256:c1a05218050aabdffbb7844a382485f98f0ab8a813a19fe3f2b79be33ed42653",
+      "C_sqrt2_sphere": "sha256:8942b0821cafb5c920d6e46f930adaf552a15d1de56391eb8d44ca32424ffff5",
+      "D_covariance": "sha256:0b0727b9dce2d6cbf542f6db862af9bf904b26f462e7ad9f5c426c657faa50d7"
+    }
+  },
+  "source_commit": "f9517ed4d3b1b5975720c78c786ec34346ffe9d8",
+  "source_functional_digest": "sha256:b1a781ce6ec289fe9a14c1bb5358e46886749cb8cfd63ca24a61bd26b7734b98"
+}

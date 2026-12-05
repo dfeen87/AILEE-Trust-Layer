@@ -6,6 +6,8 @@ from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 import json
+import pytest
+from scripts import cybersecurity_geometric_validation as validation
 
 from scripts import cybersecurity_geometric_benchmark as bench
 from ailee.domains.cybersecurity import CybersecurityGovernor
@@ -104,16 +106,11 @@ def test_covariance_reference_inverse_is_exact():
 def test_covariance_calibration_does_not_consume_held_out_and_validation_cannot_refit():
     schema = bench.feature_schema()
     projection = ProjectionConfig.identity(schema)
-    fit = bench._nominal_split(schema, bench.SEEDS[0], SplitRole.CALIBRATION, 256)
-    # Distribution-equivalent synthetic fixture for arithmetic, with disjoint IDs.
-    validation = replace(
-        fit,
-        role=SplitRole.VALIDATION,
-        seed=fit.seed + 1,
-        dataset_id="validation-control",
-        samples=tuple(
-            replace(item, sample_id="val-" + item.sample_id) for item in fit.samples
-        ),
+    fit = bench._nominal_split(
+        schema, bench.SEEDS[0], SplitRole.CALIBRATION, bench.FIT_N
+    )
+    validation = bench._nominal_split(
+        schema, bench.SEEDS[0], SplitRole.VALIDATION, bench.VALIDATION_N
     )
     model, report = bench._fit_covariance(projection, fit, validation)
     assert model is not None and report["status"] == "PASSED"
@@ -190,3 +187,123 @@ def test_archived_functional_report_has_exact_counts_and_digest():
                 + bench.SHIFT_N
                 + 10
             )
+
+
+def test_paired_match_requires_both_populations_and_aligned_predictions():
+    for labels in ([], [True] * 4, [False] * 4):
+        result = bench._matched_comparison(
+            labels, ["nominal"] * len(labels), labels, labels
+        )
+        assert (
+            result["matched_delta_s"] is None
+            and result["matched_coordinated_delta_s"] is None
+        )
+    for predictions in ([True], [1, 0]):
+        with pytest.raises(ValueError):
+            bench._matched_comparison(
+                [True, False], ["x", "nominal"], predictions, [True, False]
+            )
+
+
+@pytest.mark.parametrize(
+    "project",
+    [ProjectionConfig.paired_rational, ProjectionConfig.cut_and_project_sqrt2],
+)
+def test_two_space_expansion(project):
+    from ailee.domains.cybersecurity.geometric import CalibrationError
+
+    p = project(bench.feature_schema())
+    rows = ((-3, 2, 1, 0), (3, 2, 0, -1), (0, 0, 0, 0), (-10000, 10000, 3, 6))
+    model = validation._EnergyScore.from_fit(
+        p, [validation._energies(p, row) for row in rows[:2]]
+    )
+    for row in rows:
+        energy = validation._energies(p, row)
+        assert sum(energy, Quadratic(0)) == Quadratic(
+            sum(x * x for x in row) * p.normalizer_squared
+        )
+        assert model.projected(energy) == model.expanded(row)
+    with pytest.raises(CalibrationError, match="DEGENERATE_DATASET"):
+        validation._EnergyScore.from_fit(p, [(Quadratic(0), Quadratic(1))])
+
+
+def test_paired_uncertainty_allows_unobserved_discordance():
+    assert validation._paired_interval(bench._paired_delta([])) is None
+    lower, upper = validation._paired_interval(bench._paired_delta([0] * 200))
+    assert -0.03 < lower < 0 < upper < 0.03 and lower == -upper
+    lower, upper = validation._paired_interval(bench._paired_delta([1] * 200))
+    assert 0.94 < lower < upper == 1
+
+
+def test_two_space_validation_can_veto_without_refitting():
+    s = bench.feature_schema()
+    p = ProjectionConfig.cut_and_project_sqrt2(s)
+    fit = bench._nominal_split(s, bench.SEEDS[0], SplitRole.CALIBRATION, bench.FIT_N)
+    val = bench._nominal_split(
+        s, bench.SEEDS[0], SplitRole.VALIDATION, bench.VALIDATION_N
+    )
+    drift = replace(
+        val,
+        samples=tuple(
+            replace(row, ticks=tuple(x + 3500 for x in row.ticks))
+            for row in val.samples
+        ),
+    )
+    model, bound, report = validation._fit_two_space(p, fit, val)
+    other, other_bound, drift_report = validation._fit_two_space(p, fit, drift)
+    assert (
+        report["status"] == "PASSED"
+        and drift_report["reason"] == "VALIDATION_TARGET_MISSED"
+    )
+    assert (model, bound) == (other, other_bound)
+    assert (
+        report["fit_and_validation_score_mismatches"]
+        == drift_report["fit_and_validation_score_mismatches"]
+        == 0
+    )
+
+
+def test_frozen_case_trace_and_validation_archive():
+    old = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+    gold = json.loads(
+        ARCHIVE.with_name("geometric_phase1_original_flags.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert (
+        gold["source_functional_digest"]
+        == "sha256:b1a781ce6ec289fe9a14c1bb5358e46886749cb8cfd63ca24a61bd26b7734b98"
+    )
+    assert gold["source_commit"] == "f9517ed4d3b1b5975720c78c786ec34346ffe9d8"
+    replay = json.loads(json.dumps(old["functional"]))
+    for run in replay["runs"]:
+        for name, result in run["observations"].items():
+            result["behavior_flags_digest"] = gold["flags_by_seed"][str(run["seed"])][
+                name
+            ]
+    assert bench.verify_original(replay, old, gold) == 104448
+    replay["runs"][0]["observations"]["C_sqrt2_sphere"][
+        "behavior_flags_digest"
+    ] = "changed"
+    with pytest.raises(ValueError, match="classifications differ"):
+        bench.verify_original(replay, old, gold)
+    replay["runs"] = []
+    with pytest.raises(ValueError):
+        bench.verify_original(replay, old, gold)
+    archive = json.loads(
+        ARCHIVE.with_name("geometric_phase1_validation.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    f = archive["functional"]
+    assert archive["functional_digest"] == _fingerprint("independent-validation/v1", f)
+    assert f["protocol_commit"] == validation.PROTOCOL_COMMIT
+    assert f["seeds"] == list(validation.SEEDS) and set(validation.SEEDS).isdisjoint(
+        bench.SEEDS
+    )
+    assert f["failures"] == [] and len(f["pooled"]) == 5
+    for run in f["runs"]:
+        assert all(
+            v == {"score_mismatches": 0, "score_checks": 8960}
+            for v in run["ambient_equivalence"].values()
+        )

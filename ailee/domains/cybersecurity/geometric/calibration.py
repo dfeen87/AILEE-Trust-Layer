@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from math import sqrt
-from typing import Tuple
+from typing import Tuple, Union
 
 from .acceptance_window import (
     AcceptanceWindow,
@@ -21,6 +21,7 @@ from .acceptance_window import (
     HypersphereWindow,
     WindowKind,
     _coordinates,
+    _is_rational_window,
     _max_deviation,
     _squared_distance,
 )
@@ -35,7 +36,7 @@ from .invariants import (
 )
 from .projection import ProjectionConfig, ProjectionKind, Quadratic
 
-CALIBRATION_VERSION = "closed-order-statistic/v1"
+CALIBRATION_VERSION = "closed-order-statistic/v2"
 MAX_CALIBRATION_SAMPLES = 4096
 MIN_CALIBRATION_SAMPLES = 64
 BASIS_POINTS = 10_000
@@ -70,6 +71,7 @@ class CalibrationReason(str, Enum):
     INVALID_BOUND = "INVALID_BOUND"
     FIT_TARGET_MISSED = "FIT_TARGET_MISSED"
     VALIDATION_TARGET_MISSED = "VALIDATION_TARGET_MISSED"
+    ARTIFACT_MISMATCH = "ARTIFACT_MISMATCH"
 
 
 class CalibrationError(GeometricValidationError):
@@ -170,6 +172,7 @@ class SplitReport:
     role: SplitRole
     seed: int
     fingerprint: str
+    tick_multiset_id: str
     rate: RateEvidence
     sample_ids: Tuple[str, ...] = field(repr=False)
 
@@ -180,6 +183,7 @@ class SplitReport:
             and type(self.role) is SplitRole
             and _integer(self.seed, 0, 2**32 - 1)
             and _digest_id(self.fingerprint)
+            and _digest_id(self.tick_multiset_id)
             and type(self.rate) is RateEvidence,
             "invalid split report",
         )
@@ -224,10 +228,11 @@ class CalibrationArtifact:
             and self.calibration.workload_id == self.validation.workload_id
             and self.calibration.dataset_id != self.validation.dataset_id
             and self.calibration.seed != self.validation.seed
+            and self.calibration.tick_multiset_id != self.validation.tick_multiset_id
             and not set(self.calibration.sample_ids).intersection(
                 self.validation.sample_ids
             ),
-            "calibration artifact splits are not independent by declared identity",
+            "calibration artifact splits overlap",
         )
         tail = min(
             self.plan.target_acceptance_bps,
@@ -241,11 +246,14 @@ class CalibrationArtifact:
             ),
             "insufficient artifact sample counts",
         )
+        fit_rate = self.calibration.rate
+        rank = _target_rank(fit_rate.total, self.plan.target_acceptance_bps)
         _require(
             self.candidate_window.kind is self.plan.geometry
             and self.candidate_window.dimension == len(self.plan.center)
-            and _integer(self.ties_at_bound, 1, self.calibration.rate.total),
-            "invalid calibration artifact geometry or ties",
+            and _integer(self.ties_at_bound, 1, fit_rate.accepted)
+            and fit_rate.accepted - self.ties_at_bound < rank <= fit_rate.accepted,
+            "inconsistent calibration geometry, closed rank or ties",
         )
         if type(self.candidate_window) is HypersphereWindow:
             _require(
@@ -296,16 +304,14 @@ class CalibrationArtifact:
             self,
             "artifact_id",
             _fingerprint(
-                "calibration-artifact/v1",
+                "calibration-artifact/v2",
                 {
                     "version": self.version,
                     "schema_id": self.schema_id,
                     "projection_id": self.projection_id,
                     "plan": asdict(self.plan),
-                    "fit_split": self.calibration.fingerprint,
-                    "validation_split": self.validation.fingerprint,
-                    "calibration_rate": asdict(self.calibration.rate),
-                    "validation_rate": asdict(self.validation.rate),
+                    "fit_split": asdict(self.calibration),
+                    "validation_split": asdict(self.validation),
                     "window_id": self.candidate_window.window_id,
                     "ties_at_bound": self.ties_at_bound,
                     "status": self.status.value,
@@ -322,6 +328,10 @@ class CalibrationArtifact:
             or projection.schema.schema_id != self.schema_id
             or projection.normalizer_squared != self.candidate_window.normalizer_squared
             or projection.projected_dimension != self.candidate_window.dimension
+            or (
+                projection.kind is ProjectionKind.RATIONAL_ORTHOGONAL
+                and not _is_rational_window(self.candidate_window)
+            )
         ):
             raise CalibrationError(CalibrationReason.CONFIGURATION_MISMATCH)
         if (
@@ -330,6 +340,16 @@ class CalibrationArtifact:
         ):
             raise CalibrationError(self.reason)
         return self.candidate_window
+
+    def verify_sources(
+        self,
+        projection: ProjectionConfig,
+        calibration: CalibrationDataset,
+        validation: CalibrationDataset,
+    ) -> None:
+        """Replay the complete artifact from independently retained source frames."""
+        if self != calibrate_window(projection, self.plan, calibration, validation):
+            raise CalibrationError(CalibrationReason.ARTIFACT_MISMATCH)
 
 
 def _validate_split(
@@ -385,13 +405,25 @@ def _validate_split(
     return dataset
 
 
+def _tick_multiset_id(dataset: CalibrationDataset) -> str:
+    # Preserve multiplicities, ignoring order and declared identity.
+    return _fingerprint(
+        "calibration-tick-multiset/v1", sorted(s.ticks for s in dataset.samples)
+    )
+
+
 def _disjoint(
-    left_id: str, left_seed: int, left_ids: Tuple[str, ...], right: CalibrationDataset
+    left: Union[CalibrationDataset, SplitReport], right: CalibrationDataset
 ) -> None:
+    if isinstance(left, SplitReport):
+        left_ids, left_content = left.sample_ids, left.tick_multiset_id
+    else:
+        left_ids, left_content = _sample_ids(left), _tick_multiset_id(left)
     if (
-        left_id == right.dataset_id
-        or left_seed == right.seed
+        left.dataset_id == right.dataset_id
+        or left.seed == right.seed
         or set(left_ids).intersection(sample.sample_id for sample in right.samples)
+        or left_content == _tick_multiset_id(right)
     ):
         raise CalibrationError(CalibrationReason.SPLIT_OVERLAP)
 
@@ -423,6 +455,7 @@ def _split_report(dataset: CalibrationDataset, accepted: int) -> SplitReport:
         dataset.role,
         dataset.seed,
         fingerprint,
+        _tick_multiset_id(dataset),
         RateEvidence(accepted, len(dataset.samples)),
         _sample_ids(dataset),
     )
@@ -471,7 +504,7 @@ def calibrate_window(
     check = _validate_split(projection, plan, validation, SplitRole.VALIDATION)
     if fit.workload_id != check.workload_id:
         raise CalibrationError(CalibrationReason.CONFIGURATION_MISMATCH)
-    _disjoint(fit.dataset_id, fit.seed, _sample_ids(fit), check)
+    _disjoint(fit, check)
     fit_points = _points(projection, fit, require_diversity=True)
     score = (
         _squared_distance if plan.geometry is WindowKind.HYPERSPHERE else _max_deviation
@@ -545,7 +578,7 @@ def assess_held_out(
     if dataset.workload_id != artifact.calibration.workload_id:
         raise CalibrationError(CalibrationReason.CONFIGURATION_MISMATCH)
     for report in (artifact.calibration, artifact.validation):
-        _disjoint(report.dataset_id, report.seed, report.sample_ids, dataset)
+        _disjoint(report, dataset)
     return _split_report(
         dataset,
         sum(

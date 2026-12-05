@@ -44,6 +44,7 @@ from .invariants import (
     SecurityObservation,
     check_observation,
     _counterfactual_pass,
+    _frame_observation,
     _fingerprint,
     _identifier,
     _integer,
@@ -129,6 +130,10 @@ def _observation_payload(observation: SecurityObservation) -> dict:
     }
 
 
+def _observation_id(observation: SecurityObservation) -> str:
+    return _fingerprint("geometric-observation/v1", _observation_payload(observation))
+
+
 @dataclass(frozen=True)
 class GeometricAuditRecord:
     configuration_id: str
@@ -158,11 +163,7 @@ class GeometricAuditRecord:
         # All input frames here have already passed bounded structural checks.
         # Invalid unframeable objects are explicitly absent, never serialized.
         observation_digest = (
-            _fingerprint(
-                "geometric-observation/v1", _observation_payload(self.observation)
-            )
-            if self.observation is not None
-            else None
+            _observation_id(self.observation) if self.observation is not None else None
         )
         context_digest = (
             _fingerprint("geometric-context/v1", asdict(self.context))
@@ -240,6 +241,7 @@ class ComparisonReason(str, Enum):
     CONTAINMENT_ACTIVE = "CONTAINMENT_ACTIVE"
     CONTAINMENT_UNKNOWN = "CONTAINMENT_UNKNOWN"
     INVALID_EXISTING_DECISION = "INVALID_EXISTING_DECISION"
+    MISSING_COMPARISON_BINDING = "MISSING_COMPARISON_BINDING"
     EXISTING_DECISION_BINDING_MISMATCH = "EXISTING_DECISION_BINDING_MISMATCH"
     EXISTING_DECISION_NOT_ALLOWED = "EXISTING_DECISION_NOT_ALLOWED"
     GEOMETRIC_NOT_ACCEPTED = "GEOMETRIC_NOT_ACCEPTED"
@@ -257,6 +259,11 @@ class ExistingDecisionSnapshot:
     policy_id: PolicyIdentifier
     action_tier: ActionTier
     target_digest: Optional[str]
+
+    def binding_id(self, evidence_digest: str) -> str:
+        return _fingerprint(
+            "geometric-decision-evidence-binding/v1", [asdict(self), evidence_digest]
+        )
 
 
 def _existing_snapshot(decision: object) -> Optional[ExistingDecisionSnapshot]:
@@ -287,6 +294,16 @@ def _existing_snapshot(decision: object) -> Optional[ExistingDecisionSnapshot]:
         return None
     if type(audit.canonical_url) is not type(url) or audit.canonical_url != url:
         return None
+    if decision.outcome is DecisionOutcome.ALLOW and (
+        not url
+        or decision.reason is not CybersecurityReason.AUTHORIZED
+        or decision.policy_id is not PolicyIdentifier.POLICY_ACTION_AUTHORIZATION
+        or type(decision.advisory_signals) is not tuple
+        or len(decision.advisory_signals) != 0
+        or type(audit.advisory_signals) is not tuple
+        or len(audit.advisory_signals) != 0
+    ):
+        return None
     delta = audit.timestamp - datetime(1970, 1, 1, tzinfo=timezone.utc)
     timestamp_us = (
         delta.days * 86_400 + delta.seconds
@@ -302,6 +319,33 @@ def _existing_snapshot(decision: object) -> Optional[ExistingDecisionSnapshot]:
         decision.policy_id,
         decision.action_tier,
         _fingerprint("cybersecurity-target/v1", url) if url is not None else None,
+    )
+
+
+def comparison_binding_id(
+    decision: CybersecurityDecision, observation: SecurityObservation
+) -> Optional[str]:
+    """Capture the action/observation pairing independently at trusted ingress."""
+    snapshot = _existing_snapshot(decision)
+    framed, _ = _frame_observation(observation)
+    if snapshot is None or framed is None or snapshot.request_id != framed.request_id:
+        return None
+    return snapshot.binding_id(_observation_id(framed))
+
+
+def _matches_context(
+    existing: Optional[ExistingDecisionSnapshot],
+    ctx: Optional[ObservationContext],
+    evidence_digest: Optional[str],
+) -> bool:
+    return (
+        existing is not None
+        and ctx is not None
+        and ctx.expected_binding_id is not None
+        and evidence_digest is not None
+        and existing.request_id == ctx.request_id
+        and existing.timestamp_us // 1000 == ctx.evaluation_time_ms
+        and existing.binding_id(evidence_digest) == ctx.expected_binding_id
     )
 
 
@@ -452,19 +496,14 @@ class GeometricGovernor:
         """Evaluate C ∧ G ∧ ¬K counterfactually; never grant execution authority.
 
         The existing decision and containment state must be supplied by trusted
-        integration. Correlation uses the request ID and the declared millisecond
-        time contract; the exact original audit timestamp is also recorded.
+        integration. A positive comparison requires the independently retained
+        decision/observation binding from that integration.
         """
         geometric = self.evaluate(observation, context)
         existing = _existing_snapshot(existing_decision)
         ctx = geometric.audit.context
         contained = containment_active if type(containment_active) is bool else None
-        bound = (
-            existing is not None
-            and ctx is not None
-            and existing.request_id == ctx.request_id
-            and existing.timestamp_us // 1000 == ctx.evaluation_time_ms
-        )
+        bound = _matches_context(existing, ctx, geometric.audit.evidence_digest)
         allowed = bool(
             bound
             and existing.reported_authorized
@@ -478,6 +517,8 @@ class GeometricGovernor:
             reason = ComparisonReason.CONTAINMENT_UNKNOWN
         elif existing is None:
             reason = ComparisonReason.INVALID_EXISTING_DECISION
+        elif ctx is not None and ctx.expected_binding_id is None:
+            reason = ComparisonReason.MISSING_COMPARISON_BINDING
         elif not bound:
             reason = ComparisonReason.EXISTING_DECISION_BINDING_MISMATCH
         elif not allowed:

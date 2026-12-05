@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Optional, Tuple
 
-RESEARCH_POLICY_ID = "ailee/cybersecurity/geometric/phase1/v1"
+RESEARCH_POLICY_ID = "ailee/cybersecurity/geometric/phase1/v2"
 NUMERICAL_CONTRACT = "integer-quadratic-sqrt2/v1"
 TICKS_PER_UNIT = 10_000
 MAX_FEATURES = 16
@@ -229,6 +229,7 @@ class ObservationContext:
     observation_id: str
     evaluation_time_ms: int
     prior_observation_ids: Tuple[str, ...]
+    expected_binding_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -279,6 +280,10 @@ def _frame_context(value: object) -> Optional[ObservationContext]:
         or not _identifier(value.observation_id)
         or not _integer(value.evaluation_time_ms, 0, MAX_EPOCH_MS)
         or not _bounded_tuple(value.prior_observation_ids, 0, MAX_REPLAY_IDS)
+        or (
+            value.expected_binding_id is not None
+            and not _digest_id(value.expected_binding_id)
+        )
         or not all(_identifier(item) for item in value.prior_observation_ids)
         or len(set(value.prior_observation_ids)) != len(value.prior_observation_ids)
     ):

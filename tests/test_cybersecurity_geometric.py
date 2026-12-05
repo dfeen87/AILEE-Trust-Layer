@@ -20,6 +20,7 @@ from ailee.domains.cybersecurity import (
     CybersecurityActionWrapper,
     CybersecurityAuthorizationRequest,
     CybersecurityGovernor,
+    CybersecurityReason,
     DecisionOutcome,
     UntrustedContentContext,
 )
@@ -54,6 +55,7 @@ from ailee.domains.cybersecurity.geometric import (
     WindowReason,
     assess_held_out,
     calibrate_window,
+    comparison_binding_id,
 )
 from ailee.domains.cybersecurity.geometric.calibration import MAX_CALIBRATION_SAMPLES
 from ailee.domains.cybersecurity.geometric.invariants import MAX_REPLAY_IDS
@@ -345,6 +347,7 @@ def test_invalid_window_configuration_is_rejected():
 
 def _split(s, role, seed, *, shift=0, count=128, tied=False):
     points = ((100, 0), (-100, 0), (0, 100), (0, -100))
+    signs = random.Random(seed)
     return CalibrationDataset(
         f"dataset-{seed}",
         "synthetic-test-v1",
@@ -354,7 +357,11 @@ def _split(s, role, seed, *, shift=0, count=128, tied=False):
         tuple(
             CalibrationSample(
                 f"sample-{seed}-{i}",
-                points[i % 4] if tied else (i + 1 + shift, 2 * (i + 1 + shift)),
+                (
+                    points[i % 4]
+                    if tied
+                    else (signs.choice((-1, 1)) * (i + 1 + shift), 2 * (i + 1 + shift))
+                ),
                 SampleLabel.NOMINAL,
             )
             for i in range(count)
@@ -630,6 +637,7 @@ def test_authority_containment_and_experimental_isolation(
         )
     elif findings == "invalid":
         obs = replace(obs, readings=())
+    ctx = replace(ctx, expected_binding_id=comparison_binding_id(baseline, obs))
     before = baseline
     with (
         patch.object(
@@ -661,6 +669,7 @@ def test_authority_containment_and_experimental_isolation(
 def test_comparison_mismatch_and_math_failure_do_not_pass():
     gov, existing = observer(), existing_outcome(DecisionOutcome.ALLOW)
     obs, ctx = observation(gov)
+    ctx = replace(ctx, expected_binding_id=comparison_binding_id(existing, obs))
     wrong_time = replace(ctx, evaluation_time_ms=NOW_MS + 1)
     result = gov.compare(existing, obs, wrong_time, containment_active=False)
     assert (
@@ -758,6 +767,7 @@ def test_observer_does_not_invoke_local_computing_or_external_operations():
     gov = observer(kind="irrational")
     obs, ctx = observation(gov)
     existing = existing_outcome(DecisionOutcome.ALLOW)
+    ctx = replace(ctx, expected_binding_id=comparison_binding_id(existing, obs))
     with (
         patch.object(
             LocalComputingTrust,
@@ -787,3 +797,121 @@ def test_audit_replay_across_python_hash_seeds():
         for seed in (0, 19, 173)
     ]
     assert outputs[0] == outputs[1] == outputs[2]
+
+
+def test_independent_comparison_binding():
+    gov = observer()
+    obs, ctx = observation(gov)
+    original = existing_outcome(DecisionOutcome.ALLOW)
+    assert gov.evaluate(obs, ctx).disposition is GeometricDisposition.ACCEPTED
+    unbound = gov.compare(original, obs, ctx, containment_active=False)
+    assert not unbound.counterfactual_pass
+    assert unbound.reason is ComparisonReason.MISSING_COMPARISON_BINDING
+    ctx = replace(ctx, expected_binding_id=comparison_binding_id(original, obs))
+    assert gov.compare(original, obs, ctx, containment_active=False).counterfactual_pass
+    base = CybersecurityAuthorizationRequest(
+        obs.request_id, original.action_tier, original.canonical_url, NOW
+    )
+    for request in (
+        replace(base, url="https://example.org/another"),
+        replace(base, action_tier=ActionTier.OPEN_WEBSITE),
+        replace(base, evaluation_time=NOW.replace(microsecond=9)),
+    ):
+        other = CybersecurityGovernor().authorize(request)
+        assert other.outcome is DecisionOutcome.ALLOW
+        result = gov.compare(other, obs, ctx, containment_active=False)
+        assert (
+            not result.counterfactual_pass
+            and result.reason is ComparisonReason.EXISTING_DECISION_BINDING_MISMATCH
+        )
+    for reading in (
+        replace(obs.readings[0], ticks=1),
+        replace(obs.readings[0], origin=EvidenceOrigin.VERIFIED_AT_INGRESS),
+    ):
+        changed = replace(obs, readings=(reading,) + obs.readings[1:])
+        result = gov.compare(original, changed, ctx, containment_active=False)
+        assert (
+            result.geometric.disposition is GeometricDisposition.ACCEPTED
+            and not result.counterfactual_pass
+        )
+    assert comparison_binding_id(original, replace(obs, request_id="other")) is None
+    assert (
+        gov.evaluate(obs, replace(ctx, expected_binding_id=True)).reason
+        is GeometricReason.INVALID_CONTEXT
+    )
+    for fields in (
+        {"canonical_url": None},
+        {"canonical_url": ""},
+        {"reason": CybersecurityReason.REVIEW_REQUIRED},
+    ):
+        other = replace(original, audit=replace(original.audit, **fields), **fields)
+        assert comparison_binding_id(other, obs) is None
+        assert (
+            gov.compare(other, obs, ctx, containment_active=False).reason
+            is ComparisonReason.INVALID_EXISTING_DECISION
+        )
+
+
+def test_split_content_and_calibration_source_verification():
+    p = ProjectionConfig.identity(schema(2))
+    plan = CalibrationPlan(WindowKind.HYPERSPHERE, (Quadratic(0),) * 2, 7500, 0, 100)
+    fit, val = _split(p.schema, SplitRole.CALIBRATION, 101), _split(
+        p.schema, SplitRole.VALIDATION, 102
+    )
+    artifact = calibrate_window(p, plan, fit, val)
+
+    def copied(source, role):
+        return replace(
+            source,
+            role=role,
+            dataset_id="new",
+            seed=201,
+            samples=tuple(
+                replace(row, sample_id=f"new-{i}")
+                for i, row in enumerate(reversed(source.samples))
+            ),
+        )
+
+    with pytest.raises(CalibrationError, match="SPLIT_OVERLAP"):
+        calibrate_window(p, plan, fit, copied(fit, SplitRole.VALIDATION))
+    for source in (fit, val):
+        with pytest.raises(CalibrationError, match="SPLIT_OVERLAP"):
+            assess_held_out(p, artifact, copied(source, SplitRole.HELD_OUT))
+    artifact.verify_sources(p, fit, val)
+    for metadata in (
+        {"seed": 97},
+        {"dataset_id": "another-fit"},
+        {"sample_ids": tuple(reversed(artifact.calibration.sample_ids))},
+    ):
+        edited = replace(
+            artifact, calibration=replace(artifact.calibration, **metadata)
+        )
+        assert artifact.artifact_id != edited.artifact_id
+        with pytest.raises(CalibrationError, match="ARTIFACT_MISMATCH"):
+            edited.verify_sources(p, fit, val)
+    candidate = artifact.candidate_window
+    changed = replace(candidate, radius_squared=candidate.radius_squared + Quadratic(1))
+    with pytest.raises(CalibrationError, match="ARTIFACT_MISMATCH"):
+        replace(artifact, candidate_window=changed).verify_sources(p, fit, val)
+    with pytest.raises(GeometricValidationError, match="rank or ties"):
+        replace(artifact, ties_at_bound=artifact.calibration.rate.accepted + 1)
+
+
+def test_rational_artifact_rejects_irrational_bound():
+    p = ProjectionConfig.identity(schema(2))
+    plan = CalibrationPlan(WindowKind.HYPERSPHERE, (Quadratic(0),) * 2, 7500, 0, 100)
+    artifact = calibrate_window(
+        p,
+        plan,
+        _split(p.schema, SplitRole.CALIBRATION, 81),
+        _split(p.schema, SplitRole.VALIDATION, 82),
+    )
+    window = artifact.candidate_window
+    changed = replace(
+        artifact,
+        candidate_window=replace(
+            window, radius_squared=window.radius_squared + Quadratic(0, 1)
+        ),
+    )
+    with pytest.raises(CalibrationError, match="CONFIGURATION_MISMATCH"):
+        assess_held_out(p, changed, _split(p.schema, SplitRole.HELD_OUT, 83))

@@ -1,5 +1,10 @@
 # Geometric Cybersecurity Governance — Phase I engineering and research results
 
+This report records the original three-seed experiment at
+`f9517ed4d3b1b5975720c78c786ec34346ffe9d8`. For the subsequent review,
+cross-revision replay and five-seed experiment retaining parallel coordinates,
+see the [independent validation report](CYBERSECURITY_GEOMETRIC_VALIDATION.md).
+
 **Verdict: implementation and fixed synthetic evaluation complete; refine as
 research only. Do not advance this construction to operational enforcement.**
 

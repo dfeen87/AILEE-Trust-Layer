@@ -34,6 +34,7 @@ from .governor import (
     GeometricConfig,
     GeometricDecision,
     GeometricGovernor,
+    comparison_binding_id,
 )
 from .invariants import (
     INVARIANTS,
@@ -89,4 +90,5 @@ __all__ = [
     "WindowReason",
     "assess_held_out",
     "calibrate_window",
+    "comparison_binding_id",
 ]

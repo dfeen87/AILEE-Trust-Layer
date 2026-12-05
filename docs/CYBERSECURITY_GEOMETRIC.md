@@ -199,11 +199,17 @@ general replay framework.
 returns a separate `CounterfactualComparison`: the recorded existing outcome,
 the geometric finding, supplied independent containment state and a
 counterfactual pass bit. It does not call the existing governor, change the
-decision, execute anything, or persist operational policy. The comparison binds
-the request ID and evaluation time at millisecond precision, retaining the
-original timestamp in microseconds and the digest of the canonical target
-when available. This is correlation evidence, not proof of caller, target or
-mandate authenticity. Those remain independently bound by the actual system.
+decision, execute anything, or persist operational policy. Trusted ingress
+captures `comparison_binding_id(original_decision, original_observation)` and
+retains it as `ObservationContext.expected_binding_id` independently of the
+presented records. It binds the complete framed observation to request ID,
+exact UTC microsecond, action tier, canonical target digest, outcome,
+authorization flag, reason and policy. The observer also checks the evaluation
+millisecond. A missing or different pin prevents a positive comparison.
+Standalone geometric evaluation accepts a context without a pin. Creating a
+fresh pin from the presented records during comparison provides no independent
+evidence of their pairing. Ingress remains responsible for authenticating
+telemetry, identity and mandates.
 
 The hypothetical future condition `E(a,t) = C(a,t) ∧ G(x,t) ∧ ¬K(a,t)` is
 evaluated only as evidence. Here `C` is a consistent recorded existing `ALLOW`,
@@ -314,7 +320,7 @@ research observer. No real telemetry or user data should be supplied in Phase I.
 | G3 Authority preservation | Comparison requires original consistent `ALLOW`; DENY and REVIEW never satisfy it. Original decision unchanged. |
 | G4 Containment precedence | Supplied active or unknown independent containment makes the counterfactual false. |
 | G5 Configuration integrity | Frozen tuple-backed configurations, exact Gram/window checks, no active update API; invalid replacement cannot mutate existing observer. |
-| G6 Evidence binding | Schema/version/order, exact validated observation/context, config and audit digests; compare correlates existing request/time. |
+| G6 Evidence binding | Digests bind schema, order, validated observation, context and configuration. A positive comparison requires the independently retained decision/observation pin. |
 | G7 No fallback authorization | Invalid evidence, mathematical errors, invalid/failed calibration or missing containment have no successful comparison. No default window or policy relaxation. |
 | G8 Computational boundedness | Fixed dimensional/bit/tuple/sample caps; one bounded sort, bounded arithmetic, no unbounded history. |
 | G9 Experimental isolation | No execution/adapters/networking; comparison consumes an already-computed decision. Tests guard against authorization/wrapper calls. |
@@ -376,8 +382,12 @@ from held-out results.
 
 `CalibrationDataset` has explicit role, versioned workload/schema IDs, seed,
 ordered labeled records and distinct sample IDs. Fit and validation must be
-distinct by IDs, seed and sample IDs; held-out assessment must be disjoint by
-the same contract. Require at least 128 samples by default, at least five
+distinct by IDs, seed and sample IDs. The observer also checks a content ID
+of the sorted tick vectors with multiplicities. Complete copies remain
+ineligible after renaming or reordering, including during held-out assessment.
+Individual repeated measurements remain admissible on a quantized grid.
+Partial copying and undisclosed common origins can escape these checks.
+Require at least 128 samples by default, at least five
 expected samples in each tail, feature variability, and projected coordinate
 variability for calibration/validation. A constant or degenerate sample set,
 non-nominal label, malformed or oversized data, overlap, invalid bound or
@@ -386,8 +396,12 @@ Simple diversity checks are not a statistical guarantee of representativeness.
 Neither declared split identity nor labels can prove independent truthful
 sample collection; that remains an external research responsibility.
 
-Artifacts bind the fit and validation data digests, versions, counts, seeds,
-parameters, selected bound, ties, observed rates, status and reason. Wilson
+Version 2 artifacts bind all split-report metadata, ordered sample IDs,
+multiset IDs, fit and validation data digests, counts, seeds, selected bound,
+ties, observed rates, status and reason. The closed quantile rank must fall
+within the reported tie group. A recipient with independently retained source
+records can call `artifact.verify_sources(projection, fit, validation)` to
+recompute the window and both reports. Wilson
 95% intervals are available for rate reporting only. `assess_held_out` never
 changes an artifact or window. `GeometricConfig.from_calibration` explicitly
 constructs a new observer from a passing compatible artifact; it cannot apply
@@ -511,6 +525,11 @@ The two `functional_digest` values should match under the documented runtime
 contract. Hardware and timing fields necessarily vary. The executed results
 and recommendation are documented in [the Phase I results](CYBERSECURITY_GEOMETRIC_RESULTS.md),
 with machine-readable evidence under `tests/fixtures/cybersecurity/`.
+The original archive is reproducible at commit
+`f9517ed4d3b1b5975720c78c786ec34346ffe9d8`. Policy version 2 gives
+hardened audits new IDs. Use `--verify-original` to compare classifications
+and fitted parameters across revisions. The [independent validation report](CYBERSECURITY_GEOMETRIC_VALIDATION.md)
+contains the fresh-seed protocol, reproduction commands and measured results.
 
 ## 10. Operational transition is out of scope
 

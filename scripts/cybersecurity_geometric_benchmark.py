@@ -59,20 +59,22 @@ from ailee.domains.cybersecurity.geometric import (
     WindowKind,
     assess_held_out,
     calibrate_window,
+    comparison_binding_id,
 )
 from ailee.domains.cybersecurity.geometric.calibration import (
     RateEvidence,
     _disjoint,
-    _sample_ids,
     _split_report,
     _target_rank,
     _validate_split,
 )
 from ailee.domains.cybersecurity.geometric.governor import (
     _existing_snapshot,
-    _observation_payload,
+    _observation_id,
+    _matches_context,
 )
 from ailee.domains.cybersecurity.geometric.invariants import (
+    RESEARCH_POLICY_ID,
     _counterfactual_pass,
     _fingerprint,
     check_observation,
@@ -335,11 +337,29 @@ def _workloads(s: FeatureSchema, seed: int, held: CalibrationDataset):
         ),
     )
     contained = replace(zero("independent_containment"), containment=True)
-    return (
-        behavior,
-        shifted,
-        native,
-        [malformed, incomplete, wrong_order, stale, replay, unverified, contained],
+    # Independently capture the authoritative fixture pairing outside any timing.
+    producer = CybersecurityGovernor()
+
+    def bind(cases):
+        pinned = []
+        for case in cases:
+            decision = producer.authorize(case.request)
+            binding = comparison_binding_id(decision, case.observation)
+            pinned.append(
+                replace(
+                    case, context=replace(case.context, expected_binding_id=binding)
+                )
+            )
+        return pinned
+
+    return tuple(
+        bind(group)
+        for group in (
+            behavior,
+            shifted,
+            native,
+            [malformed, incomplete, wrong_order, stale, replay, unverified, contained],
+        )
     )
 
 
@@ -458,7 +478,7 @@ def _fit_covariance(projection, fit, validation):
     plan = _plan(projection, WindowKind.HYPERSPHERE)
     fit = _validate_split(projection, plan, fit, SplitRole.CALIBRATION)
     validation = _validate_split(projection, plan, validation, SplitRole.VALIDATION)
-    _disjoint(fit.dataset_id, fit.seed, _sample_ids(fit), validation)
+    _disjoint(fit, validation)
     if fit.workload_id != validation.workload_id:
         raise ValueError("covariance split workload mismatch")
     ticks = tuple(item.ticks for item in fit.samples)
@@ -569,13 +589,8 @@ def _models(s, fit, validation, held):
         checked_held = _validate_split(
             identity, _plan(identity, WindowKind.HYPERSPHERE), held, SplitRole.HELD_OUT
         )
-        _disjoint(fit.dataset_id, fit.seed, _sample_ids(fit), checked_held)
-        _disjoint(
-            validation.dataset_id,
-            validation.seed,
-            _sample_ids(validation),
-            checked_held,
-        )
+        _disjoint(fit, checked_held)
+        _disjoint(validation, checked_held)
         if checked_held.workload_id != fit.workload_id:
             raise ValueError("covariance held-out workload mismatch")
         report["held_out_nominal"] = _split_summary(
@@ -649,11 +664,9 @@ def _evaluate(
             disposition, reason = "REVIEW", "OBSERVATION_NOT_VERIFIED"
         else:
             disposition, reason = "ACCEPTED", "WITHIN_COVARIANCE_BOUND"
+    evidence_digest = _observation_id(check.observation) if check.observation else None
     allowed = (
-        snapshot is not None
-        and check.context is not None
-        and snapshot.request_id == check.context.request_id
-        and snapshot.timestamp_us // 1000 == check.context.evaluation_time_ms
+        _matches_context(snapshot, check.context, evidence_digest)
         and snapshot.outcome is DecisionOutcome.ALLOW
         and snapshot.reported_authorized
     )
@@ -665,13 +678,7 @@ def _evaluate(
         {
             "model_id": model.model_id,
             "existing": asdict(snapshot) if snapshot else None,
-            "evidence_digest": (
-                _fingerprint(
-                    "geometric-observation/v1", _observation_payload(check.observation)
-                )
-                if check.observation
-                else None
-            ),
+            "evidence_digest": evidence_digest,
             "context_digest": (
                 _fingerprint("geometric-context/v1", asdict(check.context))
                 if check.context
@@ -688,6 +695,18 @@ def _evaluate(
     return _Prediction(not passed, digest, decision.outcome.value, disposition, reason)
 
 
+def _wilson_bounds(numerator: int, denominator: int, z: float):
+    p = numerator / denominator
+    divisor = 1 + z * z / denominator
+    mid = (p + z * z / (2 * denominator)) / divisor
+    half = (
+        z
+        * math.sqrt(p * (1 - p) / denominator + z * z / (4 * denominator**2))
+        / divisor
+    )
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
 def _ratio(numerator: int, denominator: int) -> dict:
     if denominator == 0:
         return {
@@ -696,19 +715,12 @@ def _ratio(numerator: int, denominator: int) -> dict:
             "rate": None,
             "wilson95": None,
         }
-    p, z = numerator / denominator, 1.959963984540054
-    divisor = 1 + z * z / denominator
-    mid = (p + z * z / (2 * denominator)) / divisor
-    half = (
-        z
-        * math.sqrt(p * (1 - p) / denominator + z * z / (4 * denominator**2))
-        / divisor
-    )
+    lower, upper = _wilson_bounds(numerator, denominator, 1.959963984540054)
     return {
         "numerator": numerator,
         "denominator": denominator,
-        "rate": round(p, 10),
-        "wilson95": [round(max(0.0, mid - half), 10), round(min(1.0, mid + half), 10)],
+        "rate": round(numerator / denominator, 10),
+        "wilson95": [round(lower, 10), round(upper, 10)],
     }
 
 
@@ -769,13 +781,25 @@ def _paired_delta(differences) -> dict:
 
 
 def _matched_comparison(labels, cohorts, geometric, conventional) -> dict:
+    if not (
+        len(labels) == len(cohorts) == len(geometric) == len(conventional)
+        and all(
+            type(value) is bool
+            for seq in (labels, geometric, conventional)
+            for value in seq
+        )
+    ):
+        raise ValueError(
+            "paired comparisons require aligned Boolean predictions and labels"
+        )
     nominal_geo = sum(flag for flag, positive in zip(geometric, labels) if not positive)
     nominal_base = sum(
         flag for flag, positive in zip(conventional, labels) if not positive
     )
     nominal_n = labels.count(False)
     matched = (
-        abs(nominal_geo - nominal_base) * 10_000
+        0 < nominal_n < len(labels)
+        and abs(nominal_geo - nominal_base) * 10_000
         <= MATCHED_FPR_TOLERANCE_BPS * nominal_n
     )
     all_differences = [
@@ -783,8 +807,9 @@ def _matched_comparison(labels, cohorts, geometric, conventional) -> dict:
     ]
     coordinated = [
         int(g) - int(b)
-        for g, b, cohort in zip(geometric, conventional, cohorts)
-        if cohort in ("coordinated_mixed_deviation", "coordinated_common_mode")
+        for g, b, label, cohort in zip(geometric, conventional, labels, cohorts)
+        if label
+        and cohort in ("coordinated_mixed_deviation", "coordinated_common_mode")
     ]
     delta, coordinated_delta = _paired_delta(all_differences), _paired_delta(
         coordinated
@@ -797,7 +822,9 @@ def _matched_comparison(labels, cohorts, geometric, conventional) -> dict:
         "raw_tpr_difference": delta,
         "matched_delta_s": delta if matched else None,
         "raw_coordinated_tpr_difference": coordinated_delta,
-        "matched_coordinated_delta_s": coordinated_delta if matched else None,
+        "matched_coordinated_delta_s": (
+            coordinated_delta if matched and coordinated else None
+        ),
     }
 
 
@@ -898,6 +925,10 @@ def _run_model(s, name, model, behavior, shifted, native, integrity, *, timing):
         "stress_mismatches": stress_mismatches,
         "decision_stream_digest": _fingerprint(
             "benchmark-decision-stream/v1", [p.digest for p in predictions]
+        ),
+        "behavior_flags_digest": _fingerprint(
+            "benchmark-behavior-flags/v1",
+            [(c.case_id, f) for c, f in zip(behavior, behavior_flags)],
         ),
     }
     performance = None
@@ -1200,6 +1231,7 @@ def run(*, timing: bool = True, progress: bool = False) -> dict:
                 failures.append(f"{entry['seed']}:{name}:CALIBRATION_CONTRACT_MISMATCH")
     functional = {
         "protocol": PROTOCOL,
+        "research_policy_id": RESEARCH_POLICY_ID,
         "baseline_main": BASELINE_MAIN,
         "status": "COMPLETE" if not failures else "INCOMPLETE",
         "failures": failures,
@@ -1252,6 +1284,53 @@ def run(*, timing: bool = True, progress: bool = False) -> dict:
     }
 
 
+def verify_original(fresh, archive, flag_reference):
+    """Check the scientific endpoints and all ordered behavioral flags across revisions."""
+    old = archive["functional"]
+    if not (
+        _fingerprint("benchmark-report/v1", old)
+        == archive["functional_digest"]
+        == flag_reference["source_functional_digest"]
+        and fresh["status"] == old["status"] == "COMPLETE"
+        and list(fresh["seeds"]) == old["seeds"] == list(SEEDS)
+        and [r["seed"] for r in fresh["runs"]]
+        == [r["seed"] for r in old["runs"]]
+        == old["seeds"]
+        and fresh["pooled"] == old["pooled"]
+        and fresh["pooled_comparisons"] == old["pooled_comparisons"]
+    ):
+        raise ValueError("original archive or pooled scientific results differ")
+
+    def calibration_parameters(run):
+        parameters = {
+            name: {k: v for k, v in report.items() if k != "artifact_id"}
+            for name, report in run["calibration"].items()
+        }
+        return json.dumps(parameters, sort_keys=True)
+
+    checked = 0
+    for previous, replay in zip(old["runs"], fresh["runs"]):
+        if any(
+            previous[k] != replay[k]
+            for k in ("comparisons", "mathematical_checks", "calibration_checks")
+        ) or calibration_parameters(previous) != calibration_parameters(replay):
+            raise ValueError("original calibration or comparison differs")
+        for name in MODEL_NAMES:
+            result = replay["observations"][name]
+            reference = previous["observations"][name]
+            if (
+                result["behavior_flags_digest"]
+                != flag_reference["flags_by_seed"][str(replay["seed"])][name]
+                or result["behavior"] != reference["behavior"]
+                or result["shifted_nominal_fpr"] != reference["shifted_nominal_fpr"]
+            ):
+                raise ValueError(
+                    f"original classifications differ for {name} on seed {replay['seed']}"
+                )
+            checked += result["behavior"]["samples"]
+    return checked
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1262,8 +1341,30 @@ def main(argv=None) -> int:
         action="store_true",
         help="Functional reproducibility run without timing/allocation measurements",
     )
+    parser.add_argument(
+        "--verify-original",
+        action="store_true",
+        help="Check the frozen Phase I results and ordered behavioral classifications",
+    )
     args = parser.parse_args(argv)
     result = run(timing=not args.no_timing, progress=True)
+    if args.verify_original:
+        root = (
+            Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "cybersecurity"
+        )
+
+        def fixture(name):
+            return json.loads((root / name).read_text(encoding="utf-8"))
+
+        checked = verify_original(
+            result["functional"],
+            fixture("geometric_phase1_results.json"),
+            fixture("geometric_phase1_original_flags.json"),
+        )
+        print(
+            f"Verified {checked} paired original Phase I behavior flags.",
+            file=sys.stderr,
+        )
     encoded = json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n"
     if args.output:
         with args.output.open("x", encoding="utf-8") as handle:
