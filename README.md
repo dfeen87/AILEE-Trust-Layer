@@ -1624,6 +1624,11 @@ helps enforce the selected decision at the integration boundary.
 > Trusted integrations must verify independent provenance and enforce actions.
 > This is not a sandbox or malware scanner.
 
+**Experimental research:** [Geometric Cybersecurity Governance Phase I](docs/CYBERSECURITY_GEOMETRIC.md)
+compares rational and exact irrational cut-and-project acceptance windows
+against full-state controls on synthetic observations. It is an opt-in,
+non-authorizing observer; it does not modify the existing security policies.
+
 ---
 
 ### 🩺 Health Safety Research Domain
