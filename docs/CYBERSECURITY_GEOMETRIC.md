@@ -84,12 +84,17 @@ cut-and-project properties follow analytically:
   `a + √2 b = 0` for integers implies `a = b = 0`. This holds for each pair.
 - The internal lattice image is dense: `Z + √2 Z` is a dense additive
   subgroup of `R` because its generators have irrational ratio; the direct
-  product is dense in `R^d`. Scaling by fixed nonzero constants does not
-  affect density. The exact internal projection is also injective on this
-  discrete lattice (`b − √2 a = 0` has only the zero integer solution).
+  product is dense in `R^d`. Pigeonholing fractional parts of integer
+  multiples of √2 gives arbitrarily small nonzero elements of the subgroup;
+  multiples of such elements approach any real number. Scaling by fixed
+  nonzero constants does not affect density. The exact internal projection
+  is also injective on this discrete lattice (`b − √2 a = 0` has only the
+  zero integer solution).
 - For a compact window with nonempty interior and boundary of measure zero
   (both supported window families), the associated ideal model set is
-  `ΛW = {π∥(ℓ) : ℓ ∈ L, π⊥(ℓ + γ) ∈ W}`. Density implies it is nonempty.
+  `ΛW = {π∥(ℓ) : ℓ ∈ L, π⊥(ℓ + γ) ∈ W}`. The observer stores the parallel
+  coordinates of `ℓ + γ`, which translate this set by a fixed constant
+  without altering its periods. Density implies it is nonempty.
   To see the absence of nonzero translational periods, any period of this
   set must be the parallel image of a lattice difference. Parallel
   injectivity would imply translation by that lattice difference in the
@@ -287,8 +292,11 @@ schema/projection/window/calibration identifiers, exact validated evidence and
 context snapshots, their SHA-256 content identifiers, disposition/reason, both
 coordinate vectors, scale, margin and kind when evaluated, nullity and lattice
 metadata. The audit ID binds these fields; the comparison ID binds the audit
-and recorded existing outcome. SHA-256 is ordinary content addressing, **not**
-a signature or proof of authenticity. A structurally bounded but invalid frame
+and recorded existing outcome. Retain the referenced immutable schema,
+projection, window and calibration configuration outside the audit when later
+reconstruction is required; a digest alone is not its content. SHA-256 is
+ordinary content addressing, **not** a signature or proof of authenticity.
+A structurally bounded but invalid frame
 (e.g., wrong feature order or stale timestamp) is retained and bound. An
 unframeable/malformed object is not serialized or echoed: the failed frame's
 digest is explicitly absent and the structured rejection is retained. Such an
