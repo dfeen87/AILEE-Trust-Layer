@@ -76,12 +76,23 @@ from .temporal_shadow import (
     TemporalShadowMonitor,
     TemporalShadowObservation,
 )
+from .temporal_shadow_phase4c import (
+    PHASE4C_POLICY_ID,
+    ClippedTemporalShadowBaseline,
+    ClippedTemporalShadowConfig,
+    ClippedTemporalShadowMonitor,
+    ClippedTemporalShadowObservation,
+)
 
 __all__ = [
     "ALLOWED_TRANSITIONS",
     "ANCHOR_SCHEMA_ID",
     "BoundedCandidateCoordinator",
     "ClassicalVerifier",
+    "ClippedTemporalShadowBaseline",
+    "ClippedTemporalShadowConfig",
+    "ClippedTemporalShadowMonitor",
+    "ClippedTemporalShadowObservation",
     "ContainmentReleaseToken",
     "EntropyAuditReport",
     "ExecutionGateInputs",
@@ -100,6 +111,7 @@ __all__ = [
     "MigrationTransitionEvidence",
     "NetworkMode",
     "PERSISTENCE_SCHEMA_ID",
+    "PHASE4C_POLICY_ID",
     "PQKeyPair",
     "PQSignatureAlgorithm",
     "PQVerifierProtocol",

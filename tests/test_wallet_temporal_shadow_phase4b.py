@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import replace
+from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -18,6 +21,8 @@ from ailee.domains.wallet_governance import (
     TemporalShadowBaseline,
     TemporalShadowConfig,
     TemporalShadowMonitor,
+    PersistentWalletSimulator,
+    RecoveryRequest,
     TxInputSpec,
     TxOutputSpec,
     WalletActionKind,
@@ -224,3 +229,141 @@ def test_vectorized_benchmark_parity_when_numpy_available():
             float(vec_scores["static_zonotope_5d"][0, t]),
             abs_tol=1e-10,
         )
+
+
+def test_end_to_end_simulator_decisions_and_recovery_invariant_to_shadow_alerts(
+    tmp_path: Path,
+):
+    """Same simulator inputs and initial state must produce identical authorization,
+    containment, and recovery outcomes regardless of whether shadow alerts fire.
+    """
+    verifier = HmacTestFixtureVerifier()
+
+    def _run_sequence(*, with_shadow_alerts: bool) -> dict:
+        sim_dir = tmp_path / ("with_shadow" if with_shadow_alerts else "baseline")
+        sim = PersistentWalletSimulator.initialize(sim_dir, classical_verifier=verifier)
+        mon: Optional[TemporalShadowMonitor] = None
+        if with_shadow_alerts:
+            base = TemporalShadowBaseline.fit_from_training_runs(
+                _synthetic_training_runs(n_runs=6, seq_len=16),
+                TemporalShadowConfig(lookback=4),
+            ).with_thresholds(
+                coupled_threshold=-1e6,
+                uncoupled_threshold=-1e6,
+                temporal_cov_threshold=-1e6,
+                static_zonotope_threshold=-1.0,
+            )
+            mon = TemporalShadowMonitor(base)
+
+        def _tx(
+            req_id: str, nonce: int, in_tag: str, chg_tag: str, policy_ver: int = 2
+        ) -> WalletCandidateTx:
+            pk = "02" + in_tag.encode("ascii").hex().ljust(64, "b")[:64]
+            in_addr = f"bcrt1q{in_tag:<34}".replace(" ", "0")
+            out_addr = f"bcrt1q{'recip':<34}".replace(" ", "0")
+            chg_addr = f"bcrt1q{chg_tag:<34}".replace(" ", "0")
+            draft = WalletCandidateTx(
+                request_id=req_id,
+                network=NetworkMode.REGTEST,
+                action_kind=WalletActionKind.SPEND,
+                inputs=(
+                    TxInputSpec(
+                        "aa" * 32,
+                        0,
+                        5_000_000,
+                        ScriptType.P2WPKH_UNEXPOSED,
+                        pk,
+                        in_addr,
+                    ),
+                ),
+                outputs=(
+                    TxOutputSpec(out_addr, 2_000_000),
+                    TxOutputSpec(chg_addr, 2_998_000, is_change=True),
+                ),
+                fee_sats=2_000,
+                tx_vbytes=200,
+                nonce=nonce,
+                created_at_ms=1_780_700_000_000,
+                policy_version_claimed=policy_ver,
+                classical_pubkey_hex=pk,
+                classical_signature_hex="00",
+            )
+            return replace(
+                draft,
+                classical_signature_hex=verifier.sign(
+                    draft.canonical_message_bytes(), pk
+                ),
+            )
+
+        def _int(req_id: str) -> IntentRecord:
+            return IntentRecord(
+                request_id=req_id,
+                expected_recipient_address=f"bcrt1q{'recip':<34}".replace(" ", "0"),
+                expected_spend_sats=2_000_000,
+                max_fee_sats=20_000,
+                owned_change_addresses=(
+                    f"bcrt1q{'c1':<34}".replace(" ", "0"),
+                    f"bcrt1q{'c2':<34}".replace(" ", "0"),
+                    f"bcrt1q{'c3':<34}".replace(" ", "0"),
+                ),
+                current_time_ms=1_780_700_001_000,
+            )
+
+        tx_seq = [
+            _tx("iso-1", 1, "i1", "c1", policy_ver=2),
+            _tx("iso-2", 2, "i2", "c2", policy_ver=1),  # triggers containment
+            _tx("iso-3", 3, "i3", "c3", policy_ver=2),  # blocked while contained
+        ]
+        decisions = []
+        for tx in tx_seq:
+            dec = sim.evaluate_tx(tx, _int(tx.request_id))
+            decisions.append(
+                (
+                    dec.outcome,
+                    dec.reason,
+                    dec.execution_authorized,
+                    dec.layer4_containment_active,
+                    dec.audit_digest,
+                )
+            )
+            if mon is not None and dec.state_vector is not None:
+                obs = mon.observe(dec.state_vector.core_5d)
+                assert (
+                    obs.coupled_alert and obs.uncoupled_alert and obs.temporal_cov_alert
+                )
+
+        status_before_rec = sim.status()
+        tok = sim.issue_release_token("sec-ops", nonce=1)
+        rec_dec = sim.recover_containment(RecoveryRequest(token=tok))
+        status_after_rec = sim.status()
+
+        post_dec = sim.evaluate_tx(
+            _tx("iso-4", 4, "i4", "c3", policy_ver=2), _int("iso-4")
+        )
+        decisions.append(
+            (
+                post_dec.outcome,
+                post_dec.reason,
+                post_dec.execution_authorized,
+                post_dec.layer4_containment_active,
+                post_dec.audit_digest,
+            )
+        )
+        return {
+            "decisions": decisions,
+            "status_before": status_before_rec,
+            "recovery": (
+                rec_dec.recovered,
+                rec_dec.containment_active,
+                rec_dec.reason,
+                rec_dec.audit_digest,
+            ),
+            "status_after": status_after_rec,
+        }
+
+    baseline_run = _run_sequence(with_shadow_alerts=False)
+    shadow_run = _run_sequence(with_shadow_alerts=True)
+    assert shadow_run["decisions"] == baseline_run["decisions"]
+    assert shadow_run["status_before"] == baseline_run["status_before"]
+    assert shadow_run["recovery"] == baseline_run["recovery"]
+    assert shadow_run["status_after"] == baseline_run["status_after"]
