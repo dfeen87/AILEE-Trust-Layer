@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.3.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.4.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1792,7 +1792,16 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.3.0 (unreleased research candidate; draft PR #100)
+### Current: v10.4.0 (geometric governance & post-quantum wallet research)
+
+AILEE Trust Layer **v10.4.0** synchronizes release metadata across Python, Rust, C++, TypeScript, governance ledgers, citations, and CI verification while integrating the experimental **Krüger–Feeney geometric cybersecurity research** (PR #103), **5D cut-and-project zonotope evaluation**, and **experimental geometric Bitcoin wallet & post-quantum migration governance** (`ailee.domains.wallet_governance`, PR #104):
+
+- **Experimental & Non-Authorizing Only:** Neither `ailee.domains.cybersecurity.geometric` nor `ailee.domains.wallet_governance` modifies production execution authority, `CybersecurityGovernor`, `CybersecurityActionWrapper`, `LocalComputingTrust`, or Bitcoin Layer-1 consensus. Mainnet Bitcoin addresses (`1...`, `3...`, `bc1...`) are rejected unconditionally (`MAINNET_FORBIDDEN`).
+- **Empirical Scientific Findings:** Both the 4D `Z[√2]` observer (PR #103) and the 5D `R^5 = E_parallel^2 + E_perp^3` canonical hypercube zonotope `W = pi_perp([-1/2, 1/2]^5)` (PR #104) demonstrate no detection advantage attributable to aperiodicity over matched rational convergents and trail full-state Mahalanobis covariance when used alone due to the continuous `E_parallel` null space. Geometric checks are therefore constrained strictly inside Layer 3 of a deny-overrides architecture (`E(x,t) = C ^ Q ^ I ^ P ^ T ^ A ^ ~K`) with independent containment (`K=1 => E=0`).
+- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`, `ML-KEM` channel transport) and anti-rollback migration governance secure local custody workflows only; they **do not** prevent quantum recovery of already-exposed on-chain classical keys without Bitcoin consensus upgrades (e.g., BIP-360 P2MR).
+- **Research Documentation:** See [Phase 1 Mathematical Report](docs/PHASE1_MATHEMATICAL_REPORT.md), [Phase 1 Computational Report](docs/PHASE1_COMPUTATIONAL_REPORT.md), [Phase 2 Wallet Threat Model](docs/PHASE2_WALLET_THREAT_MODEL.md), [Phase 2 Wallet Architecture](docs/PHASE2_WALLET_ARCHITECTURE.md), [Phase 3 Post-Quantum Report](docs/PHASE3_POST_QUANTUM_REPORT.md), and [Engineering Validation Report](docs/PHASE3_ENGINEERING_VALIDATION_REPORT.md).
+
+### Previous source candidate: v10.3.0 (OpenNAM research candidate; draft PR #100)
 
 The source version on the OpenNAM development branch is **v10.3.0**.
 This opt-in experimental research addition includes a synthetic evidence
@@ -1934,7 +1943,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.3.0},
+  version = {10.4.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -1979,7 +1988,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.3.0 (unreleased candidate)**
+**AILEE Trust Layer v10.4.0 (release candidate)**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

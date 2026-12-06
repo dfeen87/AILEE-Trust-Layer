@@ -1,5 +1,36 @@
 # Changelog
 
+### **v10.4.0 — GEOMETRIC GOVERNANCE & EXPERIMENTAL POST-QUANTUM WALLET RESEARCH** (release preparation)
+
+*Design down. Prove up. Preserve cryptographic integrity. Maintain independent containment.*
+
+**Type:** Minor, additive, and opt-in release synchronization (`10.3.0` → `10.4.0`), incorporating the Krüger–Feeney geometric cybersecurity Phase I research (`PR #103`) and the 5D cut-and-project, experimental Bitcoin wallet governance, and NIST post-quantum integration initiative (`PR #104`).
+
+- **Experimental Classification & Strict Boundaries:**
+  - Both `ailee.domains.cybersecurity.geometric` and `ailee.domains.wallet_governance` are **explicitly experimental, opt-in, offline, and non-authorizing**.
+  - Production `CybersecurityGovernor`, `CybersecurityActionWrapper`, `LocalComputingTrust`, and existing trust pipeline invariants remain unchanged.
+  - No mainnet Bitcoin keys, live funds, or Bitcoin Layer-1 consensus claims are included. All mainnet address prefixes (`1...`, `3...`, `bc1...`) are hard-blocked (`MAINNET_FORBIDDEN`); only regtest/testnet simulations are supported.
+  - **No Bitcoin Layer-1 quantum resistance claim:** Wallet-level hybrid signatures and migration controls cannot stop an adversary with a cryptographically relevant quantum computer (CRQC) from deriving an already-exposed on-chain secp256k1 private key and broadcasting directly to miners; consensus-level upgrades (such as BIP-360 P2MR and future post-quantum opcodes) remain necessary.
+
+- **Phase 1 — Krüger–Feeney Geometric Cybersecurity Research & Mathematical Limitations:**
+  - **4D Exact Z[√2] Observer (PR #103):** Exact algebraic integer arithmetic (`Quadratic(a, b)`), orthogonal superspace projections (`ProjectionConfig`), closed box/sphere windows, split-integrity-hardened `CalibrationArtifact`, and non-authorizing `CounterfactualComparison` (`G1–G13`). Audited and verified (`104,448` behavior flags reproduced cleanly; `sha256:5ff03e722b18d0f319c32fd94e59bc1a8299e52a54e1a4291a1c090fa4c7dd2c`).
+  - **5D Canonical Hypercube Zonotope (`zonotope_5d.py`, PR #104):** Implements `R^5 = E_parallel^2 + E_perp^3` across canonical `DE_BRUIJN_5D`, bi-injective totally-dense `BI_INJECTIVE_5D` (`Q(√5, √3)`), and exact Cayley `SO(5, Q)` rational convergents under `EXACT_RATIONAL_FRACTION`, `CONTROLLED_DECIMAL_80`, and `IEEE754_FLOAT64` with the exact 20-facet zonotope `W = pi_perp([-1/2, 1/2]^5)`.
+  - **Negative Findings Preserved Honestly:** Across 5 independent seeds (`6,000` train / `6,000` calibration / `12,000` holdout per scenario) and 17 baselines, perpendicular-only cut-and-project geometry matched its close Cayley rational convergent (`k=256`, zero or single-sample disagreement over `30,000` positives) and trailed full-state `base_mahalanobis` (`perpendicular_space_deviation` FAR `25.64%` vs `10.63%`, `coordinated_multidimensional_deviation` `28.21%` vs `4.57%`, `parallel_space_deviation` `95.23%` vs `11.79%`, `adaptive_window_aware_adversary` `100.00%` vs `0.35%`). Adding parallel-space energy (`hybrid_zonotope_plus_parallel`) reduced adaptive evasion FAR to `2.01%` (`ROC=0.9956`). `CONTROLLED_DECIMAL_80` preserved boundary classification to `1e-40` where `IEEE754_FLOAT64` failed at `1e-20`.
+
+- **Phase 2 — Experimental Geometric Bitcoin Wallet Security Architecture (`ailee.domains.wallet_governance`):**
+  - **5-Layer Deny-Overrides Pipeline (`E(x,t) = C ^ Q ^ I ^ P ^ T ^ A ^ ~K`):** Separates Layer 1 mandatory cryptography & mainnet safety, Layer 2 deterministic operational controls (`IntentRecord`, `WalletLedgerState` replay/nonce/velocity/reuse/quantum-exposure gates), Layer 3 experimental geometric governance (`8D -> 4D Z[√2]` and `5D -> 3D` zonotope over verified `x = (c, q, i, p, t, e, r, h)`), Layer 4 independent containment, and Layer 5 bounded non-secret candidate regeneration (`BoundedCandidateCoordinator`).
+  - **Cryptographic Entropy Preservation (`entropy.py`):** Private keys, seeds, and nonces never undergo geometric filtering (`0.000` bits entropy loss vs `1.017` bits loss and `2.229x` bucket bias under key/nonce filtering anti-patterns).
+  - **Empirical Wallet Results:** `11/11` real `secp256k1` regtest threat fixtures matched (`0` unauthorized executions); on stealth sub-threshold anomalies (`100%` FAR under hard rules alone), `plus_5D_zonotope` cut velocity cadence FAR to `5.77%`, `plus_two_space_hybrid` achieved `0.00%–20.34%` FAR, and `plus_8D_mahalanobis` achieved `0.00%–0.003%` FAR.
+
+- **Phase 3 — Post-Quantum Hybrid Authorization & Migration Governance:**
+  - **Standards-Based Primitives (`pqc_hybrid.py`):** Integrates NIST FIPS 204 (`ML-DSA-44/65/87`), FIPS 205 (`SLH-DSA-SHA2-128s/128f`), and FIPS 203 (`ML-KEM-768/1024` + HKDF-SHA256 + AES-256-GCM transport channel only) via maintained libraries (`cryptography` / OpenSSL). `HybridDualAuthorizer` enforces `V_H(m, sigma_c, sigma_pq) = V_C & V_PQ` over canonical length-prefixed commitments binding both public keys, network, epoch, and intent against signature substitution, algorithm downgrade, cross-epoch replay, and partial signatures.
+  - **Migration State Machine & Independent Containment (`migration.py`):** 7-state `QuantumMigrationStateMachine` enforces `M(s_i, s_j) = 1`, locks out prohibited classical states (`50/50` rollback fault-injection attacks blocked and latched into `CONTAINMENT`), and satisfies all `2^8 = 256` Boolean combinations of the Section 21 execution invariant gate (`4.75 µs` containment short-circuit; `327.38 µs` median `hybrid_mldsa65_plus_geo` pipeline latency).
+
+- **Release Version Synchronization (`10.3.0` → `10.4.0`):**
+  - Synchronizes Python (`setup.py`, `ailee/__init__.py`, `ailee/governance_v1/*`), Rust (`Cargo.toml`, `Cargo.lock`), C++ (`CMakeLists.txt`), TypeScript (`packages/ailee-ts/*`), `CITATION.cff`, `README.md`, `docs/VERSIONING.md`, CI wheel smoke verification (`.github/workflows/ci.yml`), and release metadata/governance tests (`tests/test_release_metadata.py`, `tests/test_governance_v1.py`). Historical benchmark archives, prior release notes, and protocol/schema identifiers remain intact.
+
+---
+
 ### **v10.2.0 — EXPERIMENTAL HEALTH SAFETY RESEARCH** (unreleased candidate; draft PR #99)
 
 *Design down. Prove up. Govern the answer. Preserve the help.*
