@@ -1,8 +1,8 @@
 # Copyright (c) Don Michael Feeney Jr.
 # Licensed under the MIT License.
-"""Durable atomic persistence & sequence simulator for offline wallet governance.
+"""Atomic-staging persistence & sequence simulator for offline wallet governance.
 
-Provides crash-safe, MAC-authenticated state persistence across restarts for:
+Provides WAL-staged, MAC-authenticated state persistence across restarts for:
   - IndependentContainmentGuard (latch, epoch, release nonce monotonic anti-replay)
   - WalletLedgerState (seen request IDs, exposed pubkeys, used addresses, nonce, velocity)
   - QuantumMigrationStateMachine (migration state, prohibited-classical anti-rollback)
@@ -16,6 +16,10 @@ Fail-closed guarantees:
     attestation, a non-replayed MAC-authenticated ContainmentReleaseToken bound
     to the active containment epoch, and explicit integrity remediation when state
     integrity was compromised.
+  - Directory flushing (``os.fsync`` on parent directory) is best-effort where
+    supported by the OS/filesystem; simulated write interruptions verify process-
+    level fail-closed behavior and do not prove hardware or real power-cut
+    durability.
 """
 
 from __future__ import annotations
@@ -173,10 +177,12 @@ def _is_str_list(value: object) -> bool:
 
 
 def _atomic_write_bytes(target_path: Path, data: bytes) -> None:
-    """Write data atomically via temp file + fsync + os.replace.
+    """Write data via temp file + file fsync + os.replace, with best-effort dir sync.
 
     On interrupted write / I/O failure, intentionally leaves the staging file
-    on disk rather than erasing crash evidence so restarts fail closed.
+    on disk rather than erasing interruption evidence so restarts fail closed.
+    Directory flushing is best-effort (OSError ignored where unsupported) and
+    does not establish durability across a real power cut.
     """
     target_path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
@@ -189,7 +195,7 @@ def _atomic_write_bytes(target_path: Path, data: bytes) -> None:
         os.fsync(handle.fileno())
     os.replace(tmp_name, target_path)
 
-    # Best-effort directory fsync for rename durability on POSIX filesystems.
+    # Best-effort directory flush only; does not prove real power-cut durability.
     try:
         dir_fd = os.open(str(target_path.parent), os.O_RDONLY)
         try:
@@ -706,11 +712,11 @@ class WalletStateStore:
 
 
 class PersistentWalletSimulator:
-    """Offline regtest/testnet wallet governance simulator with durable containment.
+    """Offline regtest/testnet wallet governance simulator with persisted containment.
 
     Coordinates WalletGovernancePipeline, BoundedCandidateCoordinator,
-    QuantumMigrationStateMachine, and WalletStateStore under strict fail-closed
-    atomicity across restarts, interrupted writes, missing/inconsistent state,
+    QuantumMigrationStateMachine, and WalletStateStore with fail-closed staging
+    across restarts, simulated write interruptions, missing/inconsistent state,
     and repeated recovery requests.
     """
 

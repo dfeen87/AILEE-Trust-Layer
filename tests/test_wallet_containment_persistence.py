@@ -1,7 +1,12 @@
 # Copyright (c) Don Michael Feeney Jr.
 # Licensed under the MIT License.
-"""Sequence, restart, crash-interruption, state-integrity, and recovery tests
-for the offline experimental Bitcoin wallet governance simulator.
+"""Sequence, restart, simulated write interruption at a commit stage,
+state-integrity, and recovery tests for the offline experimental Bitcoin
+wallet governance simulator.
+
+Directory flushing is best-effort where supported; these fault-injection tests
+simulate write interruptions at commit stages and do not prove durability
+through a real power cut.
 """
 
 from __future__ import annotations
@@ -302,8 +307,108 @@ def test_bounded_regen_and_migration_anti_rollback_persist_across_restarts(
     assert sim3.status().prohibited_classical_locked
 
 
+def _assert_fresh_blocked_recover_once_and_no_reuse(
+    tmp_path: Path,
+    verifier: HmacTestFixtureVerifier,
+    *,
+    blocked_nonce: int,
+    rem_nonce: int,
+    post_rec_nonce: int,
+    second_trigger_nonce: int,
+    prior_token: Optional[ContainmentReleaseToken] = None,
+) -> None:
+    """Verify containment on fresh simulator instances, recover once, and block reuse."""
+    for idx in range(2):
+        sim_fresh = _sim_open(tmp_path)
+        assert sim_fresh.containment.active
+        assert sim_fresh.status().integrity_compromised
+        req_id = f"fresh-blocked-{blocked_nonce}-{idx}"
+        blocked = sim_fresh.evaluate_tx(
+            _make_tx(
+                verifier,
+                request_id=req_id,
+                nonce=blocked_nonce + idx,
+                input_tag=f"fb{blocked_nonce}_{idx}",
+                change_tag="chg1",
+            ),
+            _intent(req_id),
+        )
+        assert not blocked.execution_authorized
+        assert blocked.outcome is WalletExecutionOutcome.CONTAINED
+        assert blocked.reason is WalletDenialReason.CONTAINMENT_ACTIVE
+
+    sim_rec = _sim_open(tmp_path)
+    if prior_token is not None:
+        prior_denied = sim_rec.recover_containment(RecoveryRequest(token=prior_token))
+        assert not prior_denied.recovered and prior_denied.containment_active
+
+    # Ordinary recovery token (without integrity remediation ack) MUST fail
+    normal_token = sim_rec.issue_release_token(
+        "sec-ops", rem_nonce - 1, integrity_remediation=False
+    )
+    denied = sim_rec.recover_containment(RecoveryRequest(token=normal_token))
+    assert not denied.recovered and denied.containment_active
+
+    # Fresh authorized remediation request succeeds once
+    rem_token = sim_rec.issue_release_token(
+        "sec-ops", rem_nonce, integrity_remediation=True
+    )
+    recovered = sim_rec.recover_containment(
+        RecoveryRequest(
+            token=rem_token,
+            environment_attested_clean=True,
+            explicit_authorization=True,
+            acknowledge_integrity_fault=True,
+        )
+    )
+    assert recovered.recovered and not recovered.containment_active
+
+    # Fresh instance allows valid execution and rejects immediate token reuse
+    sim_clean = _sim_open(tmp_path)
+    assert not sim_clean.containment.active
+    post_id = f"post-rec-{post_rec_nonce}"
+    assert sim_clean.evaluate_tx(
+        _make_tx(
+            verifier,
+            request_id=post_id,
+            nonce=post_rec_nonce,
+            input_tag=f"pr{post_rec_nonce}",
+            change_tag="chg4",
+        ),
+        _intent(post_id),
+    ).execution_authorized
+
+    reuse_clean = sim_clean.recover_containment(
+        RecoveryRequest(token=rem_token, acknowledge_integrity_fault=True)
+    )
+    assert not reuse_clean.recovered
+    assert reuse_clean.reason == "CONTAINMENT_NOT_ACTIVE"
+
+    # Re-trigger containment and confirm reused remediation token still fails on fresh instance
+    bad_id = f"retrigger-{second_trigger_nonce}"
+    bad_tx = replace(
+        _make_tx(
+            verifier,
+            request_id=bad_id,
+            nonce=second_trigger_nonce,
+            input_tag=f"rt{second_trigger_nonce}",
+            change_tag="chg5",
+        ),
+        classical_signature_hex="deadbeef",
+    )
+    assert sim_clean.evaluate_tx(bad_tx, _intent(bad_id)).layer4_containment_active
+
+    sim_recontained = _sim_open(tmp_path)
+    assert sim_recontained.containment.active
+    reuse_contained = sim_recontained.recover_containment(
+        RecoveryRequest(token=rem_token, acknowledge_integrity_fault=True)
+    )
+    assert not reuse_contained.recovered and reuse_contained.containment_active
+    assert reuse_contained.reason == "INVALID_OR_REPLAYED_RELEASE_TOKEN"
+
+
 @pytest.mark.parametrize("fail_on_replace_call", [1, 2, 3, 4])
-def test_interrupted_state_write_at_every_atomic_stage_blocks_execution(
+def test_simulated_write_interruption_at_commit_stage_blocks_execution(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_on_replace_call: int
 ):
     verifier = HmacTestFixtureVerifier()
@@ -315,7 +420,7 @@ def test_interrupted_state_write_at_every_atomic_stage_blocks_execution(
     )
     assert sim1.evaluate_tx(tx1, _intent("ok-1")).execution_authorized
 
-    # Inject write interruption on tx2 at a specific os.replace stage:
+    # Inject simulated write interruption on tx2 at a specific commit stage:
     # 1 = WAL pending replace, 2 = state replace, 3 = anchor replace, 4 = WAL commit clear
     real_replace = os.replace
     calls = {"count": 0}
@@ -323,66 +428,110 @@ def test_interrupted_state_write_at_every_atomic_stage_blocks_execution(
     def flaky_replace(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
         calls["count"] += 1
         if calls["count"] == fail_on_replace_call:
-            raise OSError(f"simulated power loss at os.replace #{fail_on_replace_call}")
+            raise OSError(
+                f"simulated write interruption at commit stage #{fail_on_replace_call}"
+            )
         real_replace(src, dst)
 
     monkeypatch.setattr(os, "replace", flaky_replace)
     tx2 = _make_tx(
         verifier, request_id="ok-2", nonce=2, input_tag="in2", change_tag="chg2"
     )
-    crashed_dec = sim1.evaluate_tx(tx2, _intent("ok-2"))
+    interrupted_dec = sim1.evaluate_tx(tx2, _intent("ok-2"))
     monkeypatch.undo()
 
     # In-memory simulator MUST fail closed and NOT authorize unpersisted tx2
-    assert not crashed_dec.execution_authorized
-    assert crashed_dec.outcome is WalletExecutionOutcome.CONTAINED
+    assert not interrupted_dec.execution_authorized
+    assert interrupted_dec.outcome is WalletExecutionOutcome.CONTAINED
     assert sim1.containment.active
     assert "ok-2" not in sim1.ledger.seen_request_ids
 
-    # Across restarts BEFORE recovery, execution remains blocked
-    for _ in range(2):
-        sim_after = _sim_open(tmp_path)
-        assert sim_after.containment.active
-        assert sim_after.status().integrity_compromised
-        tx3 = _make_tx(
-            verifier,
-            request_id="after-crash",
-            nonce=3,
-            input_tag="in3",
-            change_tag="chg3",
-        )
-        blocked = sim_after.evaluate_tx(tx3, _intent("after-crash"))
-        assert not blocked.execution_authorized
-        assert blocked.outcome is WalletExecutionOutcome.CONTAINED
-
-    # Ordinary recovery token (without integrity remediation ack) MUST fail
-    sim_rec = _sim_open(tmp_path)
-    normal_token = sim_rec.issue_release_token(
-        "sec-ops", 10, integrity_remediation=False
+    _assert_fresh_blocked_recover_once_and_no_reuse(
+        tmp_path,
+        verifier,
+        blocked_nonce=3,
+        rem_nonce=11,
+        post_rec_nonce=4,
+        second_trigger_nonce=5,
     )
-    denied = sim_rec.recover_containment(RecoveryRequest(token=normal_token))
-    assert not denied.recovered and denied.containment_active
 
-    # Explicit authorized remediation token + ack clears containment and resumes safely
-    rem_token = sim_rec.issue_release_token("sec-ops", 11, integrity_remediation=True)
-    recovered = sim_rec.recover_containment(
-        RecoveryRequest(
-            token=rem_token,
-            environment_attested_clean=True,
-            explicit_authorization=True,
-            acknowledge_integrity_fault=True,
-        )
+
+@pytest.mark.parametrize("fail_on_replace_call", [1, 2, 3, 4])
+def test_simulated_write_interruption_during_containment_trigger_blocks_fresh_instance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_on_replace_call: int
+):
+    verifier = HmacTestFixtureVerifier()
+    sim1 = _sim_init(tmp_path)
+
+    real_replace = os.replace
+    calls = {"count": 0}
+
+    def flaky_replace(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
+        calls["count"] += 1
+        if calls["count"] == fail_on_replace_call:
+            raise OSError(
+                f"simulated write interruption during containment commit stage #{fail_on_replace_call}"
+            )
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", flaky_replace)
+    down_tx = _make_tx(
+        verifier,
+        request_id="down-int",
+        nonce=1,
+        input_tag="in1",
+        change_tag="chg1",
+        policy_version=1,
     )
-    assert recovered.recovered and not recovered.containment_active
+    interrupted_dec = sim1.evaluate_tx(down_tx, _intent("down-int"))
+    monkeypatch.undo()
 
-    sim_clean = _sim_open(tmp_path)
-    assert not sim_clean.containment.active
-    assert sim_clean.evaluate_tx(
-        _make_tx(
-            verifier, request_id="post-rec", nonce=4, input_tag="in4", change_tag="chg4"
-        ),
-        _intent("post-rec"),
-    ).execution_authorized
+    assert not interrupted_dec.execution_authorized
+    assert interrupted_dec.outcome is WalletExecutionOutcome.CONTAINED
+    assert sim1.containment.active
+
+    _assert_fresh_blocked_recover_once_and_no_reuse(
+        tmp_path,
+        verifier,
+        blocked_nonce=2,
+        rem_nonce=11,
+        post_rec_nonce=3,
+        second_trigger_nonce=4,
+    )
+
+
+def test_simulated_write_interruption_during_file_fsync_blocks_fresh_instance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    verifier = HmacTestFixtureVerifier()
+    sim1 = _sim_init(tmp_path)
+
+    real_fsync = os.fsync
+
+    def fail_first_fsync(fd: int) -> None:
+        raise OSError("simulated write interruption during staging file fsync")
+
+    monkeypatch.setattr(os, "fsync", fail_first_fsync)
+    tx1 = _make_tx(
+        verifier, request_id="fsync-int", nonce=1, input_tag="in1", change_tag="chg1"
+    )
+    interrupted_dec = sim1.evaluate_tx(tx1, _intent("fsync-int"))
+    monkeypatch.undo()
+    assert real_fsync is os.fsync
+
+    assert not interrupted_dec.execution_authorized
+    assert interrupted_dec.outcome is WalletExecutionOutcome.CONTAINED
+    assert sim1.containment.active
+    assert "fsync-int" not in sim1.ledger.seen_request_ids
+
+    _assert_fresh_blocked_recover_once_and_no_reuse(
+        tmp_path,
+        verifier,
+        blocked_nonce=2,
+        rem_nonce=11,
+        post_rec_nonce=3,
+        second_trigger_nonce=4,
+    )
 
 
 def test_truncated_or_missing_or_rolled_back_state_keeps_execution_blocked(
@@ -446,26 +595,35 @@ def test_truncated_or_missing_or_rolled_back_state_keeps_execution_blocked(
         _intent("r-after-rb"),
     ).execution_authorized
 
-    # Recover cleanly first
+    # Recover cleanly first and verify fresh instance blocks reuse
     rem_token = sim_rb.issue_release_token("sec-ops", 1, integrity_remediation=True)
     assert sim_rb.recover_containment(
         RecoveryRequest(token=rem_token, acknowledge_integrity_fault=True)
     ).recovered
+    sim_rb_fresh = PersistentWalletSimulator.open(
+        state_dir, classical_verifier=verifier
+    )
+    assert not sim_rb_fresh.containment.active
+    assert not sim_rb_fresh.recover_containment(
+        RecoveryRequest(token=rem_token, acknowledge_integrity_fault=True)
+    ).recovered
 
-    # 3. Truncated primary state file keeps execution blocked
+    # 3. Truncated primary state file keeps execution blocked on fresh instance
     (state_dir / STATE_FILENAME).write_bytes(b'{"schema_id": "truncated')
     sim_trunc = PersistentWalletSimulator.open(state_dir, classical_verifier=verifier)
     assert sim_trunc.containment.active
     assert sim_trunc.status().containment_reason == "corrupted_persisted_state"
+    assert not sim_trunc.evaluate_tx(
+        _make_tx(
+            verifier, request_id="t-blk", nonce=3, input_tag="in3", change_tag="chg3"
+        ),
+        _intent("t-blk"),
+    ).execution_authorized
 
-    # 4. Deleting state file mid-session catches missing state before execution
+    # 4. Deleting state file mid-session catches missing state before execution and on restart
+    rem_tok2 = sim_trunc.issue_release_token("sec-ops", 2, integrity_remediation=True)
     assert sim_trunc.recover_containment(
-        RecoveryRequest(
-            token=sim_trunc.issue_release_token(
-                "sec-ops", 2, integrity_remediation=True
-            ),
-            acknowledge_integrity_fault=True,
-        )
+        RecoveryRequest(token=rem_tok2, acknowledge_integrity_fault=True)
     ).recovered
     (state_dir / STATE_FILENAME).unlink()
     mid_session_blocked = sim_trunc.evaluate_tx(
@@ -478,6 +636,25 @@ def test_truncated_or_missing_or_rolled_back_state_keeps_execution_blocked(
     assert mid_session_blocked.outcome is WalletExecutionOutcome.CONTAINED
     assert sim_trunc.status().integrity_compromised
 
+    sim_mid_fresh = PersistentWalletSimulator.open(
+        state_dir, classical_verifier=verifier
+    )
+    assert sim_mid_fresh.containment.active
+    assert sim_mid_fresh.status().integrity_compromised
+    assert not sim_mid_fresh.evaluate_tx(
+        _make_tx(
+            verifier,
+            request_id="mid-del-fresh",
+            nonce=5,
+            input_tag="in5",
+            change_tag="chg5",
+        ),
+        _intent("mid-del-fresh"),
+    ).execution_authorized
+    assert not sim_mid_fresh.recover_containment(
+        RecoveryRequest(token=rem_tok2, acknowledge_integrity_fault=True)
+    ).recovered
+
 
 def test_semantically_inconsistent_signed_state_fails_closed(tmp_path: Path):
     verifier = HmacTestFixtureVerifier()
@@ -487,10 +664,10 @@ def test_semantically_inconsistent_signed_state_fails_closed(tmp_path: Path):
     def write_custom_bundle(
         sub: str,
         *,
-        cont_overrides: Dict[str, Any] | None = None,
-        mig_overrides: Dict[str, Any] | None = None,
-        ledger_overrides: Dict[str, Any] | None = None,
-        anchor_overrides: Dict[str, Any] | None = None,
+        cont_overrides: Optional[Dict[str, Any]] = None,
+        mig_overrides: Optional[Dict[str, Any]] = None,
+        ledger_overrides: Optional[Dict[str, Any]] = None,
+        anchor_overrides: Optional[Dict[str, Any]] = None,
     ) -> Path:
         sdir = tmp_path / sub
         sdir.mkdir(parents=True, exist_ok=True)
@@ -830,12 +1007,12 @@ def test_real_secp256k1_and_mldsa65_persisted_sequence_across_restart(tmp_path: 
     assert sim3.containment.active
 
 
-def test_interrupted_recovery_write_and_missing_companion_files_block_execution(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("fail_on_replace_call", [1, 2, 3, 4])
+def test_simulated_recovery_write_interruption_at_commit_stage_blocks_fresh_instance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_on_replace_call: int
 ):
     verifier = HmacTestFixtureVerifier()
     sim1 = _sim_init(tmp_path)
-    state_dir = tmp_path / "wallet_state"
 
     # Trigger containment via downgrade
     down_tx = _make_tx(
@@ -848,46 +1025,58 @@ def test_interrupted_recovery_write_and_missing_companion_files_block_execution(
     )
     assert sim1.evaluate_tx(down_tx, _intent("d-rec")).layer4_containment_active
 
-    # Crash DURING recovery write -> recovery fails and containment stays active across restart
+    # Simulate write interruption at a specific commit stage during recovery
     tok = sim1.issue_release_token("sec-ops", nonce=5)
     real_replace = os.replace
     calls = {"count": 0}
 
-    def fail_second_replace(
-        src: os.PathLike[str] | str, dst: os.PathLike[str] | str
-    ) -> None:
+    def fail_at_stage(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
         calls["count"] += 1
-        if calls["count"] == 2:
-            raise OSError("power loss during recovery state write")
+        if calls["count"] == fail_on_replace_call:
+            raise OSError(
+                f"simulated write interruption at recovery commit stage #{fail_on_replace_call}"
+            )
         real_replace(src, dst)
 
-    monkeypatch.setattr(os, "replace", fail_second_replace)
-    rec_crash = sim1.recover_containment(RecoveryRequest(token=tok))
+    monkeypatch.setattr(os, "replace", fail_at_stage)
+    rec_interrupted = sim1.recover_containment(RecoveryRequest(token=tok))
     monkeypatch.undo()
-    assert not rec_crash.recovered and rec_crash.containment_active
-    assert rec_crash.reason == "RECOVERY_PERSISTENCE_FAILED"
+    assert not rec_interrupted.recovered and rec_interrupted.containment_active
+    assert rec_interrupted.reason == "RECOVERY_PERSISTENCE_FAILED"
 
-    sim2 = _sim_open(tmp_path)
-    assert sim2.containment.active
-    assert sim2.status().integrity_compromised
+    _assert_fresh_blocked_recover_once_and_no_reuse(
+        tmp_path,
+        verifier,
+        blocked_nonce=2,
+        rem_nonce=11,
+        post_rec_nonce=3,
+        second_trigger_nonce=4,
+        prior_token=tok,
+    )
 
-    # Recover cleanly, then test missing anchor, missing WAL, leftover .tmp, and wrong wallet_id
-    rem_tok = sim2.issue_release_token("sec-ops", nonce=6, integrity_remediation=True)
-    assert sim2.recover_containment(
-        RecoveryRequest(token=rem_tok, acknowledge_integrity_fault=True)
-    ).recovered
 
-    # Missing anchor fails closed
+def test_missing_companion_files_temp_artifacts_and_wrong_wallet_id_block_execution(
+    tmp_path: Path,
+):
+    verifier = HmacTestFixtureVerifier()
+    _sim_init(tmp_path)
+    state_dir = tmp_path / "wallet_state"
+
+    # Missing anchor fails closed on fresh instance
     (state_dir / ANCHOR_FILENAME).unlink()
     sim_bad = _sim_open(tmp_path)
     assert sim_bad.containment.active and sim_bad.status().integrity_compromised
+    assert not sim_bad.evaluate_tx(
+        _make_tx(
+            verifier, request_id="no-anc", nonce=1, input_tag="in1", change_tag="chg1"
+        ),
+        _intent("no-anc"),
+    ).execution_authorized
+    rem_tok1 = sim_bad.issue_release_token(
+        "sec-ops", nonce=10, integrity_remediation=True
+    )
     assert sim_bad.recover_containment(
-        RecoveryRequest(
-            token=sim_bad.issue_release_token(
-                "sec-ops", nonce=10, integrity_remediation=True
-            ),
-            acknowledge_integrity_fault=True,
-        )
+        RecoveryRequest(token=rem_tok1, acknowledge_integrity_fault=True)
     ).recovered
 
     # Missing WAL specifically
@@ -920,10 +1109,16 @@ def test_interrupted_recovery_write_and_missing_companion_files_block_execution(
     assert sim_no_wal.transition_migration(mig_ev_ack).executed
     assert not sim_no_wal.containment.active
 
-    # Leftover .tmp file triggers fail-closed containment
+    # Leftover .tmp file triggers fail-closed containment on fresh instance
     (state_dir / ".wallet_state.json.tmp.99999").write_bytes(b"partial")
     sim_tmp = _sim_open(tmp_path)
     assert sim_tmp.containment.active and sim_tmp.status().integrity_compromised
+    assert not sim_tmp.evaluate_tx(
+        _make_tx(
+            verifier, request_id="tmp-blk", nonce=2, input_tag="in2", change_tag="chg2"
+        ),
+        _intent("tmp-blk"),
+    ).execution_authorized
 
     # Wrong integrity key / wallet_id fails closed
     sim_wrong_id = PersistentWalletSimulator.open(
