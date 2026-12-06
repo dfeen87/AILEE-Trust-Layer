@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Protocol, Sequence, Set, Tuple
 
@@ -140,12 +141,33 @@ class WalletLedgerState:
                 self.rolling_spent_sats += out.amount_sats
             self.used_addresses.add(out.address)
 
+    def clone(self) -> WalletLedgerState:
+        """Return an isolated deep copy for transactional state staging."""
+        return WalletLedgerState(
+            exposed_pubkeys=set(self.exposed_pubkeys),
+            used_addresses=set(self.used_addresses),
+            seen_request_ids=set(self.seen_request_ids),
+            last_nonce=self.last_nonce,
+            rolling_spent_sats=self.rolling_spent_sats,
+        )
+
+    def restore_from(self, other: WalletLedgerState) -> None:
+        """Replace mutable ledger fields from another verified snapshot."""
+        self.exposed_pubkeys = set(other.exposed_pubkeys)
+        self.used_addresses = set(other.used_addresses)
+        self.seen_request_ids = set(other.seen_request_ids)
+        self.last_nonce = other.last_nonce
+        self.rolling_spent_sats = other.rolling_spent_sats
+
 
 @dataclass(frozen=True)
 class ContainmentReleaseToken:
     authority_id: str
     nonce: int
     mac_hex: str
+    containment_epoch: Optional[int] = None
+    explicit_authorization: bool = True
+    integrity_remediation: bool = False
 
 
 class IndependentContainmentGuard:
@@ -158,10 +180,16 @@ class IndependentContainmentGuard:
     def __init__(
         self, authority_secret: bytes = b"ailee-independent-containment-secret"
     ) -> None:
+        if type(authority_secret) is not bytes or len(authority_secret) == 0:
+            raise ValueError("authority_secret must be non-empty bytes")
         self._secret = authority_secret
         self._latched: bool = False
         self._reason: Optional[str] = None
         self._consecutive_rejections: int = 0
+        self._containment_epoch: int = 0
+        self._last_release_nonce: int = 0
+        self._integrity_compromised: bool = False
+        self._failed_recovery_attempts: int = 0
 
     @property
     def active(self) -> bool:
@@ -171,9 +199,48 @@ class IndependentContainmentGuard:
     def trigger_reason(self) -> Optional[str]:
         return self._reason
 
-    def trigger(self, reason: str) -> None:
+    @property
+    def consecutive_rejections(self) -> int:
+        return self._consecutive_rejections
+
+    @property
+    def containment_epoch(self) -> int:
+        return self._containment_epoch
+
+    @property
+    def last_release_nonce(self) -> int:
+        return self._last_release_nonce
+
+    @property
+    def integrity_compromised(self) -> bool:
+        return self._integrity_compromised
+
+    @property
+    def failed_recovery_attempts(self) -> int:
+        return self._failed_recovery_attempts
+
+    def trigger(
+        self,
+        reason: str,
+        *,
+        integrity_compromised: bool = False,
+        advance_epoch: bool = False,
+    ) -> None:
+        clean_reason = (
+            reason.strip()
+            if type(reason) is str and reason.strip()
+            else "unspecified_containment_trigger"
+        )
+        if (
+            not self._latched
+            or advance_epoch
+            or (integrity_compromised and not self._integrity_compromised)
+        ):
+            self._containment_epoch += 1
         self._latched = True
-        self._reason = reason
+        self._reason = clean_reason
+        if integrity_compromised:
+            self._integrity_compromised = True
 
     def note_rejection(self, reason: WalletDenialReason) -> None:
         self._consecutive_rejections += 1
@@ -192,30 +259,181 @@ class IndependentContainmentGuard:
         if not self._latched:
             self._consecutive_rejections = 0
 
-    def issue_release_token(
-        self, authority_id: str, nonce: int
-    ) -> ContainmentReleaseToken:
-        mac = hmac.new(
-            self._secret,
-            f"release:{authority_id}:{nonce}".encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
-        return ContainmentReleaseToken(authority_id, nonce, mac)
+    def _release_mac(
+        self,
+        authority_id: str,
+        nonce: int,
+        containment_epoch: int,
+        explicit_authorization: bool,
+        integrity_remediation: bool,
+    ) -> str:
+        payload = json.dumps(
+            [
+                "ailee-containment-release/v2",
+                authority_id,
+                nonce,
+                containment_epoch,
+                explicit_authorization,
+                integrity_remediation,
+            ],
+            separators=(",", ":"),
+            ensure_ascii=True,
+            allow_nan=False,
+        ).encode("ascii")
+        return hmac.new(self._secret, payload, hashlib.sha256).hexdigest()
 
-    def clear_with_authority(self, token: ContainmentReleaseToken) -> bool:
+    def issue_release_token(
+        self,
+        authority_id: str,
+        nonce: int,
+        *,
+        containment_epoch: Optional[int] = None,
+        explicit_authorization: bool = True,
+        integrity_remediation: bool = False,
+    ) -> ContainmentReleaseToken:
+        if type(authority_id) is not str or not authority_id.strip():
+            raise ValueError("authority_id must be a non-empty string")
+        if type(nonce) is not int or nonce <= 0:
+            raise ValueError("nonce must be a positive integer")
+        if (
+            type(explicit_authorization) is not bool
+            or type(integrity_remediation) is not bool
+        ):
+            raise ValueError("authorization flags must be booleans")
+        epoch = (
+            self._containment_epoch if containment_epoch is None else containment_epoch
+        )
+        if type(epoch) is not int or epoch < 0:
+            raise ValueError("containment_epoch must be a non-negative integer")
+        mac = self._release_mac(
+            authority_id,
+            nonce,
+            epoch,
+            explicit_authorization,
+            integrity_remediation,
+        )
+        return ContainmentReleaseToken(
+            authority_id=authority_id,
+            nonce=nonce,
+            mac_hex=mac,
+            containment_epoch=epoch,
+            explicit_authorization=explicit_authorization,
+            integrity_remediation=integrity_remediation,
+        )
+
+    def clear_with_authority(
+        self,
+        token: ContainmentReleaseToken,
+        *,
+        acknowledge_integrity_fault: bool = False,
+    ) -> bool:
         if type(token) is not ContainmentReleaseToken:
+            self._failed_recovery_attempts += 1
+            if not self._latched:
+                self.trigger("forged_recovery_token_attempt")
             return False
-        expected = hmac.new(
-            self._secret,
-            f"release:{token.authority_id}:{token.nonce}".encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
-        if hmac.compare_digest(expected, token.mac_hex):
-            self._latched = False
-            self._reason = None
-            self._consecutive_rejections = 0
-            return True
-        return False
+        if (
+            type(token.authority_id) is not str
+            or not token.authority_id.strip()
+            or type(token.nonce) is not int
+            or token.nonce <= 0
+            or type(token.mac_hex) is not str
+            or len(token.mac_hex) != 64
+            or type(token.containment_epoch) is not int
+            or token.containment_epoch < 0
+            or type(token.explicit_authorization) is not bool
+            or type(token.integrity_remediation) is not bool
+        ):
+            self._failed_recovery_attempts += 1
+            if not self._latched:
+                self.trigger("forged_recovery_token_attempt")
+            return False
+
+        expected = self._release_mac(
+            token.authority_id,
+            token.nonce,
+            token.containment_epoch,
+            token.explicit_authorization,
+            token.integrity_remediation,
+        )
+        mac_valid = hmac.compare_digest(expected, token.mac_hex.lower())
+        if not mac_valid:
+            self._failed_recovery_attempts += 1
+            if not self._latched:
+                # Forged release token against an unlatched guard triggers containment.
+                self.trigger("forged_recovery_token_attempt")
+            return False
+
+        if not self._latched:
+            # Repeated recovery request when already unlatched never succeeds.
+            self._failed_recovery_attempts += 1
+            return False
+
+        if not token.explicit_authorization:
+            self._failed_recovery_attempts += 1
+            return False
+
+        if (
+            token.nonce <= self._last_release_nonce
+            or token.containment_epoch != self._containment_epoch
+        ):
+            self._failed_recovery_attempts += 1
+            return False
+
+        if self._integrity_compromised and not (
+            acknowledge_integrity_fault and token.integrity_remediation
+        ):
+            self._failed_recovery_attempts += 1
+            return False
+
+        self._latched = False
+        self._reason = None
+        self._consecutive_rejections = 0
+        self._integrity_compromised = False
+        self._last_release_nonce = token.nonce
+        return True
+
+    def clone(self) -> IndependentContainmentGuard:
+        """Create an isolated copy sharing the same authority secret for staging."""
+        copy_guard = IndependentContainmentGuard(self._secret)
+        copy_guard._latched = self._latched
+        copy_guard._reason = self._reason
+        copy_guard._consecutive_rejections = self._consecutive_rejections
+        copy_guard._containment_epoch = self._containment_epoch
+        copy_guard._last_release_nonce = self._last_release_nonce
+        copy_guard._integrity_compromised = self._integrity_compromised
+        copy_guard._failed_recovery_attempts = self._failed_recovery_attempts
+        return copy_guard
+
+    def restore_from(self, other: IndependentContainmentGuard) -> None:
+        """Restore guard state from a verified staged copy."""
+        self._latched = other._latched
+        self._reason = other._reason
+        self._consecutive_rejections = other._consecutive_rejections
+        self._containment_epoch = other._containment_epoch
+        self._last_release_nonce = other._last_release_nonce
+        self._integrity_compromised = other._integrity_compromised
+        self._failed_recovery_attempts = other._failed_recovery_attempts
+
+    def restore_persisted_state(
+        self,
+        *,
+        latched: bool,
+        reason: Optional[str],
+        consecutive_rejections: int,
+        containment_epoch: int,
+        last_release_nonce: int,
+        integrity_compromised: bool,
+        failed_recovery_attempts: int,
+    ) -> None:
+        """Restore validated persisted containment state from durable storage."""
+        self._latched = latched
+        self._reason = reason
+        self._consecutive_rejections = consecutive_rejections
+        self._containment_epoch = containment_epoch
+        self._last_release_nonce = last_release_nonce
+        self._integrity_compromised = integrity_compromised
+        self._failed_recovery_attempts = failed_recovery_attempts
 
 
 def _clamp_norm(value: float) -> float:
