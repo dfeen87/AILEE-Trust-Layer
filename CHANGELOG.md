@@ -1,5 +1,13 @@
 # Changelog
 
+### **v10.4.1 — EXPERIMENTAL RESEARCH MAINTENANCE** (release preparation)
+
+- Synchronize active release metadata across Python, Rust, C++, TypeScript, governance provenance, documentation, citations and CI.
+- Preserve Phase 4B and 4C negative findings and reproducible shadow-mode benchmarks (PR #107). Experimental observers remain offline, opt-in and non-authorizing; production execution and cryptographic policies are unchanged.
+- Existing audit records, historical releases and protocol/schema identifiers remain unchanged. Newly generated release provenance identifies v10.4.1.
+
+---
+
 ### **v10.4.0 — GEOMETRIC GOVERNANCE & EXPERIMENTAL POST-QUANTUM WALLET RESEARCH** (release preparation)
 
 *Design down. Prove up. Preserve cryptographic integrity. Maintain independent containment.*
