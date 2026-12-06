@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.4.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.4.1-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1792,7 +1792,11 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.4.0 (geometric governance & post-quantum wallet research)
+### Current: v10.4.1 (experimental research maintenance)
+
+This release aligns active version metadata and preserves Phase 4B/4C temporal-geometry negative findings (PR #107) as isolated, non-authorizing shadow research. Production execution and cryptographic policies remain unchanged.
+
+### v10.4.0 research foundation
 
 AILEE Trust Layer **v10.4.0** synchronizes release metadata across Python, Rust, C++, TypeScript, governance ledgers, citations, and CI verification while integrating the experimental **Krüger–Feeney geometric cybersecurity research** (PR #103), **5D cut-and-project zonotope evaluation**, and **experimental geometric Bitcoin wallet & post-quantum migration governance** (`ailee.domains.wallet_governance`, PR #104):
 
@@ -1943,7 +1947,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.4.0},
+  version = {10.4.1},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -1988,7 +1992,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.4.0 (release candidate)**
+**AILEE Trust Layer v10.4.1 (release candidate)**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

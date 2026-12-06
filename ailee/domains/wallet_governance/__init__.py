@@ -69,12 +69,30 @@ from .pqc_hybrid import (
     StandardsPQVerifier,
     UnsupportedPQCBackendError,
 )
+from .temporal_shadow import (
+    TEMPORAL_SHADOW_POLICY_ID,
+    TemporalShadowBaseline,
+    TemporalShadowConfig,
+    TemporalShadowMonitor,
+    TemporalShadowObservation,
+)
+from .temporal_shadow_phase4c import (
+    PHASE4C_POLICY_ID,
+    ClippedTemporalShadowBaseline,
+    ClippedTemporalShadowConfig,
+    ClippedTemporalShadowMonitor,
+    ClippedTemporalShadowObservation,
+)
 
 __all__ = [
     "ALLOWED_TRANSITIONS",
     "ANCHOR_SCHEMA_ID",
     "BoundedCandidateCoordinator",
     "ClassicalVerifier",
+    "ClippedTemporalShadowBaseline",
+    "ClippedTemporalShadowConfig",
+    "ClippedTemporalShadowMonitor",
+    "ClippedTemporalShadowObservation",
     "ContainmentReleaseToken",
     "EntropyAuditReport",
     "ExecutionGateInputs",
@@ -93,6 +111,7 @@ __all__ = [
     "MigrationTransitionEvidence",
     "NetworkMode",
     "PERSISTENCE_SCHEMA_ID",
+    "PHASE4C_POLICY_ID",
     "PQKeyPair",
     "PQSignatureAlgorithm",
     "PQVerifierProtocol",
@@ -104,6 +123,11 @@ __all__ = [
     "ScriptType",
     "Secp256k1EcdsaVerifier",
     "StandardsPQVerifier",
+    "TEMPORAL_SHADOW_POLICY_ID",
+    "TemporalShadowBaseline",
+    "TemporalShadowConfig",
+    "TemporalShadowMonitor",
+    "TemporalShadowObservation",
     "TxInputSpec",
     "TxOutputSpec",
     "UnsupportedPQCBackendError",
