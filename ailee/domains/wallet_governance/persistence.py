@@ -1249,3 +1249,41 @@ class PersistentWalletSimulator:
         return self._recovery_decision(
             recovered=True, reason="CONTAINMENT_CLEARED_BY_EXPLICIT_AUTHORIZATION"
         )
+
+    def verify_continuity(self) -> bool:
+        """Verify durable WAL/anchor/state continuity without mutating ledger."""
+        return self._verify_store_continuity()
+
+    def record_governed_denial(
+        self,
+        reason: WalletDenialReason,
+        *,
+        trigger_containment: bool = False,
+        containment_reason: Optional[str] = None,
+    ) -> bool:
+        """Persist a governance denial or containment trigger without mutating ledger.
+
+        Reuses WalletStateStore continuity checks and atomic WAL/state/anchor staging.
+        Returns True if the updated denial/containment state persisted cleanly.
+        """
+        if not self._verify_store_continuity():
+            return False
+
+        staged_ledger = self.ledger.clone()
+        staged_containment = self.containment.clone()
+        staged_migration = self.migration.clone(staged_containment)
+        if trigger_containment:
+            label = (
+                containment_reason.strip()
+                if type(containment_reason) is str and containment_reason.strip()
+                else f"governed_security_trigger:{reason.value}"
+            )
+            staged_containment.trigger(label)
+        else:
+            staged_containment.note_rejection(reason)
+
+        return self._persist_staged(
+            staged_ledger=staged_ledger,
+            staged_containment=staged_containment,
+            staged_migration=staged_migration,
+        )
