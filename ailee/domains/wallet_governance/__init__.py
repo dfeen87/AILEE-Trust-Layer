@@ -69,6 +69,13 @@ from .pqc_hybrid import (
     StandardsPQVerifier,
     UnsupportedPQCBackendError,
 )
+from .temporal_shadow import (
+    TEMPORAL_SHADOW_POLICY_ID,
+    TemporalShadowBaseline,
+    TemporalShadowConfig,
+    TemporalShadowMonitor,
+    TemporalShadowObservation,
+)
 
 __all__ = [
     "ALLOWED_TRANSITIONS",
@@ -104,6 +111,11 @@ __all__ = [
     "ScriptType",
     "Secp256k1EcdsaVerifier",
     "StandardsPQVerifier",
+    "TEMPORAL_SHADOW_POLICY_ID",
+    "TemporalShadowBaseline",
+    "TemporalShadowConfig",
+    "TemporalShadowMonitor",
+    "TemporalShadowObservation",
     "TxInputSpec",
     "TxOutputSpec",
     "UnsupportedPQCBackendError",
