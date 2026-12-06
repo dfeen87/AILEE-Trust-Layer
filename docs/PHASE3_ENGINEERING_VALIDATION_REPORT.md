@@ -11,7 +11,7 @@
 
 ### Phase 1 Foundation (`6669109` on `research/phase1-5d-geometric-validation`)
 - [ailee/domains/cybersecurity/geometric/zonotope_5d.py](../ailee/domains/cybersecurity/geometric/zonotope_5d.py) — Exact 5D $\mathbb{R}^5 = E_\parallel^2 \oplus E_\perp^3$ cut-and-project (`DE_BRUIJN_5D`, `BI_INJECTIVE_5D`, `RATIONAL_CONVERGENT_5D` Cayley $SO(5,\mathbb{Q})$) + 10-normal canonical hypercube zonotope $W = \pi_\perp([-1/2, 1/2]^5)$.
-- [scripts/phase1_5d_geometric_benchmark.py](../scripts/phase1_5d_geometric_benchmark.py) — 5-seed, 2-noise, 10-scenario, 17-baseline research benchmark (`6k/6k/12k` splits).
+- [scripts/phase1_5d_geometric_benchmark.py](../scripts/phase1_5d_geometric_benchmark.py) — 5-seed, 2-noise, 10-category (`8` anomaly-labeled scenarios + `2` nominal-only false-alarm categories), 17-baseline research benchmark (`6k/6k/12k` splits).
 - [tests/test_cybersecurity_geometric_5d.py](../tests/test_cybersecurity_geometric_5d.py) — 10 unit/fidelity/LP-equivalence/precision tests.
 - [docs/PHASE1_PR103_AUDIT.md](PHASE1_PR103_AUDIT.md) — Independent audit and merge-readiness verdict on PR #103.
 - [docs/PHASE1_MATHEMATICAL_REPORT.md](PHASE1_MATHEMATICAL_REPORT.md) — **Deliverable A**: Mathematical research report.

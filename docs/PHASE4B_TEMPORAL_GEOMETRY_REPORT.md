@@ -1,9 +1,9 @@
 # Phase 4B — Shadow-Mode Temporal Geometry Evaluation Report
 
-**Branch:** `research/phase4b-temporal-geometry`  
-**Module:** `ailee/domains/wallet_governance/temporal_shadow.py` (`TemporalShadowMonitor`, `TemporalShadowBaseline`, `TemporalShadowConfig`, `TemporalShadowObservation`)  
-**Benchmark & Archives:** `scripts/phase4b_temporal_geometry_benchmark.py`, `benchmarks/phase4b_temporal_results.json`, `benchmarks/phase4b_temporal_summary.csv`  
-**Classification:** **Experimental, offline, advisory shadow-mode telemetry ONLY.** Cannot authorize or block transactions, clear containment, modify `WalletLedgerState`, or inspect keys/seeds/nonces.
+- **Branch:** `research/phase4b-temporal-geometry`
+- **Module:** [`ailee/domains/wallet_governance/temporal_shadow.py`](../ailee/domains/wallet_governance/temporal_shadow.py) (`TemporalShadowMonitor`, `TemporalShadowBaseline`, `TemporalShadowConfig`, `TemporalShadowObservation`)
+- **Benchmark & Archives:** [`scripts/phase4b_temporal_geometry_benchmark.py`](../scripts/phase4b_temporal_geometry_benchmark.py), [`benchmarks/phase4b_temporal_results.json`](../benchmarks/phase4b_temporal_results.json), [`benchmarks/phase4b_temporal_summary.csv`](../benchmarks/phase4b_temporal_summary.csv)
+- **Classification:** **Experimental, offline, advisory shadow-mode telemetry ONLY.** Cannot authorize or block transactions, clear containment, modify `WalletLedgerState`, or inspect keys/seeds/nonces.
 
 ---
 
@@ -33,10 +33,10 @@ Using `CutAndProject5D.bi_injective` (`R^5 = E_parallel^2 + E_perp^3`) with zero
 ### 2.2 Leakage-Free Whole-Run Splits & Calibration Target vs. Held-Out Realized Rates
 - **Whole-run splits (zero overlapping windows):** Per seed (10 seeds: `20260901`–`20260910`), `120` nominal training runs, `200` separate nominal calibration runs, `200` unseen nominal evaluation runs, and `80` unseen anomalous runs per scenario × 4 scenarios (`320` anomalous runs/seed; `SEQ_LEN = 160`, evaluated over steps `t ∈ [15, 159]`).
 - **Normal drift & benign spikes:** Training, calibration, and unseen nominal runs all include slow sinusoidal operational drift (`amp ∈ [0.03, 0.11]`) and 1–2 short benign transient spikes (`1–2` steps, `mag ∈ [0.24, 0.38]`, probability `0.85` per nominal run).
-- **Important distinction on false alarms:** All four methods shared a **5% calibration run-level false-alarm target** (`CAL_RUN_FA_BUDGET = 0.05` on per-run max scores over calibration runs, where every method realized `5.00% ± 0.00%` run FAR), **not** an identical realized false-alarm rate on held-out runs. Both **run-level false alarms** and **false-alert episodes per 1,000 evaluated nominal steps** (plus step-level rates separately) are reported below.
-- **How missed events are handled in timing metrics:**
-  - `TTFA Detected`: steps from anomaly onset $t_0$ to first post-onset alert, computed **only over detected anomalous runs** (ignores missed events).
-  - `Censored TTFA`: assigns every missed anomalous run its full remaining post-onset horizon $T - t_0$ (`72` to `112` steps for $t_0 \in [48, 88]$, average `~90` steps) so misses penalize timing directly.
+- **Important distinction on false alarms:** All four methods shared a **5% calibration run-level false-alarm target** (`CAL_RUN_FA_BUDGET = 0.05` on per-run max scores over calibration runs, where every method realized `5.00% ± 0.00%` run FAR), **not** an identical realized false-alarm rate on held-out runs. Both **run-level false alarms** and **false-alert episodes per 1,000 evaluated nominal steps** (plus step-level rates separately) are reported below ([`phase4b_temporal_results.json`](../benchmarks/phase4b_temporal_results.json)).
+- **How missed events are handled in timing metrics (latency in steps from onset $t_0$):**
+  - `TTFA Detected (steps)`: steps from anomaly onset $t_0$ to first post-onset alert, computed **only over detected anomalous runs** (excludes missed events; seeds with `0` detections in a scenario yield `nan` in [`phase4b_temporal_summary.csv`](../benchmarks/phase4b_temporal_summary.csv)). Pooled event-weighted CSV means across detected events are `46.59` (`kf_temporal_coupled`), `40.39` (`kf_uncoupled_ablation`), `46.45` (`temporal_covariance_baseline`), and `54.96` steps (`static_zonotope_5d`).
+  - `Censored TTFA (steps)`: assigns every missed anomalous run its full remaining post-onset horizon $T - t_0$ (`72` to `112` steps for $t_0 \in [48, 88]$, average `~90` steps) so misses penalize timing directly.
 - **Exact parity:** Pure-stdlib `TemporalShadowMonitor` matches vectorized NumPy evaluation within `1.80e-14` max absolute difference.
 
 ### 2.3 Reproduction Command
@@ -48,7 +48,7 @@ python -m scripts.phase4b_temporal_geometry_benchmark \
 
 ---
 
-## 3. Empirical Results (`benchmarks/phase4b_temporal_results.json`, 10 Seeds)
+## 3. Empirical Results ([`benchmarks/phase4b_temporal_results.json`](../benchmarks/phase4b_temporal_results.json) & [`benchmarks/phase4b_temporal_summary.csv`](../benchmarks/phase4b_temporal_summary.csv), 10 Seeds)
 
 ### 3.1 Calibration Target vs. Realized False Alarms on Held-Out Nominal Runs
 Values are 10-seed means ± SD (`Run FAR` = fraction of nominal runs with $\ge 1$ alert; `FA Ep / 1k` = distinct contiguous alert episodes per 1,000 evaluated nominal steps; `FA Steps / 1k` = total alerted steps per 1,000 evaluated nominal steps).
@@ -60,18 +60,18 @@ Values are 10-seed means ± SD (`Run FAR` = fraction of nominal runs with $\ge 1
 | `temporal_covariance_baseline` | 5.00% | 0.3966 | 5.60% ± 1.58% | 0.4517 ± 0.1412 | 2.8000 |
 | `static_zonotope_5d` | 5.00% | 0.3483 | 4.70% ± 2.12% | 0.3310 ± 0.1578 | 0.4000 |
 
-### 3.2 Pooled Anomaly Detection & Timing (3,200 Anomalous Runs Across 10 Seeds)
+### 3.2 Pooled Anomaly Detection & Latency (3,200 Anomalous Runs Across 10 Seeds; steps from onset $t_0$)
 
-| Model | Pooled Detection Rate (Mean ± SD) | Total Misses / 3,200 | Censored TTFA (Mean ± SD) |
-| --- | ---: | ---: | ---: |
-| `kf_temporal_coupled` | 46.31% ± 4.79% | 1,718 | 70.36 ± 2.70 |
-| **`kf_uncoupled_ablation`** | **65.47% ± 2.40%** | **1,105** | **57.62 ± 2.43** |
-| `temporal_covariance_baseline` | 49.06% ± 3.40% | 1,630 | 69.11 ± 2.39 |
-| `static_zonotope_5d` | 3.81% ± 2.17% | 3,078 | 90.35 ± 1.00 |
+| Model | Detected / Total | Misses / Total | Pooled Detection Rate (Mean ± SD) | Censored TTFA (steps, Mean ± SD) |
+| --- | ---: | ---: | ---: | ---: |
+| `kf_temporal_coupled` | 1,482 / 3,200 | 1,718 / 3,200 | 46.31% ± 4.79% | 70.36 ± 2.70 |
+| **`kf_uncoupled_ablation`** | **2,095 / 3,200** | **1,105 / 3,200** | **65.47% ± 2.40%** | **57.62 ± 2.43** |
+| `temporal_covariance_baseline` | 1,570 / 3,200 | 1,630 / 3,200 | 49.06% ± 3.40% | 69.11 ± 2.39 |
+| `static_zonotope_5d` | 122 / 3,200 | 3,078 / 3,200 | 3.81% ± 2.17% | 90.35 ± 1.00 |
 
-### 3.3 Unseen Anomaly Scenarios (800 Runs per Scenario Pooled Across 10 Seeds)
+### 3.3 Unseen Anomaly Scenarios (800 Runs per Scenario Pooled Across 10 Seeds; latency in steps)
 
-| Scenario | Model | Detection Rate (Mean ± SD) | Misses / 800 | TTFA Detected (Mean ± SD) | Censored TTFA (Mean ± SD) |
+| Scenario | Model | Detection Rate (Mean ± SD) | Misses / 800 | TTFA Detected (steps, Mean ± SD) | Censored TTFA (steps, Mean ± SD) |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `adaptive_parallel_evasion_drift` | `kf_temporal_coupled` | 93.87% ± 3.41% | 49 | 40.92 ± 2.47 | 43.75 ± 3.55 |
 |  | **`kf_uncoupled_ablation`** | **99.75% ± 0.53%** | **2** | **32.20 ± 2.44** | **32.32 ± 2.45** |
@@ -90,10 +90,10 @@ Values are 10-seed means ± SD (`Run FAR` = fraction of nominal runs with $\ge 1
 |  | `temporal_covariance_baseline` | 1.63% ± 1.19% | 787 | 28.62 ± 27.27 | 89.81 ± 1.46 |
 |  | `static_zonotope_5d` | 2.00% ± 3.45% | 784 | 39.43 ± 7.40 | 89.77 ± 2.07 |
 
-### 3.4 Paired Cross-Seed Differences (Summary Across 10 Seeds)
+### 3.4 Paired Cross-Seed Differences (Summary Across 10 Seeds; [`phase4b_temporal_results.json`](../benchmarks/phase4b_temporal_results.json))
 All detection differences are **percentage-point (`pp`)** differences (`coupled - comparator`), not relative percentage changes. Negative $\Delta$ Detection (`pp`) and positive $\Delta$ Censored TTFA (`steps`) indicate `kf_temporal_coupled` performed worse / warned later.
 
-| Comparison (`coupled - baseline`) | $\Delta$ Detection (pp, Mean ± SD) | Median (IQR) | $\Delta$ Censored TTFA (Mean ± SD) | Median (IQR) | $\Delta$ FA Ep/1k (Mean ± SD) |
+| Comparison (`coupled - baseline`) | $\Delta$ Detection (pp, Mean ± SD) | Median (IQR) | $\Delta$ Censored TTFA (steps, Mean ± SD) | Median (IQR, steps) | $\Delta$ FA Ep/1k (Mean ± SD) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `coupled - kf_uncoupled_ablation` | **-19.16 ± 4.73 pp** | -19.22 pp (7.34 pp) | **+12.74 ± 2.93 steps** | +12.28 (4.12) | -0.048 ± 0.199 |
 | `coupled - temporal_covariance_baseline` | **-2.75 ± 3.96 pp** | -2.19 pp (5.39 pp) | **+1.25 ± 2.02 steps** | +1.30 (2.84) | -0.090 ± 0.154 |
@@ -117,6 +117,6 @@ All detection differences are **percentage-point (`pp`)** differences (`coupled 
 
 ## 4. Interpretation & Hypothesis for Phase 4C
 
-1. **Negative result in Phase 4B:** `kf_temporal_coupled` degraded event detection by `-19.16 ± 4.73 pp` and delayed censored TTFA by `+12.74 ± 2.93` steps relative to `kf_uncoupled_ablation`, and also trailed `temporal_covariance_baseline` (`-2.75 ± 3.96 pp` detection, `+1.25 ± 2.02` steps censored TTFA).
-2. **Benign-spike variance hypothesis (not yet proven in Phase 4B):** A plausible explanation for why `kf_temporal_coupled` trailed `kf_uncoupled_ablation` is that unclipped step-difference outer products ($\Delta \tilde{u}_s \Delta \tilde{y}_s^\top$) respond quadratically to brief 1–2 step benign spikes in calibration runs, inflating the frozen calibration threshold and masking sustained ramps. Phase 4B did not isolate this mechanism; **Phase 4C** (`docs/PHASE4C_CLIPPED_TEMPORAL_REPORT.md`) tests this hypothesis directly on fresh seeds by clipping training-bounded step differences before computing the coupled score.
+1. **Negative result in Phase 4B ([`phase4b_temporal_results.json`](../benchmarks/phase4b_temporal_results.json)):** `kf_temporal_coupled` degraded event detection by `-19.16 ± 4.73 pp` and delayed censored TTFA by `+12.74 ± 2.93` steps relative to `kf_uncoupled_ablation`, and also trailed `temporal_covariance_baseline` (`-2.75 ± 3.96 pp` detection, `+1.25 ± 2.02` steps censored TTFA).
+2. **Benign-spike variance hypothesis (not yet proven in Phase 4B):** A plausible explanation for why `kf_temporal_coupled` trailed `kf_uncoupled_ablation` is that unclipped step-difference outer products ($\Delta \tilde{u}_s \Delta \tilde{y}_s^\top$) respond quadratically to brief 1–2 step benign spikes in calibration runs, inflating the frozen calibration threshold and masking sustained ramps. Phase 4B did not isolate this mechanism; **Phase 4C** ([`PHASE4C_CLIPPED_TEMPORAL_REPORT.md`](PHASE4C_CLIPPED_TEMPORAL_REPORT.md)) evaluates on fresh seeds whether clipping training-bounded step differences before computing the coupled score reduces that deficit (without isolating benign spikes as a demonstrated sole cause).
 3. **Engineering boundary:** `TemporalShadowMonitor` remains strictly non-authorizing research telemetry with zero access to execution authorization, containment release, or keys/nonces.
