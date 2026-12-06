@@ -223,3 +223,11 @@ All tests are side-effect-free:
 2. **Provenance Dependency:** The default verifier is structural. An independent verifier or trusted ingress must authenticate publisher evidence before any consequential authorization. The default installation mandate checks also require independently authenticated ingress.
 3. **Prompt Injection as Advisory Signal:** Adversarial pattern matching on untrusted text is advisory. True security enforcement relies on the immutable parameter trust boundary (`UNTRUSTED_EXECUTION_PROMOTION`) and explicit caller mandates rather than heuristic regex sanitization.
 4. **Replay & State:** The core governor is purely deterministic and stateless. Stateful request de-duplication or replay defense should be configured via an injected replay guard where necessary.
+
+## 7. Experimental geometric research
+
+The opt-in [Geometric Cybersecurity Governance Phase I](CYBERSECURITY_GEOMETRIC.md)
+subsystem investigates rational and exact irrational cut-and-project
+acceptance windows with synthetic observations. It returns research findings
+and counterfactual comparisons only; the existing authorization, provenance,
+wrapper and Local Computing enforcement paths are unchanged.
