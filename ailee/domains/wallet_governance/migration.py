@@ -84,6 +84,8 @@ class MigrationTransitionEvidence:
     # Normalized 5D migration state vector (crypto_posture, exposure, intent, authority, integrity)
     operational_state_5d: Tuple[float, float, float, float, float]
     containment_release_token: Optional[ContainmentReleaseToken] = None
+    explicit_authorization: bool = True
+    acknowledge_integrity_fault: bool = False
 
 
 @dataclass(frozen=True)
@@ -214,12 +216,26 @@ class QuantumMigrationStateMachine:
 
         # Recovery from CONTAINMENT requires independent authority token
         if from_state is MigrationState.CONTAINMENT or self.containment.active:
+            if from_state is MigrationState.CONTAINMENT and not self.containment.active:
+                # Inconsistent state: migration claims CONTAINMENT while guard is inactive.
+                self.containment.trigger(
+                    "inconsistent_migration_containment_state",
+                    integrity_compromised=True,
+                )
+                return _reject_and_maybe_contain("CONTAINMENT_STATE_INCONSISTENT")
+            if self.containment.active and self.state is not MigrationState.CONTAINMENT:
+                self.state = MigrationState.CONTAINMENT
+                return _reject_and_maybe_contain("CONTAINMENT_BLOCKS_TRANSITION")
             if (
                 from_state is MigrationState.CONTAINMENT
                 and target is MigrationState.EXPOSURE_ASSESSMENT
                 and ev.containment_release_token is not None
+                and ev.explicit_authorization
                 and ev.environment_clean
-                and self.containment.clear_with_authority(ev.containment_release_token)
+                and self.containment.clear_with_authority(
+                    ev.containment_release_token,
+                    acknowledge_integrity_fault=ev.acknowledge_integrity_fault,
+                )
             ):
                 self.state = MigrationState.EXPOSURE_ASSESSMENT
                 dec = MigrationTransitionDecision(
@@ -327,3 +343,33 @@ class QuantumMigrationStateMachine:
         )
         self.history.append(dec)
         return dec
+
+    def clone(
+        self, containment: Optional[IndependentContainmentGuard] = None
+    ) -> QuantumMigrationStateMachine:
+        """Create a staged copy sharing the immutable zonotope projector."""
+        copy_sm = object.__new__(QuantumMigrationStateMachine)
+        copy_sm.state = self.state
+        copy_sm.containment = (
+            containment if containment is not None else self.containment
+        )
+        copy_sm.zonotope_scale = self.zonotope_scale
+        copy_sm.enforce_geometric_constraint = self.enforce_geometric_constraint
+        copy_sm._proj5 = self._proj5
+        copy_sm.history = list(self.history)
+        copy_sm.prohibited_classical_locked = self.prohibited_classical_locked
+        return copy_sm
+
+    def restore_from(self, other: QuantumMigrationStateMachine) -> None:
+        """Commit staged migration state machine fields."""
+        self.state = other.state
+        self.history = list(other.history)
+        self.prohibited_classical_locked = other.prohibited_classical_locked
+
+    def restore_persisted_state(
+        self, *, state: MigrationState, prohibited_classical_locked: bool
+    ) -> None:
+        """Restore validated persisted migration state."""
+        self.state = state
+        self.prohibited_classical_locked = prohibited_classical_locked
+        self.history = []
