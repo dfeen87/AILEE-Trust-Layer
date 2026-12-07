@@ -1629,6 +1629,106 @@ compares rational and exact irrational cut-and-project acceptance windows
 against full-state controls on synthetic observations. It is an opt-in,
 non-authorizing observer; it does not modify the existing security policies.
 
+#### Experimental cybersecurity research — scientific disposition (v10.4.1 and v10.4.2)
+
+> **Research status (2026-12-07):** The geometric, wallet-governance and
+> post-quantum migration research in these milestones is experimental and
+> offline. It is not a production custody solution or a validated
+> post-quantum security boundary. Do not rely on it to protect real funds.
+> This note concerns these research components, not unrelated AILEE domains.
+
+- **v10.4.1 — geometry and temporal monitoring:** Perpendicular-only
+  projections are invariant along the parallel null space. Retaining both
+  spaces improved detection in the tested distributions, but did not
+  establish superiority over full-state covariance; close rational
+  approximations reproduced nearly all tested irrational classifications.
+  Temporal coupling, including the clipped variant, underperformed its
+  uncoupled comparator. Deterministic representations of the same observed
+  history cannot increase its information about the target
+  (I(Y; Z) ≤ I(Y; Hₜ)). Geometry remains advisory and non-authorizing;
+  aperiodicity is not evidence of cryptographic hardness.
+- **v10.4.2 — wallet execution governance:** Archived classical, offline
+  authorization and containment fixtures, abstract Z3 safety obligations,
+  and isolated Bitcoin regtest/hardware capability probes retain their
+  original bounded meaning. Matched controls demonstrated no authorization
+  advantage over the witness-equipped comparator. The formal verification
+  does not establish implementation refinement, cryptographic correctness
+  or physical durability. The expanded post-quantum execution invariant is
+  a proposed specification, not an implemented or validated security guarantee.
+- **Subsequent adversarial assessment:** A private research investigation
+  reported weaknesses involving classical intent/recovery authentication,
+  credential and transaction-context binding, freshness, shared trust
+  dependencies and containment recovery availability. These findings require
+  independent reproduction and remediation; the affected research should not
+  be treated as evidence of cryptographic failure resilience in deployment.
+  No exploitation details are included here.
+  The new assessment reports offline Z3 4.16.0 models, synthetic
+  dependency and probability experiments, and isolated live runs against
+  PR #111 wallet-governance code. It did not test a production wallet,
+  Bitcoin's network or consensus implementation, real funds, or an actual
+  cryptographic break. The exact checkout SHA used by the private live
+  harness has not yet been recorded or independently verified. The pinned
+  PR source revisions below identify the research references, not proof
+  of the exact experimental checkout.
+- **Bitcoin consensus boundary:** Wallet-local authorization cannot prevent
+  an independently broadcast, consensus-valid Bitcoin spend. Classical
+  signature compromise was a modeled threat assumption, not an achieved
+  cryptographic break. These studies do not establish a new Bitcoin protocol
+  vulnerability, a practical attack on Bitcoin, or a break of standardized
+  post-quantum signatures. Consensus-enforced changes would be necessary to
+  address the underlying classical spending-signature exposure.
+
+Historical evidence is preserved for transparency and reproducibility:
+[Phase 4C temporal report](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/docs/PHASE4C_CLIPPED_TEMPORAL_REPORT.md),
+[Phase 5D matched evaluation](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5D_IMPLEMENTATION_RESULTS.md),
+and [Phase 5E abstract verification](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5E_ABSTRACT_VERIFICATION.md).
+Research conclusions remain subject to further assessment.
+
+**Research source revisions (immutable references):**
+
+- v10.4.1 temporal research: [`b1e4d0329d2f42e5e4e0399a18909dc709b50106`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/b1e4d0329d2f42e5e4e0399a18909dc709b50106).
+- v10.4.2 research series, PR head revisions: [#109 / `46571cedcfa8362b9069668a299a63ff5bdf754c`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/46571cedcfa8362b9069668a299a63ff5bdf754c),
+  [#110 / `29acbb8cdc00a46f417cf069d34e33fe640d9659`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/29acbb8cdc00a46f417cf069d34e33fe640d9659),
+  and [#111 / `b424fbbb53f4715517dc289750b6bca39b24b03d`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/b424fbbb53f4715517dc289750b6bca39b24b03d).
+  PRs #110 and #111 targeted stacked research branches, not `main`
+  directly; these references do not assert that all research is deployed.
+
+**Reported findings and proposed remediation (not fixes or verified guarantees):**
+
+| Finding | Follow-up requirement |
+| --- | --- |
+| F1 — Intent and recovery authentication | Specify and validate independently enrolled PQ authorization and recovery quorums. |
+| F2 — Credential trust | Enforce authenticated enrollment and authorized key binding. |
+| F3 — Consensus boundary | Keep local governance claims scoped to the governed path; consensus-level changes are a separate protocol research question. |
+| F4 — Shared trust dependencies | Evaluate independent enforcement, isolation and common-mode faults. |
+| F5 — Hybrid composition | Validate context-bound composition and cross-domain separation. |
+| F6 — Transaction and freshness semantics | Bind the complete authorized operation and independently validate freshness. |
+| F7 — Formal abstraction | Develop code-to-model refinement evidence and adversarial regression obligations. |
+| F8 — Containment availability | Specify authenticated integrity remediation and verify recovery safety and liveness. |
+| F9 — Geometry | Retain advisory-only telemetry and matched controls. |
+| F10 — Correlated failure modeling | Use explicit dependence assumptions and sensitivity bounds; do not treat synthetic rates as empirical risk. |
+
+All proposed remediation remains open pending verification, implementation
+and regression testing where applicable. F3 and F9 are research boundaries,
+not defects that a local patch can remove. High-severity implementation
+findings should be privately reproduced and remediated before releasing
+detailed counterexamples. No remediation is claimed by this README update.
+
+**Reproducibility:** Existing public historical experiments have pinned
+scripts and archived results:
+
+| Historical experiment | Script | Results |
+| --- | --- | --- |
+| Phase 4C temporal comparison | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/scripts/phase4c_clipped_temporal_benchmark.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/benchmarks/phase4c_clipped_results.json) |
+| Phase 5D matched evaluation | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/scripts/phase5d_implementation_comparison.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/benchmarks/phase5d_matched_implementation_results.json) |
+| Phase 5E abstract verification | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/scripts/phase5e_check_model.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/benchmarks/phase5e_abstract_model_results.json) |
+
+These are historical artifacts, not reproductions of the December 7
+adversarial investigation. The newer scripts and JSON outputs are private,
+not independently reproduced, and not linked here. An exact checkout SHA,
+environment manifest and sanitized reproduction package are prerequisites
+for any subsequent public report of those findings.
+
 ---
 
 ### 🩺 Health Safety Research Domain
@@ -1802,7 +1902,7 @@ AILEE Trust Layer **v10.4.0** synchronizes release metadata across Python, Rust,
 
 - **Experimental & Non-Authorizing Only:** Neither `ailee.domains.cybersecurity.geometric` nor `ailee.domains.wallet_governance` modifies production execution authority, `CybersecurityGovernor`, `CybersecurityActionWrapper`, `LocalComputingTrust`, or Bitcoin Layer-1 consensus. Mainnet Bitcoin addresses (`1...`, `3...`, `bc1...`) are rejected unconditionally (`MAINNET_FORBIDDEN`).
 - **Empirical Scientific Findings:** Both the 4D `Z[√2]` observer (PR #103) and the 5D `R^5 = E_parallel^2 + E_perp^3` canonical hypercube zonotope `W = pi_perp([-1/2, 1/2]^5)` (PR #104) demonstrate no detection advantage attributable to aperiodicity over matched rational convergents and trail full-state Mahalanobis covariance when used alone due to the continuous `E_parallel` null space. Geometric checks are therefore constrained strictly inside Layer 3 of a deny-overrides architecture (`E(x,t) = C ^ Q ^ I ^ P ^ T ^ A ^ ~K`) with independent containment (`K=1 => E=0`).
-- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`, `ML-KEM` channel transport) and anti-rollback migration governance secure local custody workflows only; they **do not** prevent quantum recovery of already-exposed on-chain classical keys without Bitcoin consensus upgrades (e.g., BIP-360 P2MR).
+- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`; `ML-KEM` for channel transport) and anti-rollback migration governance explore offline custody workflows only; they do not establish custody security or prevent an independently broadcast, consensus-valid spend. See the experimental cybersecurity research disposition above.
 - **Research Documentation:** See [Phase 1 Mathematical Report](docs/PHASE1_MATHEMATICAL_REPORT.md), [Phase 1 Computational Report](docs/PHASE1_COMPUTATIONAL_REPORT.md), [Phase 2 Wallet Threat Model](docs/PHASE2_WALLET_THREAT_MODEL.md), [Phase 2 Wallet Architecture](docs/PHASE2_WALLET_ARCHITECTURE.md), [Phase 3 Post-Quantum Report](docs/PHASE3_POST_QUANTUM_REPORT.md), and [Engineering Validation Report](docs/PHASE3_ENGINEERING_VALIDATION_REPORT.md).
 
 ### Previous source candidate: v10.3.0 (OpenNAM research candidate; draft PR #100)
