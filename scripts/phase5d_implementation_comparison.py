@@ -90,8 +90,9 @@ def run() -> Dict[str, Any]:
                             reason=outcome.reason.value,
                             elapsed_us=round(elapsed_us, 3),
                             ledger_unchanged_on_denial=(
-                                outcome.execution_authorized
-                                or (
+                                None
+                                if outcome.execution_authorized
+                                else (
                                     after.last_tx_nonce == before.last_tx_nonce
                                     and after.rolling_spent_sats
                                     == before.rolling_spent_sats
@@ -120,9 +121,10 @@ def run() -> Dict[str, Any]:
                 not r["authorized"] for r in selected if r["case"] != "nominal"
             ),
             target_denial_total=REPETITIONS * (len(CASES) - 1),
-            ledger_nonmutation_checks=sum(
-                r["ledger_unchanged_on_denial"] for r in selected
+            denial_nonmutation_passed=sum(
+                r["ledger_unchanged_on_denial"] is True for r in selected
             ),
+            denial_nonmutation_total=sum(not r["authorized"] for r in selected),
             evaluation_latency=times,
         )
     by_key = {(r["trial"], r["case"], r["architecture"]): r for r in rows}
@@ -159,7 +161,7 @@ def main() -> int:
         0
         if all(
             m["conformance"] == m["total"]
-            and m["ledger_nonmutation_checks"] == m["total"]
+            and m["denial_nonmutation_passed"] == m["denial_nonmutation_total"]
             for m in report["metrics"].values()
         )
         else 1
