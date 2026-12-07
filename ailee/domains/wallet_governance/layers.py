@@ -16,7 +16,17 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Protocol, Sequence, Set, Tuple
+from typing import (
+    Callable,
+    Dict,
+    FrozenSet,
+    List,
+    Optional,
+    Protocol,
+    Sequence,
+    Set,
+    Tuple,
+)
 
 from ..cybersecurity.geometric import (
     FeatureSchema,
@@ -42,6 +52,8 @@ from .contracts import (
     WalletPolicyConfig,
     WalletStateVector,
     canonical_fingerprint,
+    compute_inputs_commitment_hex,
+    compute_outputs_commitment_hex,
     is_simulated_test_address,
 )
 
@@ -503,11 +515,55 @@ class GeometricWalletObserver:
         return admissible, gauge5, margin8
 
 
+def check_enrolled_signing_keys(
+    tx: WalletCandidateTx,
+    policy: WalletPolicyConfig,
+    revoked_pubkeys: FrozenSet[str] = frozenset(),
+) -> Tuple[bool, WalletDenialReason]:
+    """Verify transaction signing public keys against enrolled allowlists and revocations."""
+    norm_revoked = frozenset(k.strip().lower() for k in revoked_pubkeys if k)
+    classical_pub = tx.classical_pubkey_hex.strip().lower()
+    if classical_pub in norm_revoked:
+        return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+
+    enrolled_c = frozenset(
+        k.strip().lower() for k in policy.enrolled_classical_pubkeys if k
+    )
+    if policy.enforce_enrolled_pubkeys or enrolled_c:
+        if not enrolled_c or classical_pub not in enrolled_c:
+            return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+        for inp in tx.inputs:
+            in_pk = inp.pubkey_hex.strip().lower()
+            if in_pk in norm_revoked or in_pk not in enrolled_c:
+                return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+    elif any(inp.pubkey_hex.strip().lower() in norm_revoked for inp in tx.inputs):
+        return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+
+    pq_pub = (
+        tx.pq_pubkey_hex.strip().lower()
+        if type(tx.pq_pubkey_hex) is str and tx.pq_pubkey_hex.strip()
+        else None
+    )
+    if pq_pub is not None and pq_pub in norm_revoked:
+        return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+
+    enrolled_pq = frozenset(k.strip().lower() for k in policy.enrolled_pq_pubkeys if k)
+    if policy.enforce_enrolled_pubkeys or policy.require_pq_hybrid or enrolled_pq:
+        if policy.require_pq_hybrid or pq_pub is not None:
+            if not enrolled_pq or pq_pub is None or pq_pub not in enrolled_pq:
+                return False, WalletDenialReason.UNENROLLED_SIGNING_KEY
+
+    return True, WalletDenialReason.NONE
+
+
 def validate_cryptographic_layer(
     tx: object,
     policy: WalletPolicyConfig,
     classical_verifier: ClassicalVerifier,
     pq_verifier: Optional[PQVerifierProtocol] = None,
+    *,
+    signing_message_override: Optional[bytes] = None,
+    revoked_pubkeys: FrozenSet[str] = frozenset(),
 ) -> Tuple[bool, WalletDenialReason, Optional[bytes]]:
     """Layer 1: Mandatory syntax, mainnet safety, value conservation, & crypto signatures."""
     if type(tx) is not WalletCandidateTx:
@@ -564,7 +620,15 @@ def validate_cryptographic_layer(
     if total_in != total_out + tx.fee_sats:
         return False, WalletDenialReason.VALUE_CONSERVATION_VIOLATION, None
 
-    msg = tx.canonical_message_bytes()
+    key_ok, key_reason = check_enrolled_signing_keys(tx, policy, revoked_pubkeys)
+    if not key_ok:
+        return False, key_reason, None
+
+    msg = (
+        signing_message_override
+        if signing_message_override is not None
+        else tx.canonical_message_bytes()
+    )
     if not classical_verifier.verify(
         msg, tx.classical_pubkey_hex, tx.classical_signature_hex
     ):
@@ -654,6 +718,23 @@ def validate_operational_layer(
         return False, WalletDenialReason.REPLAY_OR_STALE_STATE, state_vec
     if tx.request_id != intent.request_id:
         return False, WalletDenialReason.INTENT_MISMATCH, state_vec
+    if policy.require_bound_inputs and (
+        type(intent.expected_inputs_digest) is not str
+        or not intent.expected_inputs_digest.strip()
+    ):
+        return False, WalletDenialReason.INTENT_MISMATCH, state_vec
+    if intent.expected_inputs_digest is not None:
+        actual_inputs_digest = compute_inputs_commitment_hex(tx.inputs)
+        if not hmac.compare_digest(
+            actual_inputs_digest, intent.expected_inputs_digest.strip().lower()
+        ):
+            return False, WalletDenialReason.INTENT_MISMATCH, state_vec
+    if intent.expected_outputs_digest is not None:
+        actual_outputs_digest = compute_outputs_commitment_hex(tx.outputs)
+        if not hmac.compare_digest(
+            actual_outputs_digest, intent.expected_outputs_digest.strip().lower()
+        ):
+            return False, WalletDenialReason.INTENT_MISMATCH, state_vec
     if (
         len(non_change_outs) != 1
         or non_change_outs[0].address != intent.expected_recipient_address
@@ -713,7 +794,12 @@ class WalletGovernancePipeline:
         self.pq_verifier = pq_verifier
 
     def evaluate(
-        self, tx: WalletCandidateTx, intent: IntentRecord
+        self,
+        tx: WalletCandidateTx,
+        intent: IntentRecord,
+        *,
+        signing_message_override: Optional[bytes] = None,
+        revoked_pubkeys: FrozenSet[str] = frozenset(),
     ) -> WalletGovernanceDecision:
         # Layer 4 pre-check: K=1 => E=0 unconditionally
         if self.containment.active:
@@ -733,7 +819,12 @@ class WalletGovernancePipeline:
 
         # Layer 1: Mandatory cryptographic validation
         c_ok, c_reason, msg = validate_cryptographic_layer(
-            tx, self.policy, self.classical_verifier, self.pq_verifier
+            tx,
+            self.policy,
+            self.classical_verifier,
+            self.pq_verifier,
+            signing_message_override=signing_message_override,
+            revoked_pubkeys=revoked_pubkeys,
         )
         msg_hex = msg.hex() if msg is not None else None
         if not c_ok:

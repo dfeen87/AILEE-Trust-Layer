@@ -44,20 +44,45 @@ class MLKEMAlgorithm(str, Enum):
     ML_KEM_1024 = "ML-KEM-1024"
 
 
+MLDSA_PUBKEY_SIZES = {
+    PQSignatureAlgorithm.ML_DSA_44: 1312,
+    PQSignatureAlgorithm.ML_DSA_65: 1952,
+    PQSignatureAlgorithm.ML_DSA_87: 2592,
+}
+MAX_PQ_MESSAGE_BYTES = 1_048_576
+MAX_PQ_SIGNATURE_BYTES = 65_536
+MAX_PQ_PUBKEY_BYTES = 16_384
+
+
+def expected_mldsa_pubkey_bytes(algorithm: PQSignatureAlgorithm) -> Optional[int]:
+    """Return expected raw public key byte size for FIPS 204 ML-DSA variants."""
+    return MLDSA_PUBKEY_SIZES.get(algorithm)
+
+
+def _is_safe_openssl_binary(path_str: str) -> bool:
+    p = Path(path_str)
+    if not p.is_absolute() or not p.is_file() or not os.access(str(p), os.X_OK):
+        return False
+    return True
+
+
 def _find_pqc_openssl() -> Optional[str]:
-    """Locate an OpenSSL >= 3.5 binary supporting SLH-DSA."""
+    """Locate an absolute OpenSSL >= 3.5 binary supporting SLH-DSA."""
     candidates = []
-    which_ssl = shutil.which("openssl")
-    if which_ssl:
-        candidates.append(which_ssl)
     for extra in (
-        "/Users/donfeeney/miniforge3/bin/openssl",
         "/opt/homebrew/opt/openssl@3/bin/openssl",
         "/usr/local/opt/openssl@3/bin/openssl",
+        "/Users/donfeeney/miniforge3/bin/openssl",
+        "/usr/bin/openssl",
     ):
-        if extra not in candidates and Path(extra).is_file():
+        if Path(extra).is_file():
             candidates.append(extra)
+    which_ssl = shutil.which("openssl")
+    if which_ssl and which_ssl not in candidates:
+        candidates.append(which_ssl)
     for path in candidates:
+        if not _is_safe_openssl_binary(path):
+            continue
         try:
             out = subprocess.check_output(
                 [path, "list", "-signature-algorithms"],
@@ -131,7 +156,12 @@ class HybridAuthorizationResult:
 class PQKeyPair:
     """Standards-backed FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) signing key."""
 
-    def __init__(self, algorithm: PQSignatureAlgorithm) -> None:
+    def __init__(
+        self,
+        algorithm: PQSignatureAlgorithm,
+        *,
+        openssl_bin: Optional[str] = None,
+    ) -> None:
         self.algorithm = algorithm
         self._mldsa_priv: Optional[object] = None
         self._slh_priv_pem: Optional[bytes] = None
@@ -158,7 +188,11 @@ class PQKeyPair:
             self._mldsa_priv = priv
             self.public_key_bytes: bytes = priv.public_key().public_bytes_raw()
         else:
-            ssl_bin = _find_pqc_openssl()
+            ssl_bin = (
+                openssl_bin
+                if openssl_bin is not None and _is_safe_openssl_binary(openssl_bin)
+                else _find_pqc_openssl()
+            )
             if ssl_bin is None:
                 raise UnsupportedPQCBackendError(
                     "OpenSSL >= 3.5 with SLH-DSA support not found"
@@ -227,17 +261,35 @@ class PQKeyPair:
 class StandardsPQVerifier:
     """Fail-closed FIPS 204 / FIPS 205 verifier implementing PQVerifierProtocol."""
 
-    def __init__(self) -> None:
-        self._openssl_bin = _find_pqc_openssl()
+    def __init__(self, *, openssl_bin: Optional[str] = None) -> None:
+        self._openssl_bin = (
+            openssl_bin
+            if openssl_bin is not None and _is_safe_openssl_binary(openssl_bin)
+            else _find_pqc_openssl()
+        )
 
     def verify(
         self, algorithm: str, message: bytes, pubkey_hex: str, signature_hex: str
     ) -> bool:
+        if (
+            type(message) is not bytes
+            or len(message) > MAX_PQ_MESSAGE_BYTES
+            or type(pubkey_hex) is not str
+            or type(signature_hex) is not str
+        ):
+            return False
         try:
             alg = PQSignatureAlgorithm(algorithm)
             pub_bytes = bytes.fromhex(pubkey_hex)
             sig_bytes = bytes.fromhex(signature_hex)
         except ValueError:
+            return False
+        if (
+            not pub_bytes
+            or len(pub_bytes) > MAX_PQ_PUBKEY_BYTES
+            or not sig_bytes
+            or len(sig_bytes) > MAX_PQ_SIGNATURE_BYTES
+        ):
             return False
 
         if alg in (
@@ -283,6 +335,7 @@ class StandardsPQVerifier:
                         str(sig_p),
                     ],
                     capture_output=True,
+                    timeout=5,
                 )
                 return proc.returncode == 0
         except Exception:

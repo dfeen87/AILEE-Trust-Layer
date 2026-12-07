@@ -409,7 +409,12 @@ def test_compromised_hybrid_secp256k1_plus_mldsa65_cannot_authorize(tmp_path: Pa
         tmp_path,
         verifier=Secp256k1EcdsaVerifier(),
         pq_verifier=StandardsPQVerifier(),
-        policy=create_phase5_policy(require_pq_hybrid=True),
+        policy=create_phase5_policy(
+            require_pq_hybrid=True,
+            enrolled_pq_pubkeys=(pq_pair.public_key_bytes.hex(),),
+            enrolled_classical_pubkeys=(c_pub,),
+            require_hybrid_binding=False,
+        ),
     )
 
     draft = _make_signed_tx(

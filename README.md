@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.4.1-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.5.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1693,7 +1693,7 @@ Research conclusions remain subject to further assessment.
   PRs #110 and #111 targeted stacked research branches, not `main`
   directly; these references do not assert that all research is deployed.
 
-**Reported findings and proposed remediation (not fixes or verified guarantees):**
+**Reported v10.4.2 findings and follow-up requirements (software-remediable controls addressed in v10.5.0 within offline scope):**
 
 | Finding | Follow-up requirement |
 | --- | --- |
@@ -1708,11 +1708,19 @@ Research conclusions remain subject to further assessment.
 | F9 — Geometry | Retain advisory-only telemetry and matched controls. |
 | F10 — Correlated failure modeling | Use explicit dependence assumptions and sensitivity bounds; do not treat synthetic rates as empirical risk. |
 
-All proposed remediation remains open pending verification, implementation
-and regression testing where applicable. F3 and F9 are research boundaries,
-not defects that a local patch can remove. High-severity implementation
-findings should be privately reproduced and remediated before releasing
-detailed counterexamples. No remediation is claimed by this README update.
+**v10.5.0 remediation disposition:** Software controls for **F1, F2, F4 (threshold
+witness quorum and PQ verifier bounds), F5, F6, F7, and F8** are implemented
+and regression-tested in `ailee/domains/wallet_governance/` (`tests/test_v10_5_cfr_remediation.py`)
+with hardened Z3 safety and liveness checks (`verification/phase5f_cfr_hardened.smt2`,
+`9/9` safety `unsat`, `4/4` liveness `sat`), documented in
+[v10.5.0 CFR Remediation](docs/V10_5_0_CFR_REMEDIATION.md). **F3** (Bitcoin
+Layer-1 consensus spend exposure) and **F9** (advisory-only geometry) remain
+permanent research boundaries that a local software patch cannot remove; **F4**
+single-host process/RAM/library cuts require external HSM/TEE and multi-host
+isolation, and **F10** common-cause dependence limits still apply. This codebase
+remains an offline, non-production research simulator (`MAINNET_FORBIDDEN`) and
+must not be relied upon to protect real funds; private adversarial exploit
+scripts remain excluded.
 
 **Reproducibility:** Existing public historical experiments have pinned
 scripts and archived results:
@@ -1892,9 +1900,13 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.4.1 (experimental research maintenance)
+### Current: v10.5.0 (Phase 5C–6 consolidation & experimental CFR hardening)
 
-This release aligns active version metadata and preserves Phase 4B/4C temporal-geometry negative findings (PR #107) as isolated, non-authorizing shadow research. Production execution and cryptographic policies remain unchanged.
+This release consolidates stacked Phases 5C–6 (`PR #110`, `PR #111`) onto `main`, aligns cross-runtime version metadata to **v10.5.0**, and implements local post-classical software remediation (**F1, F2, F4-witness/bounds, F5, F6, F7, F8**) inside `ailee/domains/wallet_governance/` (`require_pq_hybrid=True` activates pinned PQ/hybrid/UTXO/monotonic-time locks fail-closed). Offline `REGTEST`/`TESTNET` scope (`MAINNET_FORBIDDEN`), unchanged production core (`ailee.domains.cybersecurity`), and permanent boundaries (`F3` L1 consensus, `F4` single-host OS/RAM TCB, `F9` advisory geometry, `F10` correlated faults) are preserved. See [v10.5.0 CFR Remediation](docs/V10_5_0_CFR_REMEDIATION.md), [Phase 5C Persistent Containment](docs/PHASE5C_PERSISTENT_CONTAINMENT.md), and [Phase 6 Review Package](docs/PHASE6_INDEPENDENT_REVIEW_PACKAGE.md).
+
+### v10.4.1 (experimental research maintenance)
+
+Preserves Phase 4B/4C temporal-geometry negative findings (PR #107) as isolated, non-authorizing shadow research. Production execution and cryptographic policies remain unchanged.
 
 ### v10.4.0 research foundation
 
@@ -2047,7 +2059,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.4.1},
+  version = {10.5.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2092,7 +2104,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.4.1 (release candidate)**
+**AILEE Trust Layer v10.5.0 (release candidate)**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

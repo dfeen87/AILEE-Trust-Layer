@@ -270,7 +270,10 @@ def test_mldsa_hybrid_authorization_defenses_and_mlkem_channel():
         pq_signature_hex=pq_key.sign(tx_msg).hex(),
     )
     pipe = WalletGovernancePipeline(
-        WalletPolicyConfig(require_pq_hybrid=True),
+        WalletPolicyConfig(
+            require_pq_hybrid=True,
+            enrolled_pq_pubkeys=(pq_key.public_key_bytes.hex(),),
+        ),
         WalletLedgerState(),
         IndependentContainmentGuard(),
         Secp256k1EcdsaVerifier(),
