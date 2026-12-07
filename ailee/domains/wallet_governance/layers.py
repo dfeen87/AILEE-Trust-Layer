@@ -777,22 +777,40 @@ class WalletGovernancePipeline:
             )
 
         # Layer 3: Experimental geometric governance (advisory or veto, never overrides L1/L2/L4)
-        geo_ok, gauge5, margin8 = self.geometric_observer.evaluate(state_vec)
-        if not geo_ok and self.policy.allow_geometric_veto:
-            self.containment.note_rejection(WalletDenialReason.GEOMETRIC_WINDOW_OUTSIDE)
-            return WalletGovernanceDecision(
-                outcome=WalletExecutionOutcome.REJECTED_GEOMETRIC,
-                reason=WalletDenialReason.GEOMETRIC_WINDOW_OUTSIDE,
-                execution_authorized=False,
-                layer1_crypto_valid=True,
-                layer2_operational_valid=True,
-                layer3_geometric_admissible=False,
-                layer4_containment_active=self.containment.active,
-                state_vector=state_vec,
-                tx_commitment_hex=msg_hex,
-                zonotope_gauge=gauge5,
-                sqrt2_margin_ticks=margin8,
-            )
+        geo_ok: Optional[bool]
+        gauge5: Optional[float]
+        margin8: Optional[int]
+        if self.policy.allow_geometric_veto:
+            geo_ok, gauge5, margin8 = self.geometric_observer.evaluate(state_vec)
+            if not geo_ok:
+                self.containment.note_rejection(
+                    WalletDenialReason.GEOMETRIC_WINDOW_OUTSIDE
+                )
+                return WalletGovernanceDecision(
+                    outcome=WalletExecutionOutcome.REJECTED_GEOMETRIC,
+                    reason=WalletDenialReason.GEOMETRIC_WINDOW_OUTSIDE,
+                    execution_authorized=False,
+                    layer1_crypto_valid=True,
+                    layer2_operational_valid=True,
+                    layer3_geometric_admissible=False,
+                    layer4_containment_active=self.containment.active,
+                    state_vector=state_vec,
+                    tx_commitment_hex=msg_hex,
+                    zonotope_gauge=gauge5,
+                    sqrt2_margin_ticks=margin8,
+                )
+        else:
+            try:
+                raw_geo_ok, raw_gauge5, raw_margin8 = self.geometric_observer.evaluate(
+                    state_vec
+                )
+                if type(raw_geo_ok) is not bool:
+                    raise TypeError("advisory geometric_admissible must be bool")
+                geo_ok = raw_geo_ok
+                gauge5 = float(raw_gauge5)
+                margin8 = int(raw_margin8)
+            except Exception:
+                geo_ok, gauge5, margin8 = None, None, None
 
         # Layer 4 post-check before Layer 5 simulated authorization
         if self.containment.active:
