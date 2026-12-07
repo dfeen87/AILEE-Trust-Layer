@@ -1,0 +1,2235 @@
+{
+  "protocol": "phase5d-matched-implementation/v1",
+  "python": "3.13.13",
+  "machine": "arm64",
+  "system": "Darwin",
+  "repetitions": 10,
+  "metrics": {
+    "phase5b_local": {
+      "conformance": 70,
+      "total": 70,
+      "nominal_authorized": 10,
+      "nominal_total": 10,
+      "target_denied": 50,
+      "target_denial_total": 60,
+      "denial_nonmutation_passed": 50,
+      "denial_nonmutation_total": 50,
+      "evaluation_latency": {
+        "nominal": {
+          "median_us": 4025.021,
+          "p95_nearest_rank_us": 5255.917
+        },
+        "intent_missing": {
+          "median_us": 3392.646,
+          "p95_nearest_rank_us": 3776.666
+        },
+        "one_approval": {
+          "median_us": 3610.874,
+          "p95_nearest_rank_us": 3889.167
+        },
+        "outside_limit": {
+          "median_us": 3636.333,
+          "p95_nearest_rank_us": 3803.458
+        },
+        "intent_expired": {
+          "median_us": 3570.208,
+          "p95_nearest_rank_us": 3769.125
+        },
+        "operator_hold": {
+          "median_us": 156.042,
+          "p95_nearest_rank_us": 212.709
+        },
+        "witness_unavailable": {
+          "median_us": 3984.854,
+          "p95_nearest_rank_us": 4141.667
+        }
+      }
+    },
+    "phase5b_witness": {
+      "conformance": 70,
+      "total": 70,
+      "nominal_authorized": 10,
+      "nominal_total": 10,
+      "target_denied": 60,
+      "target_denial_total": 60,
+      "denial_nonmutation_passed": 60,
+      "denial_nonmutation_total": 60,
+      "evaluation_latency": {
+        "nominal": {
+          "median_us": 5686.875,
+          "p95_nearest_rank_us": 6819.791
+        },
+        "intent_missing": {
+          "median_us": 5101.833,
+          "p95_nearest_rank_us": 5866.417
+        },
+        "one_approval": {
+          "median_us": 5274.77,
+          "p95_nearest_rank_us": 5849.041
+        },
+        "outside_limit": {
+          "median_us": 5330.021,
+          "p95_nearest_rank_us": 5475.417
+        },
+        "intent_expired": {
+          "median_us": 5136.001,
+          "p95_nearest_rank_us": 5499.5
+        },
+        "operator_hold": {
+          "median_us": 149.396,
+          "p95_nearest_rank_us": 181.709
+        },
+        "witness_unavailable": {
+          "median_us": 4854.292,
+          "p95_nearest_rank_us": 4940.541
+        }
+      }
+    },
+    "phase5c": {
+      "conformance": 70,
+      "total": 70,
+      "nominal_authorized": 10,
+      "nominal_total": 10,
+      "target_denied": 60,
+      "target_denial_total": 60,
+      "denial_nonmutation_passed": 60,
+      "denial_nonmutation_total": 60,
+      "evaluation_latency": {
+        "nominal": {
+          "median_us": 6092.062,
+          "p95_nearest_rank_us": 6731.708
+        },
+        "intent_missing": {
+          "median_us": 5365.583,
+          "p95_nearest_rank_us": 5585.5
+        },
+        "one_approval": {
+          "median_us": 5643.416,
+          "p95_nearest_rank_us": 5998.875
+        },
+        "outside_limit": {
+          "median_us": 5714.041,
+          "p95_nearest_rank_us": 6100.875
+        },
+        "intent_expired": {
+          "median_us": 5353.688,
+          "p95_nearest_rank_us": 5896.625
+        },
+        "operator_hold": {
+          "median_us": 155.105,
+          "p95_nearest_rank_us": 167.042
+        },
+        "witness_unavailable": {
+          "median_us": 5245.979,
+          "p95_nearest_rank_us": 5502.916
+        }
+      }
+    }
+  },
+  "matched_witness_decision_parity": {
+    "matches": 70,
+    "total": 70
+  },
+  "rows": [
+    {
+      "trial": 0,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5255.917,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 0,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6819.791,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 0,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6731.708,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 0,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3599.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5107.417,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5318.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3707.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5241.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5687.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3599.042,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5387.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 6100.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3356.958,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 4881.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5280.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 150.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 181.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 148.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3753.084,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 0,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4592.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 0,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5211.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5165.459,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 1,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6079.125,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 1,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4018.375,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 1,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5105.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5395.833,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3364.166,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5486.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5710.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3766.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5475.417,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5795.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3760.667,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5460.75,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5255.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3466.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 146.166,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 153.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 158.0,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4940.458,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5298.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 1,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4141.667,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 2,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6105.083,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 2,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4026.125,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 2,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5673.25,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 2,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5585.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3341.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 4861.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5636.25,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3616.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5849.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5463.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3335.834,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 4915.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5141.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3438.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 4820.209,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 156.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 141.542,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 147.833,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5305.584,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 2,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4025.333,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 2,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4940.541,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4098.584,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 3,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5742.209,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 3,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5912.417,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 3,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3421.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5237.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5392.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3581.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5365.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5623.834,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3673.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5469.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5857.791,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3724.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5468.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5719.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 157.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 156.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 167.042,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4132.708,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 3,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4876.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 3,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5502.916,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5847.375,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 4,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6127.25,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 4,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4023.917,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 4,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5064.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5434.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3323.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 4740.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5602.208,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3605.666,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5324.833,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5754.916,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3715.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5221.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5869.458,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3673.541,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 140.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 150.042,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 139.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4524.25,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4716.333,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 4,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3778.291,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 5,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5554.916,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 5,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3719.792,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 5,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5584.208,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 5,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5450.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3336.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5098.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5998.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3586.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5262.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5683.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3803.458,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5465.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5896.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3753.833,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5444.0,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 166.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 212.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 155.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5307.042,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 5,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4024.834,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 5,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4865.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4012.834,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 6,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5626.125,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 6,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6002.333,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 6,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3493.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5075.75,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5339.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3889.167,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5286.958,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5690.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3673.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5335.209,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5744.708,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3769.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5050.292,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5222.042,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 150.041,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 158.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 155.75,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4070.167,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 6,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4853.167,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 6,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5280.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5648.333,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 7,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5985.292,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 7,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4065.0,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 7,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5866.417,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5297.792,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3181.333,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 4767.625,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5146.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3506.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 4886.459,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5101.292,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3387.0,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 4914.083,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5208.709,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3403.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 148.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 151.333,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 157.209,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4855.416,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 5202.417,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 7,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3944.875,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 8,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6156.666,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 8,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 4044.375,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 8,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5747.042,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 8,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5324.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3700.459,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5058.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5650.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3707.916,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5376.791,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5613.292,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3574.125,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5155.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5639.416,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3745.917,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5499.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 156.25,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 159.916,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 145.666,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4846.375,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 8,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3688.333,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 8,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4328.0,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "nominal",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3677.167,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 9,
+      "case": "nominal",
+      "architecture": "phase5b_witness",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 5700.5,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 9,
+      "case": "nominal",
+      "architecture": "phase5c",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 6105.0,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 9,
+      "case": "intent_missing",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 3776.666,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "intent_missing",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 5481.209,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "intent_missing",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "elapsed_us": 4823.333,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "one_approval",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 3283.667,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "one_approval",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 4847.959,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "one_approval",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "elapsed_us": 5477.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "outside_limit",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 3512.292,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "outside_limit",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5049.75,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "outside_limit",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "elapsed_us": 5180.25,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "intent_expired",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 3457.833,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "intent_expired",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5020.0,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "intent_expired",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "INTENT_EXPIRED",
+      "elapsed_us": 5426.583,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "operator_hold",
+      "architecture": "phase5b_local",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 154.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "operator_hold",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 149.875,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "operator_hold",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 154.459,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_local",
+      "expected": true,
+      "authorized": true,
+      "reason": "NONE",
+      "elapsed_us": 3794.25,
+      "ledger_unchanged_on_denial": null
+    },
+    {
+      "trial": 9,
+      "case": "witness_unavailable",
+      "architecture": "phase5b_witness",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4564.5,
+      "ledger_unchanged_on_denial": true
+    },
+    {
+      "trial": 9,
+      "case": "witness_unavailable",
+      "architecture": "phase5c",
+      "expected": false,
+      "authorized": false,
+      "reason": "CONTAINMENT_ACTIVE",
+      "elapsed_us": 4904.25,
+      "ledger_unchanged_on_denial": true
+    }
+  ]
+}
