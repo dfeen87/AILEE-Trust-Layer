@@ -1629,6 +1629,53 @@ compares rational and exact irrational cut-and-project acceptance windows
 against full-state controls on synthetic observations. It is an opt-in,
 non-authorizing observer; it does not modify the existing security policies.
 
+#### Experimental cybersecurity research — scientific disposition (v10.4.1 and v10.4.2)
+
+> **Research status (2026-12-07):** The geometric, wallet-governance and
+> post-quantum migration research in these milestones is experimental and
+> offline. It is not a production custody solution or a validated
+> post-quantum security boundary. Do not rely on it to protect real funds.
+> This note concerns these research components, not unrelated AILEE domains.
+
+- **v10.4.1 — geometry and temporal monitoring:** Perpendicular-only
+  projections are invariant along the parallel null space. Retaining both
+  spaces improved detection in the tested distributions, but did not
+  establish superiority over full-state covariance; close rational
+  approximations reproduced nearly all tested irrational classifications.
+  Temporal coupling, including the clipped variant, underperformed its
+  uncoupled comparator. Deterministic representations of the same observed
+  history cannot increase its information about the target
+  (I(Y; Z) ≤ I(Y; Hₜ)). Geometry remains advisory and non-authorizing;
+  aperiodicity is not evidence of cryptographic hardness.
+- **v10.4.2 — wallet execution governance:** Archived classical, offline
+  authorization and containment fixtures, abstract Z3 safety obligations,
+  and isolated Bitcoin regtest/hardware capability probes retain their
+  original bounded meaning. Matched controls demonstrated no authorization
+  advantage over the witness-equipped comparator. The formal verification
+  does not establish implementation refinement, cryptographic correctness
+  or physical durability. The expanded post-quantum execution invariant is
+  a proposed specification, not an implemented or validated security guarantee.
+- **Subsequent adversarial assessment:** A private research investigation
+  reported weaknesses involving classical intent/recovery authentication,
+  credential and transaction-context binding, freshness, shared trust
+  dependencies and containment recovery availability. These findings require
+  independent reproduction and remediation; the affected research should not
+  be treated as evidence of cryptographic failure resilience in deployment.
+  No exploitation details are included here.
+- **Bitcoin consensus boundary:** Wallet-local authorization cannot prevent
+  an independently broadcast, consensus-valid Bitcoin spend. Classical
+  signature compromise was a modeled threat assumption, not an achieved
+  cryptographic break. These studies do not establish a new Bitcoin protocol
+  vulnerability, a practical attack on Bitcoin, or a break of standardized
+  post-quantum signatures. Consensus-enforced changes would be necessary to
+  address the underlying classical spending-signature exposure.
+
+Historical evidence is preserved for transparency and reproducibility:
+[Phase 4C temporal report](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/docs/PHASE4C_CLIPPED_TEMPORAL_REPORT.md),
+[Phase 5D matched evaluation](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5D_IMPLEMENTATION_RESULTS.md),
+and [Phase 5E abstract verification](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5E_ABSTRACT_VERIFICATION.md).
+Research conclusions remain subject to further assessment.
+
 ---
 
 ### 🩺 Health Safety Research Domain
@@ -1802,7 +1849,7 @@ AILEE Trust Layer **v10.4.0** synchronizes release metadata across Python, Rust,
 
 - **Experimental & Non-Authorizing Only:** Neither `ailee.domains.cybersecurity.geometric` nor `ailee.domains.wallet_governance` modifies production execution authority, `CybersecurityGovernor`, `CybersecurityActionWrapper`, `LocalComputingTrust`, or Bitcoin Layer-1 consensus. Mainnet Bitcoin addresses (`1...`, `3...`, `bc1...`) are rejected unconditionally (`MAINNET_FORBIDDEN`).
 - **Empirical Scientific Findings:** Both the 4D `Z[√2]` observer (PR #103) and the 5D `R^5 = E_parallel^2 + E_perp^3` canonical hypercube zonotope `W = pi_perp([-1/2, 1/2]^5)` (PR #104) demonstrate no detection advantage attributable to aperiodicity over matched rational convergents and trail full-state Mahalanobis covariance when used alone due to the continuous `E_parallel` null space. Geometric checks are therefore constrained strictly inside Layer 3 of a deny-overrides architecture (`E(x,t) = C ^ Q ^ I ^ P ^ T ^ A ^ ~K`) with independent containment (`K=1 => E=0`).
-- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`, `ML-KEM` channel transport) and anti-rollback migration governance secure local custody workflows only; they **do not** prevent quantum recovery of already-exposed on-chain classical keys without Bitcoin consensus upgrades (e.g., BIP-360 P2MR).
+- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`; `ML-KEM` for channel transport) and anti-rollback migration governance explore offline custody workflows only; they do not establish custody security or prevent an independently broadcast, consensus-valid spend. See the experimental cybersecurity research disposition above.
 - **Research Documentation:** See [Phase 1 Mathematical Report](docs/PHASE1_MATHEMATICAL_REPORT.md), [Phase 1 Computational Report](docs/PHASE1_COMPUTATIONAL_REPORT.md), [Phase 2 Wallet Threat Model](docs/PHASE2_WALLET_THREAT_MODEL.md), [Phase 2 Wallet Architecture](docs/PHASE2_WALLET_ARCHITECTURE.md), [Phase 3 Post-Quantum Report](docs/PHASE3_POST_QUANTUM_REPORT.md), and [Engineering Validation Report](docs/PHASE3_ENGINEERING_VALIDATION_REPORT.md).
 
 ### Previous source candidate: v10.3.0 (OpenNAM research candidate; draft PR #100)
