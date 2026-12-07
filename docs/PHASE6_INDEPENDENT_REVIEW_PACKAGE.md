@@ -13,9 +13,10 @@ occurred, and no protocol-compatible hardware-backed wallet result is claimed.
   `46571cedcfa8362b9069668a299a63ff5bdf754c`
 - PR contains one commit across seven files. Original Antigravity edits remain
   in their original worktree; the mixed scenario automation is not in this PR.
-- This package, the Phase 5D/5E models and Phase 6 smoke belong to a **separate
-  unpublished local branch** `research/phase5d-5e-phase6-validation-local`.
-  Their results are not part of #110's CI or its implementation claim.
+- This package, the Phase 5D/5E models and Phase 6 validation belong to the
+  separate stacked validation branch `research/phase5d-5e-phase6-validation`.
+  Their locally recorded results are not part of #110's CI or its
+  implementation claim.
 
 ## Evidence index and decision gates
 
