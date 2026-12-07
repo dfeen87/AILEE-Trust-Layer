@@ -2,7 +2,7 @@
 
 This package is for a future qualified independent defensive reviewer. It is
 prepared locally; no reviewer has been contacted, no external review has
-occurred, and no hardware-backed result is represented here.
+occurred, and no protocol-compatible hardware-backed wallet result is claimed.
 
 ## Review target and provenance
 
@@ -22,11 +22,12 @@ occurred, and no hardware-backed result is represented here.
 | Gate | Evidence | Status |
 | --- | --- | --- |
 | 5C simulator control conformance | [Phase 5C design](./PHASE5C_PERSISTENT_CONTAINMENT.md), 8 focused checks, 227 selected local tests total, Black/mypy/compile/diff checks | Local pass; published CI workflows also passed |
-| 5D abstract matched controls | [Protocol](./PHASE5D_MATCHED_CONTROL_PROTOCOL.md), [results](./PHASE5D_MATCHED_CONTROL_RESULTS.md) | 12/12 parity with control-equivalent reference; no observed model advantage; implementation-level comparison pending |
-| 5E formal abstraction | [Model and proof scope](./PHASE5E_ABSTRACT_VERIFICATION.md) | 15/15 negated safety obligations UNSAT; 3/3 non-vacuity checks SAT; implementation refinement not established |
-| 6 isolated regtest metadata mapping | [Smoke and evidence](./PHASE6_REGTEST_METADATA_SMOKE.md) | Passed for disposable regtest node and offline metadata; PSBT/signing integration pending |
+| 5D abstract matched controls | [Protocol](./PHASE5D_MATCHED_CONTROL_PROTOCOL.md), [results](./PHASE5D_MATCHED_CONTROL_RESULTS.md) | 12/12 parity with control-equivalent reference; no observed model advantage |
+| 5D matched implementation controls | [Protocol](./PHASE5D_IMPLEMENTATION_PROTOCOL.md), [results](./PHASE5D_IMPLEMENTATION_RESULTS.md) | 210/210 expected decisions; 170/170 actual denials non-mutating; 70/70 Phase 5B+witness vs Phase 5C decision parity; independent external comparison still pending |
+| 5E formal abstraction | [Model and proof scope](./PHASE5E_ABSTRACT_VERIFICATION.md), [concrete trace](./PHASE5E_IMPLEMENTATION_TRACE.md) | 15/15 negated obligations UNSAT; 3/3 non-vacuity checks SAT; 11/11 exact observed transitions match; universal refinement not established |
+| 6 isolated regtest | [Metadata smoke](./PHASE6_REGTEST_METADATA_SMOKE.md), [PSBT conformance](./PHASE6_REGTEST_PSBT_CONFORMANCE.md) | Fresh test wallet, native PSBT signing/finalization, metadata binding and local node dry-run passed; no broadcast or change to node UTXO; production signer integration pending |
 | 6 independent defensive review | This package | Pending qualified independent reviewer and review authorization |
-| 6 hardware-backed validation | No dedicated test hardware, attestation or hardware custody workflow established | Pending prerequisites |
+| 6 hardware-backed validation | [Secure Enclave capability](./PHASE6_HARDWARE_CAPABILITY.md) | Fresh local P-256 API sign/verify passed; protocol algorithm mismatch (Ed25519/secp256k1) and attestation remain pending |
 
 ## Review questions and acceptance criteria
 
@@ -78,12 +79,14 @@ hardware-backed validation remains pending.
 
 - Complete the review of #109, then reconcile ancestry/retarget #110 to main
   when appropriate; no merge is part of this package.
-- Design an implementation-level matched comparison before claiming a measured
-  advantage over established wallet architectures; retain negative findings.
-- Map reviewed concrete operations to the abstract Phase 5E transition model,
-  extending the model only with justified implementation assumptions.
-- Specify the isolated test-only Bitcoin adapter and verify its boundary in
-  stages. Do not confuse node metadata compatibility with transaction/custody
-  integration.
-- Arrange actual independent review and test hardware validation, with explicit
-  approval before external disclosure or any new publication.
+- Use the implementation-level comparisons and their negative results as
+  groundwork for an independently implemented matched baseline, rather than
+  asserting a measured advantage over established wallets.
+- Extend concrete-to-model correspondence beyond eleven observed transitions;
+  specifically resolve partial commit and untrusted-restart counter semantics.
+- Progress beyond native disposable PSBT and node dry-run conformance only
+  with a separately reviewed signing/custody adapter and commitment mapping.
+- Select a protocol-compatible hardware signer or explicitly review an
+  algorithm extension; no change to the signing protocol is included here.
+- Arrange qualified independent review, with explicit approval before any
+  external disclosure or new publication.

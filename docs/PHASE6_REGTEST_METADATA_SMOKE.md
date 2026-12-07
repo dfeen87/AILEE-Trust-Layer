@@ -43,3 +43,6 @@ hardware-backed authorization, or end-to-end payment execution. A later
 regtest integration gate needs a separately reviewed adapter contract, validated
 transaction serialization and an explicit test-only custody boundary. The
 independent security review and dedicated hardware validation gates are pending.
+
+Follow-up: the separate [PSBT native signing and dry-run conformance](./PHASE6_REGTEST_PSBT_CONFORMANCE.md)
+adds evidence without changing this metadata-only experiment.

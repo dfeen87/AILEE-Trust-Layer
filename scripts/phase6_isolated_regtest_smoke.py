@@ -1,8 +1,10 @@
 """Local, network-disabled Bitcoin regtest metadata/Phase 5C simulator smoke.
 
 This starts only a fresh child bitcoind with a temporary datadir and RPC cookie.
-It never opens an existing wallet, signs Bitcoin transactions, or broadcasts.
-The Phase 5C candidate uses a synthetic signer and regtest-only UTXO metadata.
+It never opens an existing wallet or broadcasts. The default is a metadata-only
+smoke; an explicit --psbt-check additionally validates native signing of a
+disposable fixture PSBT, then checks mempool admissibility without submission.
+The Phase 5C candidate still uses a synthetic signer.
 """
 
 from __future__ import annotations
@@ -46,12 +48,32 @@ def _local_rpc_port() -> int:
 
 
 def _sats(amount: Decimal) -> int:
-    value = amount * 100_000_000
+    value = Decimal(str(amount)) * 100_000_000
     require(value == value.to_integral_value(), "Non-integral regtest satoshi amount")
     return int(value)
 
 
-def run() -> Dict[str, Any]:
+def _amount_string(sats: int) -> str:
+    return format(Decimal(sats) / Decimal(100_000_000), ".8f")
+
+
+def _check_fixture_tx(tx, sample, expected_outputs, input_sats, fee_sats):
+    require(len(tx["vin"]) == 1, "Fixture must have one input")
+    vin = tx["vin"][0]
+    require(
+        vin["txid"] == sample["txid"] and vin["vout"] == sample["vout"],
+        "Decoded input does not match the disposable fixture",
+    )
+    require(len(tx["vout"]) == len(expected_outputs), "Unexpected output count")
+    outputs = {v["scriptPubKey"]["address"]: _sats(v["value"]) for v in tx["vout"]}
+    require(outputs == expected_outputs, "Decoded outputs differ from approved fixture")
+    require(
+        input_sats - sum(outputs.values()) == fee_sats,
+        "Decoded fee differs from approved fixture",
+    )
+
+
+def run(*, psbt_check: bool = False) -> Dict[str, Any]:
     node = shutil.which("bitcoind")
     client = shutil.which("bitcoin-cli")
     if not node or not client:
@@ -137,8 +159,7 @@ def run() -> Dict[str, Any]:
                 )
                 require(rpc("getconnectioncount") == 0, "Unexpected peer connection")
 
-                # Fresh, disposable test wallet only. Generate local fixture blocks;
-                # there is no actual Bitcoin transaction signing or submission.
+                # Fresh, disposable test wallet only. Generate local fixture blocks.
                 created = rpc("createwallet", "phase6-fixture")
                 require(created["name"] == "phase6-fixture", "Unexpected wallet name")
                 miner = rpc("getnewaddress", "", "bech32", wallet=True)
@@ -171,15 +192,52 @@ def run() -> Dict[str, Any]:
                 require(
                     input_sats > spend_sats + fee_sats, "Fixture input insufficient"
                 )
+                request_id = "regtest-metadata-fixture"
+                unsigned_psbt = None
+                unsigned_txid = None
+                expected_outputs = {
+                    recipient: spend_sats,
+                    change: input_sats - spend_sats - fee_sats,
+                }
+                if psbt_check:
+                    # The only accepted input and outputs are the freshly generated
+                    # fixture coinbase and addresses; no caller-supplied PSBT/keys.
+                    raw_psbt = rpc(
+                        "createpsbt",
+                        json.dumps([{"txid": sample["txid"], "vout": sample["vout"]}]),
+                        json.dumps(
+                            [
+                                {addr: _amount_string(sats)}
+                                for addr, sats in expected_outputs.items()
+                            ]
+                        ),
+                        "0",
+                        "false",
+                    )
+                    unsigned_psbt = rpc(
+                        "walletprocesspsbt", raw_psbt, "false", wallet=True
+                    )["psbt"]
+                    decoded = rpc("decodepsbt", unsigned_psbt)
+                    _check_fixture_tx(
+                        decoded["tx"], sample, expected_outputs, input_sats, fee_sats
+                    )
+                    require(
+                        _sats(decoded["inputs"][0]["witness_utxo"]["amount"])
+                        == input_sats,
+                        "PSBT's input metadata differs from isolated node UTXO",
+                    )
+                    unsigned_txid = decoded["tx"]["txid"]
+                    request_id = "regtest-psbt:" + unsigned_txid
 
                 # A metadata-only mapping into the offline simulator. Its HMAC
                 # signature and public-key fixture ARE NOT Bitcoin credentials.
-                # No serialized Bitcoin transaction is created or submitted.
+                # In optional PSBT mode, the unsigned transaction ID also binds
+                # the independently approved fixture request identifier.
                 signer = HmacTestFixtureVerifier(b"regtest-metadata-synthetic-signer")
                 synthetic_pubkey = "02" + "11" * 32
                 now = 1_700_000_000_200
                 draft = WalletCandidateTx(
-                    request_id="regtest-metadata-fixture",
+                    request_id=request_id,
                     network=NetworkMode.REGTEST,
                     action_kind=WalletActionKind.SPEND,
                     inputs=(
@@ -250,6 +308,15 @@ def run() -> Dict[str, Any]:
                         b"phase6-disposable-witness-fixture",
                     ),
                 )
+                if psbt_check:
+                    # Ordinary missing approval must remain non-authorizing. No
+                    # signer call occurs in this branch; it uses an ordinary fixture.
+                    denied = governor.evaluate(candidate, None, current_time_ms=now)
+                    require(
+                        not denied.execution_authorized
+                        and governor.status().rolling_spent_sats == 0,
+                        "Missing approval must leave simulation ledger unchanged",
+                    )
                 auth = assemble_quorum_intent(
                     intent_id="regtest-metadata-intent",
                     wallet_id="regtest-metadata-fixture",
@@ -268,6 +335,48 @@ def run() -> Dict[str, Any]:
                     and status.rolling_spent_sats == spend_sats,
                     "Offline simulator commit did not match fixture",
                 )
+                if psbt_check:
+                    if not isinstance(unsigned_psbt, str) or not isinstance(
+                        unsigned_txid, str
+                    ):
+                        raise RuntimeError("Fixture unsigned PSBT missing")
+                    require(
+                        rpc("getblockchaininfo")["chain"] == "regtest"
+                        and rpc("getnetworkinfo")["networkactive"] is False
+                        and rpc("getconnectioncount") == 0,
+                        "Signing requires the isolated network-disabled regtest child",
+                    )
+                    # This local fixture signing call is reached only after the
+                    # governed simulation has committed. No broadcast is performed.
+                    processed = rpc(
+                        "walletprocesspsbt", unsigned_psbt, "true", wallet=True
+                    )
+                    finalized = rpc("finalizepsbt", processed["psbt"])
+                    require(
+                        finalized["complete"] is True, "Disposable PSBT not finalized"
+                    )
+                    signed_hex = finalized["hex"]
+                    actual = rpc("decoderawtransaction", signed_hex)
+                    _check_fixture_tx(
+                        actual, sample, expected_outputs, input_sats, fee_sats
+                    )
+                    require(
+                        actual["txid"] == unsigned_txid,
+                        "Final transaction differs from approved unsigned ID",
+                    )
+                    require(
+                        actual["vsize"] > 0
+                        and fee_sats / actual["vsize"]
+                        <= governor.simulator.policy.max_fee_rate_sat_vb,
+                        "Final fixture fee rate outside the reviewed limit",
+                    )
+                    checked = rpc("testmempoolaccept", json.dumps([signed_hex]))
+                    require(
+                        len(checked) == 1
+                        and checked[0]["allowed"] is True
+                        and checked[0]["txid"] == unsigned_txid,
+                        "Isolated node did not accept the nominal signed fixture in its dry run",
+                    )
                 # Check the actual isolated chain did NOT change as a result.
                 require(
                     rpc("gettxout", sample["txid"], str(sample["vout"]))
@@ -301,6 +410,21 @@ def run() -> Dict[str, Any]:
                     "bitcoin_signing_or_broadcast_performed": False,
                     "scope": "regtest node/wallet functional smoke plus metadata-only offline simulator mapping; not Bitcoin signing or custody integration",
                 }
+                if psbt_check:
+                    report.update(
+                        protocol="phase6-isolated-regtest-psbt-conformance/v1",
+                        missing_approval_denied_without_spending=True,
+                        unsigned_psbt_metadata_verified=True,
+                        witness_commit_before_fixture_signing=True,
+                        signed_psbt_finalized=True,
+                        final_transaction_fields_and_id_match=True,
+                        final_fee_rate_within_limit=True,
+                        isolated_node_dry_run_allowed=True,
+                        bitcoin_signing_or_broadcast_performed=True,
+                        bitcoin_signing_performed=True,
+                        bitcoin_broadcast_performed=False,
+                        scope="nominal disposable regtest PSBT signing and node dry-run after offline simulator authorization; no actual signing boundary or production custody claim",
+                    )
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                 log.flush()
                 diagnostic = logpath.read_text(
@@ -329,8 +453,13 @@ def run() -> Dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--psbt-check",
+        action="store_true",
+        help="Sign only the fresh isolated regtest fixture and dry-run node acceptance; never submit",
+    )
     args = parser.parse_args()
-    report = run()
+    report = run(psbt_check=args.psbt_check)
     payload = json.dumps(report, indent=2) + "\n"
     if args.output:
         args.output.write_text(payload, encoding="utf-8")
