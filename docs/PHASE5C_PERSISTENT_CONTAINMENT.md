@@ -63,3 +63,14 @@ The accompanying abstract reference state machine is a model scaffold only;
 it does not yet establish equivalence with the implementation. Comparative
 evaluation (5D), formal model checking (5E), and independent review, isolated
 regtest and hardware validation (Phase 6) remain separate gates.
+
+## v10.5.0 Updates (Post-Quantum CFR & Remediation)
+
+Version **v10.5.0** retains Phase 5C's historical offline controls above while
+adding `QuorumContinuityWitness` (`M-of-N` witness quorum tolerance), PQ
+(`ML-DSA` / `SLH-DSA`) quorum options, enrolled key pinning, hybrid/input/clock
+binding, and non-bricking two-phase `remediate_integrity_with_quorum(...)`
+(which heals $T = 1$ storage faults while keeping `K = 1` latched until an
+explicit Phase 2 `recover_with_quorum(...)`). See
+[V10_5_0_CFR_REMEDIATION.md](./V10_5_0_CFR_REMEDIATION.md) for current scope
+and unchanged host/L1 boundaries.

@@ -100,3 +100,9 @@ In Phase 5A, both outcomes are demonstrated explicitly side-by-side:
 1. **Disjoint Credential Domains:** Signing keys verified by $C$ (`secp256k1`, `ML-DSA`, `SLH-DSA`, or test HMAC key), `IntentAuthority` authentication secrets verified by $I$, `IndependentContainmentGuard` release secrets verified by $K$, and `WalletStateStore` integrity keys must remain strictly distinct. `IndependentExecutionGovernor` rejects shared test/containment secrets at construction time.
 2. **Non-Overriding Advisory Telemetry:** `GeometricWalletObserver` (`5D` zonotope + `8D sqrt2`) and temporal shadow monitors (`TemporalShadowMonitor`, `ClippedTemporalShadowMonitor`) may only emit `AdvisoryTelemetry(authorizing=False)`. Any policy configured with `allow_geometric_veto=True` is rejected by `IndependentExecutionGovernor`.
 3. **Reuse Without Rebuilding:** State persistence, WAL/anchor/state cross-validation, replay ledgers (`seen_request_ids`, `last_nonce`), UTXO pubkey-exposure/reuse tracking, containment latches, and migration locks reuse `PersistentWalletSimulator`, `WalletStateStore`, `WalletGovernancePipeline`, and `IndependentContainmentGuard` directly.
+
+---
+
+## 6. v10.5.0 Hardening Addendum (CFR Remediation Scope)
+
+In **v10.5.0**, additional mandatory software enforcement options (`create_cfr_hardened_policy(...)` and default-enabled CFR locks under `create_phase5_policy(require_pq_hybrid=True)`) address post-classical software vulnerabilities (`F1, F2, F5, F6, F7, F8` plus `QuorumContinuityWitness`): PQ `ML-DSA`/`SLH-DSA` intent and recovery quorums, enrolled PQ/classical key pinning, enforced `HybridBindingContext` digests, UTXO input commitments, explicit monotonic timestamps, and two-phase integrity remediation. Section 3's Bitcoin L1 consensus boundary (`F3`) and single-host OS/process TCB limitations (`F4`) remain unchanged; see [V10_5_0_CFR_REMEDIATION.md](./V10_5_0_CFR_REMEDIATION.md).

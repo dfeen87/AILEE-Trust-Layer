@@ -38,6 +38,14 @@ from .execution_governor import (
     validate_intent_record,
 )
 from .persistence import policy_from_snapshot, policy_to_snapshot
+from .pqc_hybrid import (
+    MAX_PQ_PUBKEY_BYTES,
+    PQKeyPair,
+    PQSignatureAlgorithm,
+    StandardsPQVerifier,
+    UnsupportedPQCBackendError,
+    expected_mldsa_pubkey_bytes,
+)
 
 PHASE5B_QUORUM_DOMAIN = "ailee-phase5b-quorum-intent/v1"
 PHASE5C_RECOVERY_DOMAIN = "ailee-phase5c-quorum-recovery/v1"
@@ -45,12 +53,43 @@ PHASE5C_POLICY_DOMAIN = "ailee-phase5c-policy-transition/v1"
 
 
 class UnsupportedIntentCryptoError(RuntimeError):
-    """Raised when Ed25519/secp256k1 crypto backend is unavailable."""
+    """Raised when Ed25519/secp256k1/PQC crypto backend is unavailable."""
 
 
 class IntentApprovalAlgorithm(str, Enum):
     ED25519 = "Ed25519"
     SECP256K1_ECDSA = "secp256k1-ECDSA-SHA256"
+    ML_DSA_44 = "ML-DSA-44"
+    ML_DSA_65 = "ML-DSA-65"
+    ML_DSA_87 = "ML-DSA-87"
+    SLH_DSA_SHA2_128S = "SLH-DSA-SHA2-128s"
+    SLH_DSA_SHA2_128F = "SLH-DSA-SHA2-128f"
+
+
+CLASSICAL_INTENT_ALGORITHMS = frozenset(
+    {
+        IntentApprovalAlgorithm.ED25519,
+        IntentApprovalAlgorithm.SECP256K1_ECDSA,
+    }
+)
+
+POST_QUANTUM_INTENT_ALGORITHMS = frozenset(
+    {
+        IntentApprovalAlgorithm.ML_DSA_44,
+        IntentApprovalAlgorithm.ML_DSA_65,
+        IntentApprovalAlgorithm.ML_DSA_87,
+        IntentApprovalAlgorithm.SLH_DSA_SHA2_128S,
+        IntentApprovalAlgorithm.SLH_DSA_SHA2_128F,
+    }
+)
+
+
+def is_pq_intent_algorithm(algorithm: IntentApprovalAlgorithm) -> bool:
+    """Return True if algorithm is a standardized post-quantum intent scheme."""
+    return algorithm in POST_QUANTUM_INTENT_ALGORITHMS
+
+
+_SHARED_PQ_VERIFIER = StandardsPQVerifier()
 
 
 def _normalize_pubkey_hex(
@@ -71,6 +110,20 @@ def _normalize_pubkey_hex(
             raise ValueError(
                 "secp256k1 pubkey_hex must be a 33-byte compressed point (66 hex chars)"
             )
+    elif algorithm in (
+        IntentApprovalAlgorithm.ML_DSA_44,
+        IntentApprovalAlgorithm.ML_DSA_65,
+        IntentApprovalAlgorithm.ML_DSA_87,
+    ):
+        exp_len = expected_mldsa_pubkey_bytes(PQSignatureAlgorithm(algorithm.value))
+        if exp_len is None or len(raw) != exp_len:
+            raise ValueError(f"{algorithm.value} pubkey_hex must be {exp_len} raw bytes")
+    elif algorithm in (
+        IntentApprovalAlgorithm.SLH_DSA_SHA2_128S,
+        IntentApprovalAlgorithm.SLH_DSA_SHA2_128F,
+    ):
+        if not raw or len(raw) > MAX_PQ_PUBKEY_BYTES:
+            raise ValueError(f"{algorithm.value} pubkey_hex size out of bounds")
     else:
         raise ValueError(f"Unsupported IntentApprovalAlgorithm: {algorithm}")
     return clean
@@ -147,6 +200,10 @@ def quorum_intent_commitment_bytes(
         "environment_attested_clean": intent.environment_attested_clean,
         "current_time_ms": intent.current_time_ms,
     }
+    if intent.expected_inputs_digest is not None:
+        payload["expected_inputs_digest"] = intent.expected_inputs_digest.strip().lower()
+    if intent.expected_outputs_digest is not None:
+        payload["expected_outputs_digest"] = intent.expected_outputs_digest.strip().lower()
     if policy_epoch is not None:
         payload["policy_epoch"] = policy_epoch
     return canonical_intent_bytes(PHASE5B_QUORUM_DOMAIN, payload)
@@ -225,6 +282,18 @@ class AsymmetricIntentApprover:
                 pubkey_hex=pub_hex,
             )
 
+        if algorithm in POST_QUANTUM_INTENT_ALGORITHMS:
+            try:
+                pq_kp = PQKeyPair(PQSignatureAlgorithm(algorithm.value))
+            except UnsupportedPQCBackendError as exc:
+                raise UnsupportedIntentCryptoError(str(exc)) from exc
+            return cls(
+                approver_id=approver_id,
+                algorithm=algorithm,
+                private_key_obj=pq_kp,
+                pubkey_hex=pq_kp.public_key_bytes.hex(),
+            )
+
         raise ValueError(f"Unsupported IntentApprovalAlgorithm: {algorithm}")
 
     def public_descriptor(self) -> RegisteredApprover:
@@ -247,6 +316,8 @@ class AsymmetricIntentApprover:
             sig_bytes = self._priv.sign(  # type: ignore[attr-defined]
                 commitment, ec.ECDSA(hashes.SHA256())
             )
+        elif self.algorithm in POST_QUANTUM_INTENT_ALGORITHMS:
+            sig_bytes = self._priv.sign(commitment)  # type: ignore[attr-defined]
         else:
             raise ValueError(f"Unsupported IntentApprovalAlgorithm: {self.algorithm}")
         return IntentApprovalSignature(
@@ -380,6 +451,11 @@ def _verify_asymmetric_signature(
         except Exception:
             return False
 
+    if algorithm in POST_QUANTUM_INTENT_ALGORITHMS:
+        return _SHARED_PQ_VERIFIER.verify(
+            algorithm.value, commitment, pubkey_hex, signature_hex
+        )
+
     return False
 
 
@@ -461,6 +537,7 @@ def _verify_quorum_signatures(
     revoked_approver_ids: FrozenSet[str] = frozenset(),
     revoked_pubkeys: FrozenSet[str] = frozenset(),
     registered_pubkeys: FrozenSet[str] = frozenset(),
+    require_pq_only: bool = False,
 ) -> _SignatureBatchOutcome:
     """Verify M-of-N detached asymmetric signatures with zero duplication."""
     if registered_pubkeys & disallowed_pubkeys:
@@ -516,6 +593,15 @@ def _verify_quorum_signatures(
             )
         clean_id = sig.approver_id.strip()
         sig_pub = sig.pubkey_hex.strip().lower()
+        if require_pq_only and sig.algorithm not in POST_QUANTUM_INTENT_ALGORITHMS:
+            return _SignatureBatchOutcome(
+                ok=False,
+                reason=Phase5DenialReason.PQ_APPROVER_REQUIRED,
+                trigger_containment=True,
+                authenticated=False,
+                valid_approver_ids=(),
+                detail="CLASSICAL_INTENT_APPROVER_FORBIDDEN_BY_PQ_POLICY",
+            )
         if sig_pub in disallowed_pubkeys:
             return _SignatureBatchOutcome(
                 ok=False,
@@ -608,6 +694,7 @@ class QuorumIntentVerifier:
         revoked_approver_ids: Sequence[str] = (),
         revoked_pubkeys: Sequence[str] = (),
         disallowed_pubkeys: Sequence[str] = (),
+        require_pq_only: bool = False,
     ) -> None:
         if not is_non_empty_str(verifier_id):
             raise ValueError("verifier_id must be a non-empty string")
@@ -619,10 +706,19 @@ class QuorumIntentVerifier:
             raise ValueError("require_policy_epoch=True requires expected_policy_epoch")
         if type(require_policy_epoch) is not bool:
             raise ValueError("require_policy_epoch must be bool")
+        if type(require_pq_only) is not bool:
+            raise ValueError("require_pq_only must be bool")
 
         by_id, seen_pubkeys = _validate_approver_registry(
             registered_approvers, min_quorum, label="approver"
         )
+        if require_pq_only and any(
+            app.algorithm not in POST_QUANTUM_INTENT_ALGORITHMS
+            for app in by_id.values()
+        ):
+            raise ValueError(
+                "require_pq_only=True forbids classical Ed25519/secp256k1 intent approvers"
+            )
         r_ids, r_pks, d_pks = _normalize_revoked_sets(
             revoked_approver_ids, revoked_pubkeys, disallowed_pubkeys
         )
@@ -632,6 +728,7 @@ class QuorumIntentVerifier:
         self.issuer_id = verifier_id.strip()
         self.expected_policy_epoch = expected_policy_epoch
         self.require_policy_epoch = require_policy_epoch
+        self.require_pq_only = require_pq_only
         self._revoked_approver_ids = r_ids
         self._revoked_pubkeys = r_pks
         self._disallowed_pubkeys = d_pks
@@ -683,6 +780,7 @@ class QuorumIntentVerifier:
         revoked_approver_ids: Optional[Sequence[str]] = None,
         revoked_pubkeys: Optional[Sequence[str]] = None,
         disallowed_pubkeys: Optional[Sequence[str]] = None,
+        require_pq_only: Optional[bool] = None,
     ) -> QuorumIntentVerifier:
         return QuorumIntentVerifier(
             (
@@ -716,6 +814,11 @@ class QuorumIntentVerifier:
                 tuple(self._disallowed_pubkeys)
                 if disallowed_pubkeys is None
                 else disallowed_pubkeys
+            ),
+            require_pq_only=(
+                self.require_pq_only
+                if require_pq_only is None
+                else require_pq_only
             ),
         )
 
@@ -799,6 +902,7 @@ class QuorumIntentVerifier:
             revoked_approver_ids=self._revoked_approver_ids,
             revoked_pubkeys=self._revoked_pubkeys,
             registered_pubkeys=self._registered_pubkeys,
+            require_pq_only=self.require_pq_only,
         )
         if not batch.ok:
             return self._invalid(
@@ -997,12 +1101,22 @@ class QuorumRecoveryVerifier:
         revoked_approver_ids: Sequence[str] = (),
         revoked_pubkeys: Sequence[str] = (),
         disallowed_pubkeys: Sequence[str] = (),
+        require_pq_only: bool = False,
     ) -> None:
         if not is_non_empty_str(verifier_id):
             raise ValueError("verifier_id must be a non-empty string")
+        if type(require_pq_only) is not bool:
+            raise ValueError("require_pq_only must be bool")
         by_id, seen_pubkeys = _validate_approver_registry(
             registered_approvers, min_quorum, label="recovery_approver"
         )
+        if require_pq_only and any(
+            app.algorithm not in POST_QUANTUM_INTENT_ALGORITHMS
+            for app in by_id.values()
+        ):
+            raise ValueError(
+                "require_pq_only=True forbids classical Ed25519/secp256k1 recovery approvers"
+            )
         r_ids, r_pks, d_pks = _normalize_revoked_sets(
             revoked_approver_ids, revoked_pubkeys, disallowed_pubkeys
         )
@@ -1014,6 +1128,7 @@ class QuorumRecoveryVerifier:
         self._registered_pubkeys = seen_pubkeys
         self.min_quorum = min_quorum
         self.issuer_id = verifier_id.strip()
+        self.require_pq_only = require_pq_only
         self._revoked_approver_ids = r_ids
         self._revoked_pubkeys = r_pks
         self._disallowed_pubkeys = d_pks
@@ -1063,6 +1178,7 @@ class QuorumRecoveryVerifier:
         revoked_approver_ids: Optional[Sequence[str]] = None,
         revoked_pubkeys: Optional[Sequence[str]] = None,
         disallowed_pubkeys: Optional[Sequence[str]] = None,
+        require_pq_only: Optional[bool] = None,
     ) -> QuorumRecoveryVerifier:
         return QuorumRecoveryVerifier(
             (
@@ -1087,35 +1203,39 @@ class QuorumRecoveryVerifier:
                 if disallowed_pubkeys is None
                 else disallowed_pubkeys
             ),
+            require_pq_only=(
+                self.require_pq_only
+                if require_pq_only is None
+                else require_pq_only
+            ),
         )
 
-    def verify_recovery(
+    def _authenticate_recovery_envelope(
         self,
         auth: object,
         *,
         expected_wallet_id: str,
-        expected_reason: Optional[str],
-        current_state_seq: int,
-        current_containment_epoch: int,
-        current_policy_epoch: int,
         last_recovery_nonce: int,
         consumed_recovery_ids: Iterable[str],
-        containment_active: bool,
-        integrity_compromised: bool,
         current_time_ms: int,
-        extra_disallowed_pubkeys: Sequence[str] = (),
-    ) -> QuorumRecoveryOutcome:
+        extra_disallowed_pubkeys: Sequence[str],
+        bump_on_reject: bool,
+    ) -> Tuple[Optional[QuorumRecoveryOutcome], Tuple[str, ...]]:
+        """Validate structure, signatures, nonces, wallet binding, and freshness cleanly."""
         if (
             not isinstance(auth, QuorumRecoveryAuthorization)
             or type(auth) is not QuorumRecoveryAuthorization
         ):
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="INVALID_RECOVERY_AUTHORIZATION",
-                trigger_containment=True,
-                verified_quorum_count=0,
-                verified_approver_ids=(),
-                bump_failed_attempts=True,
+            return (
+                QuorumRecoveryOutcome(
+                    verified=False,
+                    reason="INVALID_RECOVERY_AUTHORIZATION",
+                    trigger_containment=True,
+                    verified_quorum_count=0,
+                    verified_approver_ids=(),
+                    bump_failed_attempts=bump_on_reject,
+                ),
+                (),
             )
         if (
             not is_non_empty_str(auth.recovery_id)
@@ -1141,13 +1261,16 @@ class QuorumRecoveryVerifier:
             or type(auth.acknowledge_integrity_fault) is not bool
             or type(auth.signatures) is not tuple
         ):
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="MALFORMED_RECOVERY_AUTHORIZATION",
-                trigger_containment=True,
-                verified_quorum_count=0,
-                verified_approver_ids=(),
-                bump_failed_attempts=True,
+            return (
+                QuorumRecoveryOutcome(
+                    verified=False,
+                    reason="MALFORMED_RECOVERY_AUTHORIZATION",
+                    trigger_containment=True,
+                    verified_quorum_count=0,
+                    verified_approver_ids=(),
+                    bump_failed_attempts=bump_on_reject,
+                ),
+                (),
             )
 
         commitment = quorum_recovery_commitment_bytes(
@@ -1177,9 +1300,12 @@ class QuorumRecoveryVerifier:
             revoked_approver_ids=self._revoked_approver_ids,
             revoked_pubkeys=self._revoked_pubkeys,
             registered_pubkeys=self._registered_pubkeys,
+            require_pq_only=self.require_pq_only,
         )
         if not batch.ok:
-            if batch.reason is Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT:
+            if batch.reason is Phase5DenialReason.PQ_APPROVER_REQUIRED:
+                reason = "PQ_RECOVERY_APPROVER_REQUIRED"
+            elif batch.reason is Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT:
                 reason = "RECOVERY_SIGNER_NOT_INDEPENDENT"
             elif batch.reason is Phase5DenialReason.INTENT_APPROVER_REVOKED:
                 reason = "RECOVERY_APPROVER_REVOKED"
@@ -1187,128 +1313,162 @@ class QuorumRecoveryVerifier:
                 reason = "RECOVERY_QUORUM_INSUFFICIENT"
             else:
                 reason = "INVALID_RECOVERY_SIGNATURE"
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason=reason,
-                trigger_containment=batch.trigger_containment,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
+            return (
+                QuorumRecoveryOutcome(
+                    verified=False,
+                    reason=reason,
+                    trigger_containment=batch.trigger_containment,
+                    verified_quorum_count=len(batch.valid_approver_ids),
+                    verified_approver_ids=batch.valid_approver_ids,
+                    bump_failed_attempts=bump_on_reject,
+                ),
+                (),
+            )
+        ids = batch.valid_approver_ids
+
+        def _deny(reason_str: str) -> Tuple[QuorumRecoveryOutcome, Tuple[str, ...]]:
+            return (
+                QuorumRecoveryOutcome(
+                    verified=False,
+                    reason=reason_str,
+                    trigger_containment=False,
+                    verified_quorum_count=len(ids),
+                    verified_approver_ids=ids,
+                    bump_failed_attempts=bump_on_reject,
+                ),
+                (),
             )
 
-        if not containment_active:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="CONTAINMENT_NOT_ACTIVE",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=False,
-            )
         if not auth.explicit_authorization:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="EXPLICIT_AUTHORIZATION_REQUIRED",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
+            return _deny("EXPLICIT_AUTHORIZATION_REQUIRED")
         if not auth.environment_attested_clean:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="ENVIRONMENT_NOT_ATTESTED_CLEAN",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
-        if integrity_compromised and not auth.acknowledge_integrity_fault:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="INTEGRITY_FAULT_REQUIRES_EXPLICIT_REMEDIATION",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
+            return _deny("ENVIRONMENT_NOT_ATTESTED_CLEAN")
         if auth.wallet_id != expected_wallet_id:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_WALLET_MISMATCH",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
-        if auth.containment_reason != expected_reason:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_CONTAINMENT_REASON_MISMATCH",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
-        if auth.expected_state_seq != current_state_seq:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_STATE_SEQ_MISMATCH",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
-        if auth.expected_containment_epoch != current_containment_epoch:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_CONTAINMENT_EPOCH_MISMATCH",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
-        if auth.expected_policy_epoch != current_policy_epoch:
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_POLICY_EPOCH_MISMATCH",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
+            return _deny("RECOVERY_WALLET_MISMATCH")
         if (
             auth.recovery_id in set(consumed_recovery_ids)
             or auth.recovery_nonce <= last_recovery_nonce
         ):
-            return QuorumRecoveryOutcome(
-                verified=False,
-                reason="RECOVERY_REPLAYED_OR_STALE_NONCE",
-                trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
-            )
+            return _deny("RECOVERY_REPLAYED_OR_STALE_NONCE")
         if (
             not is_non_bool_int(current_time_ms)
             or current_time_ms < auth.issued_at_ms
             or current_time_ms > auth.expires_at_ms
         ):
+            return _deny("RECOVERY_AUTHORIZATION_EXPIRED")
+        return None, ids
+
+    def verify_recovery(
+        self,
+        auth: object,
+        *,
+        expected_wallet_id: str,
+        expected_reason: Optional[str],
+        current_state_seq: int,
+        current_containment_epoch: int,
+        current_policy_epoch: int,
+        last_recovery_nonce: int,
+        consumed_recovery_ids: Iterable[str],
+        containment_active: bool,
+        integrity_compromised: bool,
+        current_time_ms: int,
+        extra_disallowed_pubkeys: Sequence[str] = (),
+    ) -> QuorumRecoveryOutcome:
+        err, ids = self._authenticate_recovery_envelope(
+            auth,
+            expected_wallet_id=expected_wallet_id,
+            last_recovery_nonce=last_recovery_nonce,
+            consumed_recovery_ids=consumed_recovery_ids,
+            current_time_ms=current_time_ms,
+            extra_disallowed_pubkeys=extra_disallowed_pubkeys,
+            bump_on_reject=containment_active,
+        )
+        if err is not None:
+            return err
+        assert isinstance(auth, QuorumRecoveryAuthorization)
+
+        def _fail(
+            reason_str: str, *, bump: bool = True
+        ) -> QuorumRecoveryOutcome:
             return QuorumRecoveryOutcome(
                 verified=False,
-                reason="RECOVERY_AUTHORIZATION_EXPIRED",
+                reason=reason_str,
                 trigger_containment=False,
-                verified_quorum_count=len(batch.valid_approver_ids),
-                verified_approver_ids=batch.valid_approver_ids,
-                bump_failed_attempts=True,
+                verified_quorum_count=len(ids),
+                verified_approver_ids=ids,
+                bump_failed_attempts=bump,
             )
+
+        if not containment_active:
+            return _fail("CONTAINMENT_NOT_ACTIVE", bump=False)
+        if integrity_compromised and not auth.acknowledge_integrity_fault:
+            return _fail("INTEGRITY_FAULT_REQUIRES_EXPLICIT_REMEDIATION")
+        if auth.containment_reason != expected_reason:
+            return _fail("RECOVERY_CONTAINMENT_REASON_MISMATCH")
+        if auth.expected_state_seq != current_state_seq:
+            return _fail("RECOVERY_STATE_SEQ_MISMATCH")
+        if auth.expected_containment_epoch != current_containment_epoch:
+            return _fail("RECOVERY_CONTAINMENT_EPOCH_MISMATCH")
+        if auth.expected_policy_epoch != current_policy_epoch:
+            return _fail("RECOVERY_POLICY_EPOCH_MISMATCH")
 
         return QuorumRecoveryOutcome(
             verified=True,
             reason="RECOVERY_QUORUM_VERIFIED",
             trigger_containment=False,
-            verified_quorum_count=len(batch.valid_approver_ids),
-            verified_approver_ids=batch.valid_approver_ids,
+            verified_quorum_count=len(ids),
+            verified_approver_ids=ids,
+            bump_failed_attempts=False,
+        )
+
+    def verify_integrity_remediation(
+        self,
+        auth: object,
+        *,
+        expected_wallet_id: str,
+        current_policy_epoch: int,
+        last_recovery_nonce: int,
+        consumed_recovery_ids: Iterable[str],
+        current_time_ms: int,
+        extra_disallowed_pubkeys: Sequence[str] = (),
+    ) -> QuorumRecoveryOutcome:
+        """Verify quorum authorization for Phase 1 T=1 integrity remediation."""
+        err, ids = self._authenticate_recovery_envelope(
+            auth,
+            expected_wallet_id=expected_wallet_id,
+            last_recovery_nonce=last_recovery_nonce,
+            consumed_recovery_ids=consumed_recovery_ids,
+            current_time_ms=current_time_ms,
+            extra_disallowed_pubkeys=extra_disallowed_pubkeys,
+            bump_on_reject=False,
+        )
+        if err is not None:
+            return err
+        assert isinstance(auth, QuorumRecoveryAuthorization)
+        if not auth.acknowledge_integrity_fault:
+            return QuorumRecoveryOutcome(
+                verified=False,
+                reason="INTEGRITY_FAULT_REQUIRES_EXPLICIT_REMEDIATION",
+                trigger_containment=False,
+                verified_quorum_count=len(ids),
+                verified_approver_ids=ids,
+                bump_failed_attempts=False,
+            )
+        if auth.expected_policy_epoch < current_policy_epoch:
+            return QuorumRecoveryOutcome(
+                verified=False,
+                reason="RECOVERY_POLICY_EPOCH_MISMATCH",
+                trigger_containment=False,
+                verified_quorum_count=len(ids),
+                verified_approver_ids=ids,
+                bump_failed_attempts=False,
+            )
+        return QuorumRecoveryOutcome(
+            verified=True,
+            reason="REMEDIATION_QUORUM_VERIFIED",
+            trigger_containment=False,
+            verified_quorum_count=len(ids),
+            verified_approver_ids=ids,
             bump_failed_attempts=False,
         )
 
@@ -1581,10 +1741,15 @@ def plan_authorized_policy_transition(
             recovery_verifier.disallowed_pubkeys
             | frozenset(intent_verifier.registered_pubkeys)
             | btc_keys
+            | frozenset(k.strip().lower() for k in current_policy.enrolled_pq_pubkeys)
+            | frozenset(
+                k.strip().lower() for k in current_policy.enrolled_classical_pubkeys
+            )
         ),
         revoked_approver_ids=recovery_verifier.revoked_approver_ids,
         revoked_pubkeys=recovery_verifier.revoked_pubkeys,
         registered_pubkeys=recovery_verifier._registered_pubkeys,
+        require_pq_only=recovery_verifier.require_pq_only,
     )
     if not batch.ok:
         return _reject(
@@ -1594,6 +1759,7 @@ def plan_authorized_policy_transition(
                 in (
                     Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT,
                     Phase5DenialReason.INTENT_APPROVER_REVOKED,
+                    Phase5DenialReason.PQ_APPROVER_REQUIRED,
                 )
                 else Phase5DenialReason.POLICY_TRANSITION_DENIED
             ),
@@ -1640,6 +1806,40 @@ def plan_authorized_policy_transition(
         return _reject(
             Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
             "POLICY_VERSION_DOWNGRADE_FORBIDDEN",
+        )
+    if current_policy.require_pq_approvers and not next_policy.require_pq_approvers:
+        return _reject(
+            Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
+            "PQ_APPROVERS_CANNOT_BE_DISABLED",
+        )
+    if (
+        current_policy.require_pq_approvers or next_policy.require_pq_approvers
+    ) and current_policy.require_pq_hybrid and not next_policy.require_pq_hybrid:
+        return _reject(
+            Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
+            "PQ_HYBRID_CANNOT_BE_DISABLED",
+        )
+    if (containment_active or current_policy.require_pq_approvers) and (
+        (
+            current_policy.enforce_enrolled_pubkeys
+            and not next_policy.enforce_enrolled_pubkeys
+        )
+        or (
+            current_policy.require_hybrid_binding
+            and not next_policy.require_hybrid_binding
+        )
+        or (
+            current_policy.require_bound_inputs
+            and not next_policy.require_bound_inputs
+        )
+        or (
+            current_policy.require_explicit_eval_time
+            and not next_policy.require_explicit_eval_time
+        )
+    ):
+        return _reject(
+            Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
+            "CFR_SECURITY_LOCK_CANNOT_BE_RELAXED",
         )
     if containment_active:
         relaxed = (
@@ -1771,6 +1971,37 @@ def plan_authorized_policy_transition(
         return _reject(
             Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT,
             "INTENT_AND_RECOVERY_DOMAINS_MUST_REMAIN_DISJOINT",
+            trigger_containment=True,
+        )
+    if next_policy.require_pq_approvers:
+        if any(
+            a.algorithm not in POST_QUANTUM_INTENT_ALGORITHMS
+            for a in intent_map.values()
+        ) or any(
+            a.algorithm not in POST_QUANTUM_INTENT_ALGORITHMS
+            for a in recovery_map.values()
+        ):
+            return _reject(
+                Phase5DenialReason.PQ_APPROVER_REQUIRED,
+                "NEXT_POLICY_REQUIRES_PQ_APPROVERS",
+            )
+    next_enrolled_pks = {
+        k.strip().lower()
+        for k in (
+            *next_policy.enrolled_pq_pubkeys,
+            *next_policy.enrolled_classical_pubkeys,
+        )
+        if type(k) is str and k.strip()
+    }
+    if next_enrolled_pks & revoked_pks:
+        return _reject(
+            Phase5DenialReason.REVOKED_CREDENTIAL_OR_KEY,
+            "CANNOT_ENROLL_REVOKED_WALLET_KEY",
+        )
+    if next_enrolled_pks & (intent_pubkeys | recovery_pubkeys):
+        return _reject(
+            Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT,
+            "ENROLLED_WALLET_KEYS_MUST_REMAIN_DISJOINT_FROM_APPROVERS",
             trigger_containment=True,
         )
 

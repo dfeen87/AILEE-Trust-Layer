@@ -38,10 +38,12 @@ from typing import (
     Any,
     Callable,
     Dict,
+    FrozenSet,
     Iterator,
     List,
     Optional,
     Protocol,
+    Sequence,
     Tuple,
     runtime_checkable,
 )
@@ -76,6 +78,11 @@ from .migration import (
     MigrationTransitionDecision,
     MigrationTransitionEvidence,
     QuantumMigrationStateMachine,
+)
+from .pqc_hybrid import (
+    MAX_PQ_PUBKEY_BYTES,
+    PQSignatureAlgorithm,
+    expected_mldsa_pubkey_bytes,
 )
 
 PERSISTENCE_SCHEMA_ID = "ailee/wallet-governance-state/v1"
@@ -169,6 +176,23 @@ class ContinuityWitnessProtocol(Protocol):
     ) -> Tuple[Optional[ContinuityCheckpoint], Optional[str]]: ...
 
     def commit_checkpoint(self, checkpoint: ContinuityCheckpoint) -> None: ...
+
+
+def _is_non_monotonic_checkpoint(
+    existing: ContinuityCheckpoint, checkpoint: ContinuityCheckpoint
+) -> bool:
+    return (
+        checkpoint.state_seq < existing.state_seq
+        or (checkpoint.state_seq == existing.state_seq and checkpoint != existing)
+        or checkpoint.containment_epoch < existing.containment_epoch
+        or checkpoint.policy_epoch < existing.policy_epoch
+        or checkpoint.last_release_nonce < existing.last_release_nonce
+        or checkpoint.last_recovery_nonce < existing.last_recovery_nonce
+        or (
+            existing.prohibited_classical_locked
+            and not checkpoint.prohibited_classical_locked
+        )
+    )
 
 
 class FileContinuityWitness:
@@ -267,43 +291,151 @@ class FileContinuityWitness:
                     f"cannot overwrite damaged external witness: {err}"
                 )
             if existing is not None:
-                if (
-                    checkpoint.state_seq < existing.state_seq
-                    or (
-                        checkpoint.state_seq == existing.state_seq
-                        and checkpoint != existing
-                    )
-                    or checkpoint.containment_epoch < existing.containment_epoch
-                    or checkpoint.policy_epoch < existing.policy_epoch
-                    or checkpoint.last_release_nonce < existing.last_release_nonce
-                    or checkpoint.last_recovery_nonce < existing.last_recovery_nonce
-                    or (
-                        existing.prohibited_classical_locked
-                        and not checkpoint.prohibited_classical_locked
-                    )
-                ):
+                if _is_non_monotonic_checkpoint(existing, checkpoint):
                     raise WalletStateIntegrityError(
                         "external witness refused non-monotonic checkpoint regression"
                     )
-            parent.mkdir(parents=True, exist_ok=True)
-            body = {
-                "schema_id": WITNESS_SCHEMA_ID,
-                "wallet_id": checkpoint.wallet_id,
-                "state_seq": checkpoint.state_seq,
-                "payload_sha256": checkpoint.payload_sha256.lower(),
-                "containment_epoch": checkpoint.containment_epoch,
-                "policy_epoch": checkpoint.policy_epoch,
-                "last_release_nonce": checkpoint.last_release_nonce,
-                "last_recovery_nonce": checkpoint.last_recovery_nonce,
-                "prohibited_classical_locked": checkpoint.prohibited_classical_locked,
-            }
-            mac_hex = _compute_mac(
-                self._integrity_key, "ailee-wallet-witness-mac/v1", body
+            self._write_checkpoint_unlocked(checkpoint)
+
+    def _write_checkpoint_unlocked(self, checkpoint: ContinuityCheckpoint) -> None:
+        parent = self.witness_path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        body = {
+            "schema_id": WITNESS_SCHEMA_ID,
+            "wallet_id": checkpoint.wallet_id,
+            "state_seq": checkpoint.state_seq,
+            "payload_sha256": checkpoint.payload_sha256.lower(),
+            "containment_epoch": checkpoint.containment_epoch,
+            "policy_epoch": checkpoint.policy_epoch,
+            "last_release_nonce": checkpoint.last_release_nonce,
+            "last_recovery_nonce": checkpoint.last_recovery_nonce,
+            "prohibited_classical_locked": checkpoint.prohibited_classical_locked,
+        }
+        mac_hex = _compute_mac(
+            self._integrity_key, "ailee-wallet-witness-mac/v1", body
+        )
+        _atomic_write_bytes(
+            self.witness_path,
+            _canonical_json_bytes({**body, "mac_hex": mac_hex}) + b"\n",
+        )
+
+    def remediate_checkpoint(self, checkpoint: ContinuityCheckpoint) -> None:
+        """Replace a damaged/stale witness ONLY during quorum-authenticated remediation.
+
+        If a readable checkpoint still exists, strict monotonicity MUST still hold.
+        """
+        parent = self.witness_path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        with _acquire_dir_lock(self.witness_path):
+            existing, _ = self.read_checkpoint(checkpoint.wallet_id)
+            if existing is not None and _is_non_monotonic_checkpoint(existing, checkpoint):
+                raise WalletStateIntegrityError(
+                    "remediation refused non-monotonic witness checkpoint regression"
+                )
+            self._write_checkpoint_unlocked(checkpoint)
+
+
+class QuorumContinuityWitness:
+    """Threshold M-of-N witness tolerating up to (N - M) witness corruptions/outages."""
+
+    def __init__(
+        self,
+        witnesses: Sequence[ContinuityWitnessProtocol],
+        *,
+        min_quorum: int = 2,
+    ) -> None:
+        items = tuple(witnesses)
+        if len(items) < 2:
+            raise ValueError("QuorumContinuityWitness requires at least 2 witnesses")
+        if type(min_quorum) is not int or min_quorum < 1 or min_quorum > len(items):
+            raise ValueError("min_quorum must satisfy 1 <= min_quorum <= len(witnesses)")
+        # Enforce distinct paths when FileContinuityWitness instances are supplied
+        paths = [
+            w.witness_path.resolve()
+            for w in items
+            if isinstance(w, FileContinuityWitness)
+        ]
+        if len(set(paths)) != len(paths):
+            raise ValueError("QuorumContinuityWitness paths must be distinct")
+        self._witnesses = items
+        self.min_quorum = min_quorum
+
+    @property
+    def witnesses(self) -> Tuple[ContinuityWitnessProtocol, ...]:
+        return self._witnesses
+
+    def exists(self) -> bool:
+        return any(w.exists() for w in self._witnesses)
+
+    def read_checkpoint(
+        self, wallet_id: str
+    ) -> Tuple[Optional[ContinuityCheckpoint], Optional[str]]:
+        counts: Dict[ContinuityCheckpoint, int] = {}
+        any_none = 0
+        any_err = False
+        for w in self._witnesses:
+            try:
+                cp, err = w.read_checkpoint(wallet_id)
+            except Exception:
+                any_err = True
+                continue
+            if err is not None:
+                any_err = True
+                continue
+            if cp is None:
+                any_none += 1
+            else:
+                counts[cp] = counts.get(cp, 0) + 1
+
+        if counts:
+            quorum_cps = [cp for cp, cnt in counts.items() if cnt >= self.min_quorum]
+            if len(quorum_cps) == 1:
+                best = quorum_cps[0]
+                # Reject if any surviving readable witness holds a strictly newer sequence
+                for other in counts:
+                    if other.state_seq > best.state_seq:
+                        return None, "quorum_witness_behind_newer_peer"
+                return best, None
+            return None, "quorum_witness_insufficient_agreement"
+        if any_err:
+            return None, "quorum_witness_fault"
+        if any_none == len(self._witnesses):
+            return None, None
+        return None, "quorum_witness_fault"
+
+    def _commit_with_fn(
+        self, checkpoint: ContinuityCheckpoint, *, remediate: bool
+    ) -> None:
+        # Check healthy peers first so we never advance onto a witness quorum behind a newer peer
+        for w in self._witnesses:
+            try:
+                existing, _ = w.read_checkpoint(checkpoint.wallet_id)
+            except Exception:
+                existing = None
+            if existing is not None and _is_non_monotonic_checkpoint(existing, checkpoint):
+                raise WalletStateIntegrityError(
+                    "quorum witness refused non-monotonic checkpoint regression"
+                )
+        successes = 0
+        for w in self._witnesses:
+            try:
+                if remediate and hasattr(w, "remediate_checkpoint"):
+                    w.remediate_checkpoint(checkpoint)  # type: ignore[attr-defined]
+                else:
+                    w.commit_checkpoint(checkpoint)
+                successes += 1
+            except Exception:
+                continue
+        if successes < self.min_quorum:
+            raise WalletStateIntegrityError(
+                f"quorum witness commit failed ({successes}/{self.min_quorum})"
             )
-            _atomic_write_bytes(
-                self.witness_path,
-                _canonical_json_bytes({**body, "mac_hex": mac_hex}) + b"\n",
-            )
+
+    def commit_checkpoint(self, checkpoint: ContinuityCheckpoint) -> None:
+        self._commit_with_fn(checkpoint, remediate=False)
+
+    def remediate_checkpoint(self, checkpoint: ContinuityCheckpoint) -> None:
+        self._commit_with_fn(checkpoint, remediate=True)
 
 
 class WalletStateIntegrityError(RuntimeError):
@@ -519,6 +651,17 @@ def policy_to_snapshot(policy: WalletPolicyConfig) -> Dict[str, Any]:
         "nominal_fee_rate_baseline_sat_vb": float(
             policy.nominal_fee_rate_baseline_sat_vb
         ),
+        "require_pq_approvers": policy.require_pq_approvers,
+        "enforce_enrolled_pubkeys": policy.enforce_enrolled_pubkeys,
+        "enrolled_pq_pubkeys": sorted(
+            {k.strip().lower() for k in policy.enrolled_pq_pubkeys if k.strip()}
+        ),
+        "enrolled_classical_pubkeys": sorted(
+            {k.strip().lower() for k in policy.enrolled_classical_pubkeys if k.strip()}
+        ),
+        "require_hybrid_binding": policy.require_hybrid_binding,
+        "require_bound_inputs": policy.require_bound_inputs,
+        "require_explicit_eval_time": policy.require_explicit_eval_time,
     }
 
 
@@ -578,6 +721,37 @@ def policy_from_snapshot(raw: object) -> WalletPolicyConfig:
             "policy_snapshot.nominal_fee_rate_baseline_sat_vb must be positive number"
         )
 
+    optional_bool_fields = (
+        "require_pq_approvers",
+        "enforce_enrolled_pubkeys",
+        "require_hybrid_binding",
+        "require_bound_inputs",
+        "require_explicit_eval_time",
+    )
+    opt_bools: Dict[str, bool] = {}
+    for key in optional_bool_fields:
+        if key in raw:
+            if type(raw[key]) is not bool:
+                raise ValueError(f"policy_snapshot.{key} must be bool")
+            opt_bools[key] = raw[key]
+        else:
+            opt_bools[key] = False
+
+    enrolled_pq: Tuple[str, ...] = ()
+    if "enrolled_pq_pubkeys" in raw:
+        norm_pq = _normalize_str_set_list(raw["enrolled_pq_pubkeys"], lowercase=True)
+        if norm_pq is None:
+            raise ValueError("policy_snapshot.enrolled_pq_pubkeys invalid")
+        enrolled_pq = tuple(norm_pq)
+    enrolled_c: Tuple[str, ...] = ()
+    if "enrolled_classical_pubkeys" in raw:
+        norm_c = _normalize_str_set_list(
+            raw["enrolled_classical_pubkeys"], lowercase=True
+        )
+        if norm_c is None:
+            raise ValueError("policy_snapshot.enrolled_classical_pubkeys invalid")
+        enrolled_c = tuple(norm_c)
+
     return WalletPolicyConfig(
         allowed_networks=networks,
         min_policy_version=raw["min_policy_version"],
@@ -593,6 +767,13 @@ def policy_from_snapshot(raw: object) -> WalletPolicyConfig:
         max_regeneration_attempts=raw["max_regeneration_attempts"],
         nominal_spend_baseline_sats=raw["nominal_spend_baseline_sats"],
         nominal_fee_rate_baseline_sat_vb=float(nom_rate),
+        require_pq_approvers=opt_bools["require_pq_approvers"],
+        enforce_enrolled_pubkeys=opt_bools["enforce_enrolled_pubkeys"],
+        enrolled_pq_pubkeys=enrolled_pq,
+        enrolled_classical_pubkeys=enrolled_c,
+        require_hybrid_binding=opt_bools["require_hybrid_binding"],
+        require_bound_inputs=opt_bools["require_bound_inputs"],
+        require_explicit_eval_time=opt_bools["require_explicit_eval_time"],
     )
 
 
@@ -633,7 +814,12 @@ def _parse_normalized_approvers(
         if type(aid) is not str or not aid.strip():
             return None
         clean_id = aid.strip()
-        if alg not in ("Ed25519", "secp256k1-ECDSA-SHA256") or type(pub) is not str:
+        allowed_algs = {
+            "Ed25519",
+            "secp256k1-ECDSA-SHA256",
+            *(a.value for a in PQSignatureAlgorithm),
+        }
+        if alg not in allowed_algs or type(pub) is not str:
             return None
         clean_pub = pub.strip().lower()
         try:
@@ -642,10 +828,24 @@ def _parse_normalized_approvers(
             return None
         if alg == "Ed25519" and len(pub_bytes) != 32:
             return None
-        if alg == "secp256k1-ECDSA-SHA256" and (
+        elif alg == "secp256k1-ECDSA-SHA256" and (
             len(pub_bytes) != 33 or pub_bytes[0] not in (0x02, 0x03)
         ):
             return None
+        elif alg in (
+            PQSignatureAlgorithm.ML_DSA_44.value,
+            PQSignatureAlgorithm.ML_DSA_65.value,
+            PQSignatureAlgorithm.ML_DSA_87.value,
+        ):
+            exp_len = expected_mldsa_pubkey_bytes(PQSignatureAlgorithm(alg))
+            if exp_len is None or len(pub_bytes) != exp_len:
+                return None
+        elif alg in (
+            PQSignatureAlgorithm.SLH_DSA_SHA2_128S.value,
+            PQSignatureAlgorithm.SLH_DSA_SHA2_128F.value,
+        ):
+            if not pub_bytes or len(pub_bytes) > MAX_PQ_PUBKEY_BYTES:
+                return None
         if clean_id in by_id or clean_pub in pubkeys:
             return None
         by_id[clean_id] = clean_pub
@@ -683,7 +883,11 @@ def normalize_governance_state(raw: object) -> Optional[Dict[str, Any]]:
         "known_bitcoin_pubkeys",
         "policy_snapshot",
     }
-    if set(raw.keys()) != required_keys:
+    optional_keys = {"monotonic_eval_time_ms"}
+    raw_keys = set(raw.keys())
+    if not required_keys.issubset(raw_keys) or not raw_keys.issubset(
+        required_keys | optional_keys
+    ):
         return None
 
     policy_epoch = raw["policy_epoch"]
@@ -753,7 +957,7 @@ def normalize_governance_state(raw: object) -> Optional[Dict[str, Any]]:
     except Exception:
         return None
 
-    return {
+    out_gov: Dict[str, Any] = {
         "policy_epoch": policy_epoch,
         "prev_payload_sha256": str(prev_sha).lower(),
         "last_recovery_nonce": last_rec_nonce,
@@ -771,6 +975,12 @@ def normalize_governance_state(raw: object) -> Optional[Dict[str, Any]]:
         "known_bitcoin_pubkeys": btc_pks,
         "policy_snapshot": clean_policy_snap,
     }
+    if "monotonic_eval_time_ms" in raw:
+        mono_ts = raw["monotonic_eval_time_ms"]
+        if not _is_non_bool_int(mono_ts) or mono_ts < 0:
+            return None
+        out_gov["monotonic_eval_time_ms"] = mono_ts
+    return out_gov
 
 
 class WalletStateStore:
@@ -1951,6 +2161,8 @@ class PersistentWalletSimulator:
         intent: IntentRecord,
         *,
         staged_governance: Optional[Dict[str, Any]] = None,
+        signing_message_override: Optional[bytes] = None,
+        revoked_pubkeys: FrozenSet[str] = frozenset(),
     ) -> WalletGovernanceDecision:
         """Evaluate a candidate transaction with durable pre-commit persistence."""
         with self._lock_context():
@@ -1968,7 +2180,12 @@ class PersistentWalletSimulator:
                 self.geometric_observer,
                 self.pq_verifier,
             )
-            decision = staged_pipe.evaluate(tx, intent)
+            decision = staged_pipe.evaluate(
+                tx,
+                intent,
+                signing_message_override=signing_message_override,
+                revoked_pubkeys=revoked_pubkeys,
+            )
 
             # Commit governance_state updates (e.g. consumed_intent_ids) only when authorized
             next_gov = (
@@ -2245,6 +2462,171 @@ class PersistentWalletSimulator:
             self._persist_failed_recovery_audit(staged_containment)
             return self._recovery_decision(
                 recovered=False, reason="RECOVERY_QUORUM_AUDIT_RECORDED"
+            )
+
+    def _remediate_governed_integrity(
+        self,
+        *,
+        authority_id: str,
+        min_state_seq_floor: int,
+        min_containment_epoch_floor: int,
+        min_policy_epoch_floor: int,
+        min_recovery_nonce_floor: int,
+        staged_governance: Dict[str, Any],
+        staged_policy: Optional[WalletPolicyConfig] = None,
+        preserve_prohibited_classical_lock: bool = True,
+        replacement_witness: Optional[ContinuityWitnessProtocol] = None,
+    ) -> RecoveryDecision:
+        """Heal T=1 store/witness integrity fault while keeping K=1 containment latched.
+
+        Executes Phase 1 of two-phase remediation under an off-host recovery quorum:
+        monotonically advances sequence/epochs above every surviving store, hint, and
+        witness record, preserves all revocations and prohibited-classical locks, re-seals
+        store and witness atomically, and leaves containment ACTIVE until an explicit
+        Phase 2 recover_with_quorum clears K=1 -> 0.
+        """
+        with self._lock_context():
+            bundle, _, hints = self.store.load_and_validate()
+            witness_cp: Optional[ContinuityCheckpoint] = None
+            target_witness = replacement_witness or self._witness
+            if target_witness is not None:
+                try:
+                    witness_cp, _ = target_witness.read_checkpoint(self.store.wallet_id)
+                except Exception:
+                    witness_cp = None
+
+            max_seq = max(
+                self._state_seq,
+                hints.state_seq,
+                bundle.state_seq if bundle is not None else 0,
+                witness_cp.state_seq if witness_cp is not None else 0,
+                min_state_seq_floor,
+                0,
+            )
+            max_c_epoch = max(
+                self.containment.containment_epoch,
+                hints.containment_epoch,
+                bundle.containment_epoch if bundle is not None else 0,
+                witness_cp.containment_epoch if witness_cp is not None else 0,
+                min_containment_epoch_floor,
+                0,
+            )
+            max_p_epoch = max(
+                int(staged_governance["policy_epoch"]),
+                hints.policy_epoch,
+                witness_cp.policy_epoch if witness_cp is not None else 1,
+                min_policy_epoch_floor,
+                1,
+            )
+            max_rel = max(
+                self.containment.last_release_nonce,
+                hints.last_release_nonce,
+                bundle.last_release_nonce if bundle is not None else 0,
+                witness_cp.last_release_nonce if witness_cp is not None else 0,
+                0,
+            )
+            max_rec = max(
+                int(staged_governance["last_recovery_nonce"]),
+                hints.last_recovery_nonce,
+                witness_cp.last_recovery_nonce if witness_cp is not None else 0,
+                min_recovery_nonce_floor,
+                0,
+            )
+            locked = bool(
+                preserve_prohibited_classical_lock
+                or self.migration.prohibited_classical_locked
+                or (bundle is not None and bundle.prohibited_classical_locked)
+                or (witness_cp is not None and witness_cp.prohibited_classical_locked)
+            )
+
+            staged_ledger = (
+                bundle.ledger.clone() if bundle is not None else self.ledger.clone()
+            )
+            staged_containment = self.containment.clone()
+            staged_containment.restore_persisted_state(
+                latched=True,
+                reason=f"integrity_remediated:{authority_id}",
+                consecutive_rejections=staged_containment.consecutive_rejections,
+                containment_epoch=max_c_epoch + 1,
+                last_release_nonce=max_rel,
+                integrity_compromised=False,
+                failed_recovery_attempts=0,
+            )
+            staged_migration = self.migration.clone(staged_containment)
+            staged_migration.restore_persisted_state(
+                state=MigrationState.CONTAINMENT,
+                prohibited_classical_locked=locked,
+            )
+
+            eff_policy = staged_policy if staged_policy is not None else self.policy
+            prev_digest = (
+                self._committed_digest
+                or (bundle.payload_sha256 if bundle is not None else None)
+                or GENESIS_PREV_DIGEST
+            )
+            clean_gov = normalize_governance_state(
+                {
+                    **staged_governance,
+                    "policy_epoch": max_p_epoch,
+                    "last_recovery_nonce": max_rec,
+                    "prev_payload_sha256": prev_digest,
+                    "policy_snapshot": policy_to_snapshot(eff_policy),
+                }
+            )
+            if clean_gov is None:
+                return self._recovery_decision(
+                    recovered=False, reason="INVALID_REMEDIATION_GOVERNANCE_STATE"
+                )
+
+            next_seq = max_seq + 1
+            try:
+                new_digest = self.store.commit_atomic(
+                    state_seq=next_seq,
+                    ledger=staged_ledger,
+                    containment=staged_containment,
+                    migration=staged_migration,
+                    cleanup_stale_temps=True,
+                    governance_state=clean_gov,
+                )
+                if target_witness is not None:
+                    cp = _build_witness_checkpoint(
+                        wallet_id=self.store.wallet_id,
+                        state_seq=next_seq,
+                        payload_sha256=new_digest,
+                        containment=staged_containment,
+                        migration=staged_migration,
+                        governance_state=clean_gov,
+                    )
+                    if hasattr(target_witness, "remediate_checkpoint"):
+                        target_witness.remediate_checkpoint(cp)  # type: ignore[attr-defined]
+                    else:
+                        target_witness.commit_checkpoint(cp)
+            except Exception:
+                self._latch_integrity_fault("integrity_remediation_persistence_failed")
+                return self._recovery_decision(
+                    recovered=False, reason="INTEGRITY_REMEDIATION_PERSISTENCE_FAILED"
+                )
+
+            self._witness = target_witness
+            self.ledger.restore_from(staged_ledger)
+            self.containment.restore_from(staged_containment)
+            self.migration.restore_from(staged_migration)
+            if staged_policy is not None:
+                self.policy = staged_policy
+            self._governance_state = clean_gov
+            self._fallback_policy_epoch = int(clean_gov["policy_epoch"])
+            self._fallback_last_recovery_nonce = int(clean_gov["last_recovery_nonce"])
+            self._state_seq = next_seq
+            self._committed_digest = new_digest
+            self._initialized = True
+            self._witness_verified = True if target_witness is not None else None
+            return RecoveryDecision(
+                recovered=False,
+                containment_active=True,
+                reason="INTEGRITY_REMEDIATED_CONTAINMENT_PRESERVED",
+                containment_epoch=self.containment.containment_epoch,
+                last_release_nonce=self.containment.last_release_nonce,
+                integrity_compromised=False,
             )
 
     def _commit_governed_recovery(

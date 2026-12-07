@@ -91,3 +91,8 @@ hardware-backed validation remains pending.
   algorithm extension; no change to the signing protocol is included here.
 - Arrange qualified independent review, with explicit approval before any
   external disclosure or new publication.
+- Note: **v10.5.0** subsequently consolidated this stack onto `main` and implemented
+  software remediation for findings `F1, F2, F4 (witness quorum/PQC bounds), F5, F6, F7, F8`;
+  see [V10_5_0_CFR_REMEDIATION.md](./V10_5_0_CFR_REMEDIATION.md) alongside the
+  frozen Phase 5D–6 archives above. Independent external review and hardware
+  enclave/L1 enforcement remain pending.

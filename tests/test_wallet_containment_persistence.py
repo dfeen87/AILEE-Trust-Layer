@@ -919,7 +919,10 @@ def test_real_secp256k1_and_mldsa65_persisted_sequence_across_restart(tmp_path: 
             pq_signature_hex=pq_key.sign(msg).hex(),
         )
 
-    policy = WalletPolicyConfig(require_pq_hybrid=True)
+    policy = WalletPolicyConfig(
+        require_pq_hybrid=True,
+        enrolled_pq_pubkeys=(pq_key.public_key_bytes.hex(),),
+    )
     sim1 = PersistentWalletSimulator.initialize(
         tmp_path / "pqc_wallet",
         policy=policy,

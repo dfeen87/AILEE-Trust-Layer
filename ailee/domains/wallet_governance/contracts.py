@@ -12,7 +12,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 WALLET_POLICY_ID = "ailee/wallet-governance/experimental/v1"
 MAX_SATOSHIS = 2_100_000_000_000_000  # 21M BTC in satoshis
@@ -82,6 +82,7 @@ class WalletDenialReason(str, Enum):
     VALUE_CONSERVATION_VIOLATION = "VALUE_CONSERVATION_VIOLATION"
     INVALID_CLASSICAL_SIGNATURE = "INVALID_CLASSICAL_SIGNATURE"
     INVALID_PQ_SIGNATURE = "INVALID_PQ_SIGNATURE"
+    UNENROLLED_SIGNING_KEY = "UNENROLLED_SIGNING_KEY"
     COMMITMENT_MISMATCH = "COMMITMENT_MISMATCH"
     INTENT_MISMATCH = "INTENT_MISMATCH"
     AUTHORITY_OR_VELOCITY_EXCEEDED = "AUTHORITY_OR_VELOCITY_EXCEEDED"
@@ -196,6 +197,51 @@ class WalletCandidateTx:
         return hashlib.sha256(hashlib.sha256(encoded).digest()).digest()
 
 
+def compute_inputs_commitment_hex(inputs: Sequence[TxInputSpec]) -> str:
+    """Compute canonical SHA-256 commitment over all UTXO inputs."""
+    payload = [
+        {
+            "txid": inp.txid.strip().lower(),
+            "vout": inp.vout,
+            "amount_sats": inp.amount_sats,
+            "script_type": inp.script_type.value,
+            "pubkey_hex": inp.pubkey_hex.strip().lower(),
+            "address": inp.address,
+            "already_exposed_on_chain": inp.already_exposed_on_chain,
+        }
+        for inp in inputs
+    ]
+    encoded = json.dumps(
+        ["ailee-btc-tx-inputs/v1", payload],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def compute_outputs_commitment_hex(outputs: Sequence[TxOutputSpec]) -> str:
+    """Compute canonical SHA-256 commitment over all transaction outputs."""
+    payload = [
+        {
+            "address": out.address,
+            "amount_sats": out.amount_sats,
+            "is_change": out.is_change,
+            "script_type": out.script_type.value,
+        }
+        for out in outputs
+    ]
+    encoded = json.dumps(
+        ["ailee-btc-tx-outputs/v1", payload],
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 @dataclass(frozen=True)
 class IntentRecord:
     """Independently authenticated human/policy intent bound at trusted ingress."""
@@ -209,6 +255,8 @@ class IntentRecord:
     obtained_quorum_approvals: int = 1
     environment_attested_clean: bool = True
     current_time_ms: int = 0
+    expected_inputs_digest: Optional[str] = None
+    expected_outputs_digest: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -230,6 +278,41 @@ class WalletPolicyConfig:
     max_regeneration_attempts: int = 3
     nominal_spend_baseline_sats: int = 2_000_000
     nominal_fee_rate_baseline_sat_vb: float = 10.0
+    require_pq_approvers: bool = False
+    enforce_enrolled_pubkeys: bool = False
+    enrolled_pq_pubkeys: Tuple[str, ...] = ()
+    enrolled_classical_pubkeys: Tuple[str, ...] = ()
+    require_hybrid_binding: bool = False
+    require_bound_inputs: bool = False
+    require_explicit_eval_time: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "enrolled_pq_pubkeys",
+            tuple(
+                sorted(
+                    {
+                        k.strip().lower()
+                        for k in self.enrolled_pq_pubkeys
+                        if type(k) is str and k.strip()
+                    }
+                )
+            ),
+        )
+        object.__setattr__(
+            self,
+            "enrolled_classical_pubkeys",
+            tuple(
+                sorted(
+                    {
+                        k.strip().lower()
+                        for k in self.enrolled_classical_pubkeys
+                        if type(k) is str and k.strip()
+                    }
+                )
+            ),
+        )
 
 
 @dataclass(frozen=True)

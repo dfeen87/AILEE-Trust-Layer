@@ -295,7 +295,12 @@ def _benchmark_governance_and_migration() -> Dict[str, Any]:
     pipeline_lat: Dict[str, Any] = {}
     for label, (req_pq, obs) in configs.items():
         ns_list = []
-        policy = WalletPolicyConfig(require_pq_hybrid=req_pq)
+        policy = WalletPolicyConfig(
+            require_pq_hybrid=req_pq,
+            enrolled_pq_pubkeys=(
+                (pq_key.public_key_bytes.hex(),) if req_pq else ()
+            ),
+        )
         for i in range(100):
             pipe = WalletGovernancePipeline(
                 policy,
@@ -316,7 +321,10 @@ def _benchmark_governance_and_migration() -> Dict[str, Any]:
     cont = IndependentContainmentGuard()
     cont.trigger("fault_injection_probe")
     cont_pipe = WalletGovernancePipeline(
-        WalletPolicyConfig(require_pq_hybrid=True),
+        WalletPolicyConfig(
+            require_pq_hybrid=True,
+            enrolled_pq_pubkeys=(pq_key.public_key_bytes.hex(),),
+        ),
         WalletLedgerState(),
         cont,
         c_ver,
