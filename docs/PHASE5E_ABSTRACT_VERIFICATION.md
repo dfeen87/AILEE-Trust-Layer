@@ -60,5 +60,6 @@ process serialization, clocks, actual restart restoration, or hardware trust
 boundaries. The abstract loss flag conservatively retains modeled high-water
 marks; it does not establish their reconstruction from missing persistent data.
 Phase 5C's eight public-interface checks are separate implementation evidence.
-The next gate is a justified model-to-implementation correspondence, broader
-defensive conformance coverage, and independent review.
+The follow-up [observed implementation trace](./PHASE5E_IMPLEMENTATION_TRACE.md)
+adds eleven exact concrete transition comparisons without claiming general
+refinement. Broader correspondence and independent review remain separate gates.

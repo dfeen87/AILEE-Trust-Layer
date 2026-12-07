@@ -1,0 +1,615 @@
+{
+  "protocol": "phase5e-observed-transition-conformance/v1",
+  "initial_state_satisfiable": true,
+  "exact_matches": 11,
+  "exact_total": 11,
+  "unresolved_restart_counter_refinement": true,
+  "untrusted_restart_contained": true,
+  "rows": [
+    {
+      "name": "nominal_authorization",
+      "op": 0,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 1,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 0,
+        "recovery_nonce": 0,
+        "spent": 0
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 1,
+        "requested_recovery_nonce": 0,
+        "amount": 100000,
+        "op": 0
+      },
+      "outcomes": {
+        "execution": true,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "healthy_restart",
+      "op": 2,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 0,
+        "amount": 0,
+        "op": 2
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "missing_intent_denial",
+      "op": 0,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": false,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 2,
+        "requested_recovery_nonce": 0,
+        "amount": 100000,
+        "op": 0
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "operator_hold",
+      "op": 1,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 0,
+        "amount": 0,
+        "op": 1
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "held_ordinary_candidate",
+      "op": 0,
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 2,
+        "requested_recovery_nonce": 0,
+        "amount": 100000,
+        "op": 0
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "contained_restart",
+      "op": 2,
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 0,
+        "amount": 0,
+        "op": 2
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "ordinary_quorum_recovery",
+      "op": 3,
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 5,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 1,
+        "amount": 0,
+        "op": 3
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": true,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "authorized_policy_rotation",
+      "op": 4,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 5,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 0,
+        "amount": 0,
+        "op": 4
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": true
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "policy_restart",
+      "op": 2,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 0,
+        "requested_recovery_nonce": 0,
+        "amount": 0,
+        "op": 2
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "post_rotation_authorization",
+      "op": 0,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "recovery_nonce": 1,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 7,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "recovery_nonce": 1,
+        "spent": 200000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": true,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 2,
+        "requested_recovery_nonce": 0,
+        "amount": 100000,
+        "op": 0
+      },
+      "outcomes": {
+        "execution": true,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    },
+    {
+      "name": "witness_commit_unavailable",
+      "op": 0,
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 7,
+        "P_epoch": 2,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "recovery_nonce": 1,
+        "spent": 200000
+      },
+      "after": {
+        "K": true,
+        "T": true,
+        "S": 7,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "recovery_nonce": 1,
+        "spent": 200000
+      },
+      "inputs": {
+        "crypto_ok": true,
+        "intent_ok": true,
+        "permission_ok": true,
+        "freshness_ok": true,
+        "primary_commit_ok": true,
+        "witness_commit_ok": false,
+        "denial_requests_hold": false,
+        "restart_trusted": true,
+        "quorum_ok": true,
+        "recovery_bound": true,
+        "environment_clean": true,
+        "recovery_fresh": true,
+        "policy_quorum_ok": true,
+        "policy_bound": true,
+        "policy_rules_ok": true,
+        "candidate_nonce": 3,
+        "requested_recovery_nonce": 0,
+        "amount": 100000,
+        "op": 0
+      },
+      "outcomes": {
+        "execution": false,
+        "recovery": false,
+        "policy_update": false
+      },
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "matched": true
+    }
+  ]
+}
