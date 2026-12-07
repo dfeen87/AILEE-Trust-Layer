@@ -10,7 +10,7 @@ import argparse
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 from ailee.domains.wallet_governance import evaluate_execution_invariant
 
@@ -103,7 +103,7 @@ def _phase5c(obs: Observation) -> bool:
 
 
 def evaluate() -> Dict[str, Any]:
-    rows = []
+    rows: List[Dict[str, Any]] = []
     for obs in OBSERVATIONS:
         decisions = (
             _reference(obs, 1, False),
