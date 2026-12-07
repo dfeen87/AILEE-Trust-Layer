@@ -1,5 +1,28 @@
 # Changelog
 
+### **v10.5.0 — CONSOLIDATION & CRYPTOGRAPHIC FAILURE RESILIENCE (CFR) REMEDIATION**
+
+*Design down. Prove up. Preserve cryptographic integrity. Maintain independent containment.*
+
+**Type:** Minor experimental research hardening & multi-runtime release alignment (`10.4.1` → `10.5.0`), consolidating stacked Phases 5C–6 (`PR #110`, `PR #111`) onto `main` alongside post-classical software remediation (`F1–F2, F4-witness, F5–F8`).
+
+- **Experimental Boundary Preserved (Strict Non-Production Scope):**
+  - `ailee.domains.wallet_governance` and `ailee.domains.cybersecurity.geometric` remain **offline, opt-in, simulated `REGTEST`/`TESTNET` research modules** (`MAINNET_FORBIDDEN`, `allow_geometric_veto=False`). Core `CybersecurityGovernor` and `CybersecurityActionWrapper` remain untouched.
+  - **No Bitcoin Layer-1 quantum resistance or hardware-enclave claim:** Local software governance cannot prevent consensus-valid on-chain spends using leaked/broken spend keys (`F3`, `prevents_onchain_exposed_key_spend=False`) or bypasses of a compromised host OS/process memory (`F4`). See [`docs/V10_5_0_CFR_REMEDIATION.md`](docs/V10_5_0_CFR_REMEDIATION.md).
+
+- **CFR Software Remediation Implemented (`ailee/domains/wallet_governance/`):**
+  - **PQ Intent, Recovery & Policy Quorums (`F1`):** `IntentApprovalAlgorithm` now supports FIPS 204 (`ML-DSA-44/65/87`) and FIPS 205 (`SLH-DSA-SHA2-128s/128f`), with non-downgrade `require_pq_approvers` locks.
+  - **Enrolled Signing-Key Pinning (`F2`):** `check_enrolled_signing_keys` enforces `tx.pq_pubkey_hex` and `tx.classical_pubkey_hex` enrollment and revocation exclusion; setting `require_pq_hybrid=True` via `create_phase5_policy` or `create_cfr_hardened_policy` enables strict CFR defaults automatically.
+  - **Context-Bound Hybrid Auth (`F5`):** Wires `HybridBindingContext` (`compute_governed_signing_message`) directly into transaction evaluation when `require_hybrid_binding=True`.
+  - **UTXO Input & Monotonic Clock Binding (`F6`):** Adds `compute_inputs_commitment_hex` / `compute_outputs_commitment_hex`, `expected_inputs_digest` validation, and explicit monotonic timestamp progression (`require_explicit_eval_time`, persisted `monotonic_eval_time_ms`).
+  - **Threshold Witness & Two-Phase T=1 Remediation (`F4`, `F8`):** Adds `QuorumContinuityWitness` (`M-of-N` witness quorum surviving `N - M` witness corruptions), hardens `StandardsPQVerifier` binary/size/timeout limits, and introduces `remediate_integrity_with_quorum(...)` (restoring durability while preserving `K=1` containment and revocations until Phase 2 `recover_with_quorum(...)`).
+  - **Strengthened Formal Verification (`F7`):** Adds `verification/phase5f_cfr_hardened.smt2` (`scripts/phase5f_verify_cfr.py`: `9/9` safety `unsat`, `4/4` liveness `sat` on Z3 4.16.0) and defensive conformance tests in `tests/test_v10_5_cfr_remediation.py`.
+
+- **Release Version Synchronization (`10.4.1` → `10.5.0`):**
+  - Synchronizes Python, Rust, C++, TypeScript, `CITATION.cff`, `README.md`, `docs/VERSIONING.md`, CI wheel smoke test, and version/governance tests while preserving historical Phase 1–5E/6 archives unchanged.
+
+---
+
 ### **v10.4.1 — EXPERIMENTAL RESEARCH MAINTENANCE** (release preparation)
 
 - Synchronize active release metadata across Python, Rust, C++, TypeScript, governance provenance, documentation, citations and CI.
