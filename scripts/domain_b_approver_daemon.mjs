@@ -14,6 +14,7 @@ import net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import readline from "node:readline";
 import { execFileSync } from "node:child_process";
 
 const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -255,7 +256,14 @@ class BufReader {
 }
 
 function parseRawBitcoinTx(hexStr, network) {
-  const buf = Buffer.from(hexStr.trim(), "hex");
+  if (typeof hexStr !== "string") {
+    throw new Error("Raw transaction hex must be a string");
+  }
+  const cleanHex = hexStr.trim();
+  if (!cleanHex || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
+    throw new Error("Invalid hex encoding in raw transaction");
+  }
+  const buf = Buffer.from(cleanHex, "hex");
   const r = new BufReader(buf);
   const version = r.readI32LE();
   let segwit = false;
@@ -264,6 +272,9 @@ function parseRawBitcoinTx(hexStr, network) {
     r.readU8(); // flag 0x01
     segwit = true;
     vinCount = r.readVarInt();
+  }
+  if (vinCount <= 0) {
+    throw new Error("Raw transaction must have >= 1 input");
   }
   const inputs = [];
   for (let i = 0; i < vinCount; i++) {
@@ -276,6 +287,9 @@ function parseRawBitcoinTx(hexStr, network) {
     inputs.push({ txid, vout, scriptSigHex: scriptSig.toString("hex"), sequence });
   }
   const voutCount = r.readVarInt();
+  if (voutCount <= 0) {
+    throw new Error("Raw transaction must have >= 1 output");
+  }
   const outputs = [];
   for (let i = 0; i < voutCount; i++) {
     const amount_sats = r.readU64LE();
@@ -304,7 +318,14 @@ function parseRawBitcoinTx(hexStr, network) {
 }
 
 function parsePsbtBase64(b64Str, network) {
-  const buf = Buffer.from(b64Str.trim(), "base64");
+  if (typeof b64Str !== "string") {
+    throw new Error("PSBT must be a base64 string");
+  }
+  const cleanB64 = b64Str.trim();
+  if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64) || cleanB64.length % 4 !== 0) {
+    throw new Error("Invalid base64 encoding in PSBT");
+  }
+  const buf = Buffer.from(cleanB64, "base64");
   const r = new BufReader(buf);
   const magic = r.readBytes(5);
   if (!magic.equals(Buffer.from([0x70, 0x73, 0x62, 0x74, 0xff]))) {
@@ -334,7 +355,11 @@ function parsePsbtBase64(b64Str, network) {
       const val = r.readBytes(valLen);
       if (key[0] === 0x01 && key.length === 1 && val.length >= 8) {
         const lowAmount = val.readBigUInt64LE(0);
-        witnessAmount = Number(lowAmount);
+        const nVal = Number(lowAmount);
+        if (!Number.isSafeInteger(nVal)) {
+          throw new Error("PSBT witness_utxo satoshi overflow");
+        }
+        witnessAmount = nVal;
       }
     }
     inputUtxoAmounts.push(witnessAmount);
@@ -674,92 +699,140 @@ function computeRemediationCoauthCommitment(req) {
 
 // --- Verify-only CLI mode ---
 
-function runVerifyOnly() {
-  const raw = fs.readFileSync(0, "utf8");
-  const req = JSON.parse(raw);
+function evaluateVerifyOnlyRequest(req) {
   const violations = [];
-  const totalIn = req.tx.inputs.reduce((a, b) => a + b.amount_sats, 0);
-  const totalOut = req.tx.outputs.reduce((a, b) => a + b.amount_sats, 0);
-  if (totalIn - totalOut !== req.tx.fee_sats) {
+  if (!req || !req.tx || !Array.isArray(req.tx.inputs) || !Array.isArray(req.tx.outputs)) {
+    return {
+      ok: false,
+      runtime: `node-${process.version}`,
+      violations: ["invalid_tx_structure"],
+    };
+  }
+  const safeSats = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  let totalIn = 0;
+  for (const inp of req.tx.inputs) {
+    if (!safeSats(inp?.amount_sats)) {
+      violations.push("invalid_input_amount_sats");
+    } else {
+      totalIn += inp.amount_sats;
+      if (!safeSats(totalIn)) violations.push("input_sum_overflow");
+    }
+  }
+  let totalOut = 0;
+  for (const outp of req.tx.outputs) {
+    if (!safeSats(outp?.amount_sats)) {
+      violations.push("invalid_output_amount_sats");
+    } else {
+      totalOut += outp.amount_sats;
+      if (!safeSats(totalOut)) violations.push("output_sum_overflow");
+    }
+  }
+  if (!safeSats(req.tx.fee_sats) || totalIn - totalOut !== req.tx.fee_sats) {
     violations.push("satoshi_conservation_mismatch");
   }
-  const txCommitHex = computeTxCommitmentHex(req.tx);
-  const inDigestHex = computeInputsDigestHex(req.tx.inputs);
-  const outDigestHex = computeOutputsDigestHex(req.tx.outputs);
+  let txCommitHex = null;
+  let inDigestHex = null;
+  let outDigestHex = null;
+  try {
+    txCommitHex = computeTxCommitmentHex(req.tx);
+    inDigestHex = computeInputsDigestHex(req.tx.inputs);
+    outDigestHex = computeOutputsDigestHex(req.tx.outputs);
+  } catch (e) {
+    violations.push(`commitment_compute_error:${e.message}`);
+  }
 
-  if (req.expected?.tx_commitment_hex && req.expected.tx_commitment_hex !== txCommitHex) {
+  if (
+    req.expected?.tx_commitment_hex &&
+    req.expected.tx_commitment_hex.trim().toLowerCase() !== txCommitHex
+  ) {
     violations.push("tx_commitment_mismatch");
   }
-  if (req.expected?.inputs_digest_hex && req.expected.inputs_digest_hex !== inDigestHex) {
+  if (
+    req.expected?.inputs_digest_hex &&
+    req.expected.inputs_digest_hex.trim().toLowerCase() !== inDigestHex
+  ) {
     violations.push("inputs_digest_mismatch");
   }
-  if (req.expected?.outputs_digest_hex && req.expected.outputs_digest_hex !== outDigestHex) {
+  if (
+    req.expected?.outputs_digest_hex &&
+    req.expected.outputs_digest_hex.trim().toLowerCase() !== outDigestHex
+  ) {
     violations.push("outputs_digest_mismatch");
   }
 
   let intentCommitHex = null;
   if (req.intent_envelope) {
-    if (req.tx.fee_sats > req.intent_envelope.intent.max_fee_sats) {
-      violations.push("intent_max_fee_exceeded");
-    }
-    const commitBuf = computeQuorumIntentCommitment({
-      ...req.intent_envelope,
-      network: req.tx.network,
-      action_kind: req.tx.action_kind,
-    });
-    const intentDigHex = sha256(commitBuf).toString("hex");
-    intentCommitHex = commitBuf.toString("hex");
-    if (
-      req.expected?.intent_digest_hex &&
-      req.expected.intent_digest_hex !== intentDigHex
-    ) {
-      violations.push("intent_digest_mismatch");
-    }
-    if (req.require_hybrid_binding) {
-      if (req.tx.classical_pubkey_hex && req.tx.pq_algorithm && req.tx.pq_pubkey_hex) {
-        const epochBuf = Buffer.allocUnsafe(8);
-        epochBuf.writeBigUInt64BE(BigInt(req.intent_envelope.policy_epoch ?? 1), 0);
-        const framed = lengthPrefixed([
-          Buffer.from("ailee-btc-hybrid-auth/v1", "ascii"),
-          Buffer.from(req.tx.network, "ascii"),
-          Buffer.from(txCommitHex, "hex"),
-          Buffer.from("secp256k1-ECDSA-SHA256", "ascii"),
-          Buffer.from(req.tx.pq_algorithm, "ascii"),
-          sha256(Buffer.from(req.tx.classical_pubkey_hex, "hex")),
-          sha256(Buffer.from(req.tx.pq_pubkey_hex, "hex")),
-          epochBuf,
-          Buffer.from(intentDigHex, "ascii"),
-        ]);
-        const expectedHybridHex = sha256(framed).toString("hex");
-        if (
-          req.signing_message_hex &&
-          req.signing_message_hex.toLowerCase() !== expectedHybridHex
-        ) {
-          violations.push("hybrid_signing_message_mismatch");
-        }
-        if (
-          req.expected?.hybrid_signing_message_hex &&
-          req.expected.hybrid_signing_message_hex.toLowerCase() !== expectedHybridHex
-        ) {
-          violations.push("expected_hybrid_signing_message_mismatch");
-        }
-      } else {
-        violations.push("missing_hybrid_binding_fields");
+    try {
+      if (
+        !safeSats(req.intent_envelope.intent?.expected_spend_sats) ||
+        !safeSats(req.intent_envelope.intent?.max_fee_sats)
+      ) {
+        violations.push("invalid_intent_satoshi_field");
       }
-    }
-    if (Array.isArray(req.intent_signatures)) {
-      for (const s of req.intent_signatures) {
-        if (
-          !verifySignature({
-            algorithm: s.algorithm,
-            pubkeyHex: s.pubkey_hex,
-            message: commitBuf,
-            signatureHex: s.signature_hex,
-          })
-        ) {
-          violations.push(`invalid_intent_sig:${s.approver_id}`);
+      if (req.tx.fee_sats > req.intent_envelope.intent.max_fee_sats) {
+        violations.push("intent_max_fee_exceeded");
+      }
+      const commitBuf = computeQuorumIntentCommitment({
+        ...req.intent_envelope,
+        network: req.tx.network,
+        action_kind: req.tx.action_kind,
+      });
+      const intentDigHex = sha256(commitBuf).toString("hex");
+      intentCommitHex = commitBuf.toString("hex");
+      if (
+        req.expected?.intent_digest_hex &&
+        req.expected.intent_digest_hex.trim().toLowerCase() !== intentDigHex
+      ) {
+        violations.push("intent_digest_mismatch");
+      }
+      if (req.require_hybrid_binding) {
+        if (req.tx.classical_pubkey_hex && req.tx.pq_algorithm && req.tx.pq_pubkey_hex) {
+          const epochBuf = Buffer.allocUnsafe(8);
+          epochBuf.writeBigUInt64BE(BigInt(req.intent_envelope.policy_epoch ?? 1), 0);
+          const framed = lengthPrefixed([
+            Buffer.from("ailee-btc-hybrid-auth/v1", "ascii"),
+            Buffer.from(req.tx.network, "ascii"),
+            Buffer.from(txCommitHex, "hex"),
+            Buffer.from("secp256k1-ECDSA-SHA256", "ascii"),
+            Buffer.from(req.tx.pq_algorithm, "ascii"),
+            sha256(Buffer.from(req.tx.classical_pubkey_hex, "hex")),
+            sha256(Buffer.from(req.tx.pq_pubkey_hex, "hex")),
+            epochBuf,
+            Buffer.from(intentDigHex, "ascii"),
+          ]);
+          const expectedHybridHex = sha256(framed).toString("hex");
+          if (
+            req.signing_message_hex &&
+            req.signing_message_hex.trim().toLowerCase() !== expectedHybridHex
+          ) {
+            violations.push("hybrid_signing_message_mismatch");
+          }
+          if (
+            req.expected?.hybrid_signing_message_hex &&
+            req.expected.hybrid_signing_message_hex.trim().toLowerCase() !== expectedHybridHex
+          ) {
+            violations.push("expected_hybrid_signing_message_mismatch");
+          }
+        } else {
+          violations.push("missing_hybrid_binding_fields");
         }
       }
+      if (Array.isArray(req.intent_signatures)) {
+        for (const s of req.intent_signatures) {
+          if (
+            !verifySignature({
+              algorithm: s.algorithm,
+              pubkeyHex: s.pubkey_hex,
+              message: commitBuf,
+              signatureHex: s.signature_hex,
+            })
+          ) {
+            violations.push(`invalid_intent_sig:${s.approver_id}`);
+          }
+        }
+      }
+    } catch (e) {
+      violations.push(`intent_verify_error:${e.message}`);
     }
   }
 
@@ -820,7 +893,7 @@ function runVerifyOnly() {
     }
   }
 
-  const out = {
+  return {
     ok: violations.length === 0,
     runtime: `node-${process.version}`,
     tx_commitment_hex: txCommitHex,
@@ -829,8 +902,34 @@ function runVerifyOnly() {
     intent_commitment_hex: intentCommitHex,
     violations,
   };
+}
+
+function runVerifyOnly() {
+  const raw = fs.readFileSync(0, "utf8");
+  const req = JSON.parse(raw);
+  const out = evaluateVerifyOnlyRequest(req);
   process.stdout.write(JSON.stringify(out) + "\n");
   process.exit(out.ok ? 0 : 2);
+}
+
+async function runVerifyBatch() {
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of rl) {
+    if (!line.trim()) continue;
+    let out;
+    try {
+      const req = JSON.parse(line);
+      out = evaluateVerifyOnlyRequest(req);
+    } catch (e) {
+      out = {
+        ok: false,
+        runtime: `node-${process.version}`,
+        violations: [`json_parse_error:${e.message}`],
+      };
+    }
+    process.stdout.write(JSON.stringify(out) + "\n");
+  }
+  process.exit(0);
 }
 
 // --- Persistent isolated Domain B daemon mode ---
@@ -839,6 +938,7 @@ function parseArgs(argv) {
   const args = {};
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--verify-only") args.verifyOnly = true;
+    else if (argv[i] === "--batch") args.batch = true;
     else if (argv[i] === "--daemon") args.daemon = true;
     else if (argv[i] === "--socket") args.socket = argv[++i];
     else if (argv[i] === "--state-dir") args.stateDir = argv[++i];
@@ -1211,7 +1311,9 @@ function runDaemon(args) {
 }
 
 const args = parseArgs(process.argv);
-if (args.verifyOnly) {
+if (args.verifyOnly && args.batch) {
+  await runVerifyBatch();
+} else if (args.verifyOnly) {
   runVerifyOnly();
 } else if (args.daemon) {
   runDaemon(args);

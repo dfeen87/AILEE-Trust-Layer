@@ -1,0 +1,204 @@
+{
+  "protocol": "phase6-observed-trace-conformance/v1",
+  "model_path": "verification/phase6_kappa2_multidomain.smt2",
+  "steps_verified": 7,
+  "all_matched": true,
+  "rows": [
+    {
+      "name": "phase6_nominal_multidomain_exec",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 1,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 0,
+        "rec_nonce": 0,
+        "spent": 0
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000
+      }
+    },
+    {
+      "name": "phase6_exec_with_single_witness_outage",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_unilateral_r_rotation_denied",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_corrupt_primary_latches_T1",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_joint_rb_remediation_preserves_watermarks",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 1,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_phase2_recovery_clears_K",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 1,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_joint_rb_policy_rotation",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 7,
+        "P_epoch": 3,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      }
+    }
+  ]
+}

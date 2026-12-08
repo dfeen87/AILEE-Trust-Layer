@@ -1,0 +1,769 @@
+{
+  "protocol": "phase6-dependency-hypergraph-cut/v1",
+  "non_transitivity_check": {
+    "counterexample": {
+      "u": [
+        "d_1"
+      ],
+      "v": [
+        "d_1",
+        "d_2"
+      ],
+      "w": [
+        "d_2"
+      ]
+    },
+    "u_rel_v": true,
+    "v_rel_w": true,
+    "u_rel_w": false,
+    "is_transitive": false
+  },
+  "all_expected_cuts_matched": true,
+  "summary_cuts": {
+    "v10_5_baseline_shared_host": 1,
+    "v10_6_localhost_ipc_full": 1,
+    "v10_6_localhost_pruned_protocol": 2,
+    "target_separated_deployment": 2,
+    "diagnostic_shared_cloud_iam_collapse": 1
+  },
+  "topologies": [
+    {
+      "name": "v10_5_baseline_shared_host",
+      "component_count": 11,
+      "root_dependency_count": 11,
+      "pruned_dependencies": [],
+      "minimum_cut_kappa": 1,
+      "minimal_cut_count": 5,
+      "minimal_cuts": [
+        {
+          "root_cut": [
+            "d_admin_R"
+          ],
+          "covered_compromise_sets": [
+            "unilateral_recovery_rotation"
+          ],
+          "blast_radius": [
+            "c_R"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_disk"
+          ],
+          "covered_compromise_sets": [
+            "unilateral_host_exec_bypass",
+            "ledger_and_witness_rollback"
+          ],
+          "blast_radius": [
+            "c_W1",
+            "c_W2",
+            "c_W3",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_host"
+          ],
+          "covered_compromise_sets": [
+            "unilateral_host_exec_bypass",
+            "forged_spend_quorum",
+            "ledger_and_witness_rollback"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_W1",
+            "c_W2",
+            "c_W3",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_key_R"
+          ],
+          "covered_compromise_sets": [
+            "unilateral_recovery_rotation"
+          ],
+          "blast_radius": [
+            "c_R"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_py_lib"
+          ],
+          "covered_compromise_sets": [
+            "unilateral_host_exec_bypass",
+            "forged_spend_quorum"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        }
+      ],
+      "hyperedges_phi": {
+        "d_admin_R": [
+          "c_R"
+        ],
+        "d_disk": [
+          "c_W1",
+          "c_W2",
+          "c_W3",
+          "c_gov",
+          "c_led_A",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_host": [
+          "c_I",
+          "c_W1",
+          "c_W2",
+          "c_W3",
+          "c_gov",
+          "c_led_A",
+          "c_led_B",
+          "c_parser_B",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_key_A": [
+          "c_sign_A"
+        ],
+        "d_key_I": [
+          "c_I"
+        ],
+        "d_key_R": [
+          "c_R"
+        ],
+        "d_key_pq": [
+          "c_pq"
+        ],
+        "d_py_lib": [
+          "c_I",
+          "c_gov",
+          "c_led_A",
+          "c_led_B",
+          "c_parser_B",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_wit_key_1": [
+          "c_W1"
+        ],
+        "d_wit_key_2": [
+          "c_W2"
+        ],
+        "d_wit_key_3": [
+          "c_W3"
+        ]
+      },
+      "solve_ms": 0.0243
+    },
+    {
+      "name": "v10_6_localhost_ipc_full",
+      "component_count": 11,
+      "root_dependency_count": 16,
+      "pruned_dependencies": [],
+      "minimum_cut_kappa": 1,
+      "minimal_cut_count": 1,
+      "minimal_cuts": [
+        {
+          "root_cut": [
+            "d_ws"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_W1",
+            "c_W2",
+            "c_W3",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        }
+      ],
+      "hyperedges_phi": {
+        "d_admin_R": [
+          "c_R"
+        ],
+        "d_hmac_1": [
+          "c_W1"
+        ],
+        "d_hmac_2": [
+          "c_W2"
+        ],
+        "d_hmac_3": [
+          "c_W3"
+        ],
+        "d_ipc_sigA": [
+          "c_sign_A"
+        ],
+        "d_ipc_sigPQ": [
+          "c_pq"
+        ],
+        "d_key_A": [
+          "c_sign_A"
+        ],
+        "d_key_B": [
+          "c_I"
+        ],
+        "d_key_R": [
+          "c_R"
+        ],
+        "d_key_pq": [
+          "c_pq"
+        ],
+        "d_proc_A": [
+          "c_gov",
+          "c_led_A"
+        ],
+        "d_proc_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_proc_W1": [
+          "c_W1"
+        ],
+        "d_proc_W2": [
+          "c_W2"
+        ],
+        "d_proc_W3": [
+          "c_W3"
+        ],
+        "d_ws": [
+          "c_I",
+          "c_W1",
+          "c_W2",
+          "c_W3",
+          "c_gov",
+          "c_led_A",
+          "c_led_B",
+          "c_parser_B",
+          "c_pq",
+          "c_sign_A"
+        ]
+      },
+      "solve_ms": 0.0185
+    },
+    {
+      "name": "v10_6_localhost_pruned_protocol",
+      "component_count": 11,
+      "root_dependency_count": 15,
+      "pruned_dependencies": [
+        "d_ws"
+      ],
+      "minimum_cut_kappa": 2,
+      "minimal_cut_count": 6,
+      "minimal_cuts": [
+        {
+          "root_cut": [
+            "d_admin_R",
+            "d_key_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_R",
+            "d_proc_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_key_B",
+            "d_key_R"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_key_B",
+            "d_proc_A"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_key_R",
+            "d_proc_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_proc_A",
+            "d_proc_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        }
+      ],
+      "hyperedges_phi": {
+        "d_admin_R": [
+          "c_R"
+        ],
+        "d_hmac_1": [
+          "c_W1"
+        ],
+        "d_hmac_2": [
+          "c_W2"
+        ],
+        "d_hmac_3": [
+          "c_W3"
+        ],
+        "d_ipc_sigA": [
+          "c_sign_A"
+        ],
+        "d_ipc_sigPQ": [
+          "c_pq"
+        ],
+        "d_key_A": [
+          "c_sign_A"
+        ],
+        "d_key_B": [
+          "c_I"
+        ],
+        "d_key_R": [
+          "c_R"
+        ],
+        "d_key_pq": [
+          "c_pq"
+        ],
+        "d_proc_A": [
+          "c_gov",
+          "c_led_A"
+        ],
+        "d_proc_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_proc_W1": [
+          "c_W1"
+        ],
+        "d_proc_W2": [
+          "c_W2"
+        ],
+        "d_proc_W3": [
+          "c_W3"
+        ]
+      },
+      "solve_ms": 0.0582
+    },
+    {
+      "name": "target_separated_deployment",
+      "component_count": 11,
+      "root_dependency_count": 14,
+      "pruned_dependencies": [],
+      "minimum_cut_kappa": 2,
+      "minimal_cut_count": 12,
+      "minimal_cuts": [
+        {
+          "root_cut": [
+            "d_admin_A",
+            "d_admin_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_A",
+            "d_host_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_A",
+            "d_hsm_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_B",
+            "d_admin_R"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_B",
+            "d_host_A"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_B",
+            "d_hsm_R"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_R",
+            "d_host_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_admin_R",
+            "d_hsm_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_host_A",
+            "d_host_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B",
+            "c_parser_B",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_host_A",
+            "d_hsm_B"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_pq",
+            "c_sign_A"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_host_B",
+            "d_hsm_R"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R",
+            "c_led_B",
+            "c_parser_B"
+          ]
+        },
+        {
+          "root_cut": [
+            "d_hsm_B",
+            "d_hsm_R"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_policy_takeover"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_R"
+          ]
+        }
+      ],
+      "hyperedges_phi": {
+        "d_admin_A": [
+          "c_gov",
+          "c_led_A",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_admin_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_admin_R": [
+          "c_R"
+        ],
+        "d_hmac_1": [
+          "c_W1"
+        ],
+        "d_hmac_2": [
+          "c_W2"
+        ],
+        "d_hmac_3": [
+          "c_W3"
+        ],
+        "d_host_A": [
+          "c_gov",
+          "c_led_A",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_host_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_host_W1": [
+          "c_W1"
+        ],
+        "d_host_W2": [
+          "c_W2"
+        ],
+        "d_host_W3": [
+          "c_W3"
+        ],
+        "d_hsm_A": [
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_hsm_B": [
+          "c_I"
+        ],
+        "d_hsm_R": [
+          "c_R"
+        ]
+      },
+      "solve_ms": 0.0486
+    },
+    {
+      "name": "diagnostic_shared_cloud_iam_collapse",
+      "component_count": 11,
+      "root_dependency_count": 15,
+      "pruned_dependencies": [],
+      "minimum_cut_kappa": 1,
+      "minimal_cut_count": 1,
+      "minimal_cuts": [
+        {
+          "root_cut": [
+            "d_cloud_IAM"
+          ],
+          "covered_compromise_sets": [
+            "dual_domain_governed_spend",
+            "dual_domain_watermark_reset"
+          ],
+          "blast_radius": [
+            "c_I",
+            "c_gov",
+            "c_led_A",
+            "c_led_B"
+          ]
+        }
+      ],
+      "hyperedges_phi": {
+        "d_admin_A": [
+          "c_gov",
+          "c_led_A",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_admin_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_admin_R": [
+          "c_R"
+        ],
+        "d_cloud_IAM": [
+          "c_I",
+          "c_gov",
+          "c_led_A",
+          "c_led_B"
+        ],
+        "d_hmac_1": [
+          "c_W1"
+        ],
+        "d_hmac_2": [
+          "c_W2"
+        ],
+        "d_hmac_3": [
+          "c_W3"
+        ],
+        "d_host_A": [
+          "c_gov",
+          "c_led_A",
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_host_B": [
+          "c_I",
+          "c_led_B",
+          "c_parser_B"
+        ],
+        "d_host_W1": [
+          "c_W1"
+        ],
+        "d_host_W2": [
+          "c_W2"
+        ],
+        "d_host_W3": [
+          "c_W3"
+        ],
+        "d_hsm_A": [
+          "c_pq",
+          "c_sign_A"
+        ],
+        "d_hsm_B": [
+          "c_I"
+        ],
+        "d_hsm_R": [
+          "c_R"
+        ]
+      },
+      "solve_ms": 0.0154
+    }
+  ]
+}

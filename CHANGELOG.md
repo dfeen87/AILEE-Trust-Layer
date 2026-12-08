@@ -1,5 +1,24 @@
 # Changelog
 
+### **v10.6.1 — DEPENDENCY-HYPERGRAPH CUT SOLVER, CROSS-RUNTIME DIFFERENTIAL FUZZING & PHASE 6 TRACE CONFORMANCE**
+
+*Model overlapping dependencies rigorously. Fuzz across runtimes. Verify observed multi-domain traces.*
+
+**Type:** Empirical verification, parser hardening, and documentation release (`10.6.0` → `10.6.1`) layered on merged `v10.6.0` (`3b7f593`). Offline `REGTEST`/`TESTNET` scope (`MAINNET_FORBIDDEN`, `allow_geometric_veto=False`) and external custody/audit boundaries remain unchanged.
+
+- **Executable Dependency-Hypergraph Cut Solver (`scripts/phase6_hypergraph_cut.py`):**
+  - Implements $\Phi(d) = \{c \in \mathcal{C} : d \in \mathcal{S}(c)\}$ and exact Minimum Hitting Set / Covering Cut enumeration across 11 components, demonstrating pairwise non-transitivity ($u \sim v \land v \sim w \not\implies u \sim w$) and verifying cuts across `v10_5_baseline_shared_host` (`1`), `v10_6_localhost_ipc_full` (`1`), `v10_6_localhost_pruned_protocol` (`2`), `target_separated_deployment` (`2`), and `diagnostic_shared_cloud_iam_collapse` (`1`) in sub-millisecond runtime (`benchmarks/phase6_hypergraph_cuts.json`).
+- **Cross-Runtime Differential Fuzzing & Binary Parser Hardening (`scripts/phase6_differential_fuzz.py`, `src/bin/ailee_commitment_check.rs`, `scripts/domain_b_approver_daemon.mjs`):**
+  - Adds NDJSON `--batch` streaming support to both `ailee_commitment_check` and `domain_b_approver_daemon.mjs --verify-only`.
+  - Tightens Node.js verification against `Buffer.from(..., "hex"/"base64")` silent truncation, enforces `vinCount >= 1` and `voutCount >= 1`, adds `Number.isSafeInteger` checks on `PSBT_WITNESS_UTXO` (`> 2^53 - 1`) and JSON satoshi amounts, and normalizes expected digest hex casing.
+  - Runs 1,000 seeded differential cases (`400` randomized P2WPKH/P2WSH/P2TR Bech32/Bech32m raw-tx and BIP-174 PSBT envelopes + `600` adversarial mutations across 12 fault families): **`400/400` unanimous agreement**, **`0` digest mismatches**, and **`0` silent false accepts** (`benchmarks/phase6_differential_fuzz_results.json`).
+- **Direct Phase 6 SMT Observed-Trace Conformance (`scripts/phase6_implementation_trace.py`):**
+  - Projects 7 live multi-process governor + Node Domain B + `2-of-3` witness daemon + `ProcessIsolatedSigner` transitions onto `verification/phase6_kappa2_multidomain.smt2` via explicit abstraction $\alpha$ (`7/7` exact `[sat, unsat]`, `benchmarks/phase6_observed_transition_results.json`).
+- **CI, Tests & Manuscript (`tests/test_v10_6_1_empirical_validation.py`, `.github/workflows/ci.yml`, `docs/`):**
+  - Adds automated empirical validation pytest suite, integrates hypergraph, differential fuzzing, and Phase 6 trace verification into CI (`kappa2-multidomain`), updates cross-runtime metadata to `10.6.1`, and refactors [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md) with worked hypergraph cuts, fuzzing metrics, Appendix A artifact mapping, and expanded academic references.
+
+---
+
 ### **v10.6.0 — OFFLINE κ ≥ 2 MULTI-DOMAIN PROTOTYPE, CROSS-RUNTIME VERIFICATION & BENCHMARK CONSOLIDATION**
 
 *Design down. Prove up. Separate trust domains. Keep Layer 1 honest.*
