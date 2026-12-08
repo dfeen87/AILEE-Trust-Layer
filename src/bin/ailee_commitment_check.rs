@@ -226,13 +226,13 @@ fn hex_encode(bytes: &[u8]) -> String {
 
 fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
     let clean = s.trim();
-    let chunks = clean.as_bytes().chunks_exact(2);
-    if !chunks.remainder().is_empty() {
+    let (chunks, remainder) = clean.as_bytes().as_chunks::<2>();
+    if !remainder.is_empty() {
         return Err("odd hex length".to_string());
     }
-    let mut out = Vec::with_capacity(clean.len() / 2);
-    for chunk in chunks {
-        let pair = std::str::from_utf8(chunk).map_err(|e| e.to_string())?;
+    let mut out = Vec::with_capacity(chunks.len());
+    for pair_bytes in chunks {
+        let pair = std::str::from_utf8(pair_bytes).map_err(|e| e.to_string())?;
         let val = u8::from_str_radix(pair, 16).map_err(|e| e.to_string())?;
         out.push(val);
     }
