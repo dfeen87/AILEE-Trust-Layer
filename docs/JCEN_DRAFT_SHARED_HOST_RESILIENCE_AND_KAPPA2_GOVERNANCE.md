@@ -241,6 +241,19 @@ Note on latency measurements (`[Observed]`): in archived Phase 5D matched-contro
 
 ---
 
+## Acknowledgments
+I thank Marcel Krüger for his careful reading of an earlier draft and for his influence on the geometric research that preceded this study. He identified that sharing a dependency is not, in general, a transitive relation, and suggested a hypergraph formulation to represent overlapping dependencies without forcing them into a partition. His feedback helped clarify the distinction between cryptographic diversity and structural independence, and sharpened the boundary between what the formal model establishes and what the prototype demonstrates. I’m grateful for the rigor and generosity he brought to the review. The final formulation, interpretation, and any remaining errors are my responsibility.
+
+---
+
+## AI Use Declaration
+
+Microsoft Copilot was used in Microsoft Word to format tables and improve the clarity of author-written text. The research use of Google Antigravity and OpenAI’s ChatGPT is described below.
+
+Google Antigravity assisted with development of the AILEE wallet prototype and with running the simulations reported in this study. OpenAI’s ChatGPT (Dot) served as a sounding board for examining threat-model assumptions, considering alternative interpretations, and clarifying the limits of the findings. The security claims are based on the stated assumptions, formal model, and recorded evaluation results. Claims about structural independence apply to the model and should not be read as evidence that the shared-host prototype demonstrated operational independence. The author made the final methodological and interpretive decisions, reviewed the final manuscript, and takes responsibility for the reported findings, accuracy, interpretation, and conclusions.
+
+---
+
 ## Appendix A: Artifact Traceability and Reproducibility Mapping
 
 All source files, formal models, archived JSON results, and Git references correspond to `dfeen87/AILEE-Trust-Layer` release `v10.6.1` (extending merged `v10.6.0` at `3b7f5933f5b34b90dd288190dd2928c3676408af`), audited against `v10.5.0` (`d549711087006d459f8375061052377e64ed2052` / PR #113 `a43b32679ca11a687d1e64ebebb65d2411c1f124`) and PR #111 (`f375276b1fc5938a4dbfb608056d7575592725c2`).
@@ -276,17 +289,36 @@ swift scripts/phase6_secure_enclave_capability.swift
 
 ## References
 
-1. Feeney Jr., D. M. (2026). *AILEE Trust Layer (`v10.5.0` archive; `v10.6.0`–`v10.6.1` multi-domain strengthening & empirical validation)*. Zenodo (`https://doi.org/10.5281/zenodo.23093176`); source repository `https://github.com/dfeen87/AILEE-Trust-Layer`.
-2. National Institute of Standards and Technology (NIST). *NIST FIPS 203 (ML-KEM)* — key-encapsulation standard referenced for supporting transport channels.
-3. National Institute of Standards and Technology (NIST). *NIST FIPS 204 (ML-DSA)* — `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87` signature standard.
-4. National Institute of Standards and Technology (NIST). *NIST FIPS 205 (SLH-DSA)* — `SLH-DSA-SHA2-128s` and `SLH-DSA-SHA2-128f` stateless hash-based signature standard.
-5. Bitcoin Core `v30.2.0` (`bitcoind` / `bitcoin-cli`) Descriptor Wallets, BIP-174 Partially Signed Bitcoin Transactions (`psbt`), and Segregated Witness `wsh(multi(2,...))` scripts.
-6. Z3 Theorem Prover (`Z3 version 4.16.0 - 64 bit`, `QF_LIA` logic), invoked via `z3 -smt2`.
-7. `BIP360_P2MR_SIMULATED` script target referenced in AILEE Phase 3–5 wallet-governance contracts.
-8. Vesely, W. E., Goldberg, F. F., Roberts, N. H., & Haasl, D. F. (1981). *Fault Tree Handbook* (NUREG-0492). U.S. Nuclear Regulatory Commission.
-9. Sheyner, O., Haines, J., Jha, S., Lippmann, R., & Wing, J. M. (2002). Automated generation and analysis of attack graphs. *Proceedings of the 2002 IEEE Symposium on Security and Privacy*.
-10. Lamport, L., Shostak, R., & Pease, M. (1982). The Byzantine Generals Problem. *ACM Transactions on Programming Languages and Systems (TOPLAS)*.
-11. Castro, M., & Liskov, B. (1999; 2002). Practical Byzantine Fault Tolerance (*USENIX Symposium on Operating Systems Design and Implementation*, 1999); Practical Byzantine Fault Tolerance and Proactive Recovery (*ACM Transactions on Computer Systems*, 2002).
-12. Berge, C. (1989). *Hypergraphs: Combinatorics of Finite Sets*. North-Holland Mathematical Library (extending *Graphs and Hypergraphs*, 1973).
-13. Shirdel, G. H. (2020). Determining the robustness of an interdependent network with a hypergraph model. *Electronic Journal of Graph Theory and Applications (EJGTA)*, 8(1), 120–132.
-14. Amburg, I., Kleinberg, J., & Benson, A. R. (2021). Planted hitting set recovery in hypergraphs. *Journal of Physics: Complexity*, 2(3), 035004.
+## References
+
+1. Feeney Jr., D.M.: AILEE Trust Layer, v10.6.0 (commit `3b7f593`). Zenodo (2026). [https://doi.org/10.5281/zenodo.24985044](https://doi.org/10.5281/zenodo.24985044). GitHub release: [v10.6.0](https://github.com/dfeen87/AILEE-Trust-Layer/releases/tag/v10.6.0). Source repository: [AILEE Trust Layer](https://github.com/dfeen87/AILEE-Trust-Layer) (repository DOI: [https://doi.org/10.5281/zenodo.23271770](https://doi.org/10.5281/zenodo.23271770)).
+
+2. Krüger, M., Feeney, D.: Cryptanalysis of Aperiodic Cut-and-Project Window Maps as Candidate One-Way Functions, Version 1. Zenodo (2026). [https://doi.org/10.5281/zenodo.20450437](https://doi.org/10.5281/zenodo.20450437).
+
+3. Vesely, W.E., Goldberg, F.F., Roberts, N.H., Haasl, D.F.: Fault Tree Handbook (NUREG-0492). U.S. Nuclear Regulatory Commission, Washington, DC (1981).
+
+4. Feeney Jr., D.M.: AILEE Trust Layer, v10.5.0 (audited baseline, commit `d549711`). Zenodo (2026). [https://doi.org/10.5281/zenodo.23093176](https://doi.org/10.5281/zenodo.23093176). This DOI is cited only as the archived record of the v10.5.0 baseline, not for v10.6.0.
+
+5. Sheyner, O., Haines, J., Jha, S., Lippmann, R., Wing, J.M.: Automated generation and analysis of attack graphs. In: Proceedings of the 2002 IEEE Symposium on Security and Privacy (2002).
+
+6. Lamport, L., Shostak, R., Pease, M.: The Byzantine generals problem. ACM Trans. Program. Lang. Syst. (1982).
+
+7. Castro, M., Liskov, B.: Practical Byzantine fault tolerance. In: Proceedings of the USENIX Symposium on Operating Systems Design and Implementation (1999); Practical Byzantine fault tolerance and proactive recovery. ACM Trans. Comput. Syst. (2002).
+
+8. Berge, C.: Hypergraphs: Combinatorics of Finite Sets. North-Holland Mathematical Library. North-Holland, Amsterdam (1989).
+
+9. Shirdel, G.H.: Determining the robustness of an interdependent network with a hypergraph model. Electron. J. Graph Theory Appl. 8(1), 120–132 (2020).
+
+10. Amburg, I., Kleinberg, J., Benson, A.R.: Planted hitting set recovery in hypergraphs. J. Phys. Complex. 2(3), 035004 (2021).
+
+11. National Institute of Standards and Technology: FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA). NIST, Gaithersburg, MD (2024). [https://doi.org/10.6028/NIST.FIPS.204](https://doi.org/10.6028/NIST.FIPS.204).
+
+12. National Institute of Standards and Technology: FIPS 205: Stateless Hash-Based Digital Signature Standard (SLH-DSA). NIST, Gaithersburg, MD (2024). [https://doi.org/10.6028/NIST.FIPS.205](https://doi.org/10.6028/NIST.FIPS.205).
+
+13. de Moura, L., Bjørner, N.: Z3: an efficient SMT solver. In: Ramakrishnan, C.R., Rehof, J. (eds.) Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2008). Lecture Notes in Computer Science, vol. 4963, pp. 337–340. Springer, Berlin (2008). Version 4.16.0 with `QF_LIA` logic, invoked via `z3 -smt2`.
+
+14. Bitcoin Core developers: Bitcoin Core, v30.2.0 (`bitcoind`, `bitcoin-cli`): descriptor wallets, partially signed Bitcoin transactions (BIP-174) and `wsh(multi(2,...))` scripts. [https://bitcoincore.org](https://bitcoincore.org).
+
+15. `BIP360_P2MR_SIMULATED`: script target referenced in the AILEE Phase 3–5 wallet-governance contracts. See [1].
+
+16. National Institute of Standards and Technology: FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM). NIST, Gaithersburg, MD (2024). [https://doi.org/10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203).
