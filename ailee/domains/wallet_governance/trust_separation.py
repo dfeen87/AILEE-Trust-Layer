@@ -17,6 +17,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
 from .contracts import (
@@ -44,12 +49,73 @@ from .pqc_hybrid import (
     PQSignatureAlgorithm,
     StandardsPQVerifier,
     UnsupportedPQCBackendError,
+    _find_pqc_openssl,
     expected_mldsa_pubkey_bytes,
 )
 
 PHASE5B_QUORUM_DOMAIN = "ailee-phase5b-quorum-intent/v1"
 PHASE5C_RECOVERY_DOMAIN = "ailee-phase5c-quorum-recovery/v1"
 PHASE5C_POLICY_DOMAIN = "ailee-phase5c-policy-transition/v1"
+PHASE6_POLICY_COAUTH_DOMAIN = "ailee-phase6-policy-coauth/v1"
+PHASE6_REMEDIATION_COAUTH_DOMAIN = "ailee-phase6-remediation-coauth/v1"
+ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
+
+
+def _find_ed25519_openssl() -> Optional[str]:
+    pqc_ssl = _find_pqc_openssl()
+    if pqc_ssl is not None:
+        return pqc_ssl
+    which_ssl = shutil.which("openssl")
+    if which_ssl and Path(which_ssl).is_absolute():
+        return which_ssl
+    return None
+
+
+class _OpenSSLEd25519PrivateKey:
+    def __init__(self, openssl_bin: str, priv_pem: bytes) -> None:
+        self._openssl_bin = openssl_bin
+        self._priv_pem = priv_pem
+
+    def sign(self, message: bytes) -> bytes:
+        with tempfile.TemporaryDirectory() as tmp:
+            priv_p = Path(tmp) / "ed_priv.pem"
+            msg_p = Path(tmp) / "ed_msg.bin"
+            sig_p = Path(tmp) / "ed_sig.bin"
+            priv_p.write_bytes(self._priv_pem)
+            msg_p.write_bytes(message)
+            subprocess.run(
+                [
+                    self._openssl_bin,
+                    "pkeyutl",
+                    "-sign",
+                    "-rawin",
+                    "-inkey",
+                    str(priv_p),
+                    "-in",
+                    str(msg_p),
+                    "-out",
+                    str(sig_p),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            return sig_p.read_bytes()
+
+
+class _EcdsaSecp256k1PrivateKey:
+    def __init__(self, signing_key: Any) -> None:
+        self._signing_key = signing_key
+
+    def sign_der_sha256(self, message: bytes) -> bytes:
+        import ecdsa  # type: ignore[import-untyped]
+
+        return bytes(
+            self._signing_key.sign_deterministic(
+                message,
+                hashfunc=hashlib.sha256,
+                sigencode=ecdsa.util.sigencode_der,
+            )
+        )
 
 
 class UnsupportedIntentCryptoError(RuntimeError):
@@ -240,9 +306,46 @@ class AsymmetricIntentApprover:
                 from cryptography.hazmat.primitives import serialization
                 from cryptography.hazmat.primitives.asymmetric import ed25519
             except ImportError as exc:
-                raise UnsupportedIntentCryptoError(
-                    "cryptography ed25519 support unavailable"
-                ) from exc
+                ssl_bin = _find_ed25519_openssl()
+                if ssl_bin is None:
+                    raise UnsupportedIntentCryptoError(
+                        "cryptography ed25519 support unavailable and openssl not found"
+                    ) from exc
+                with tempfile.TemporaryDirectory() as tmp:
+                    priv_p = Path(tmp) / "ed_priv.pem"
+                    pub_der_p = Path(tmp) / "ed_pub.der"
+                    subprocess.run(
+                        [ssl_bin, "genpkey", "-algorithm", "ED25519", "-out", str(priv_p)],
+                        check=True,
+                        capture_output=True,
+                    )
+                    subprocess.run(
+                        [
+                            ssl_bin,
+                            "pkey",
+                            "-in",
+                            str(priv_p),
+                            "-pubout",
+                            "-outform",
+                            "DER",
+                            "-out",
+                            str(pub_der_p),
+                        ],
+                        check=True,
+                        capture_output=True,
+                    )
+                    der = pub_der_p.read_bytes()
+                    if not der.startswith(ED25519_SPKI_PREFIX) or len(der) != 44:
+                        raise UnsupportedIntentCryptoError(
+                            "Unexpected Ed25519 SPKI DER layout"
+                        )
+                    priv_pem = priv_p.read_bytes()
+                return cls(
+                    approver_id=approver_id,
+                    algorithm=algorithm,
+                    private_key_obj=_OpenSSLEd25519PrivateKey(ssl_bin, priv_pem),
+                    pubkey_hex=der[len(ED25519_SPKI_PREFIX) :].hex(),
+                )
             priv_ed: Any = ed25519.Ed25519PrivateKey.generate()
             pub_hex = (
                 priv_ed.public_key()
@@ -262,10 +365,21 @@ class AsymmetricIntentApprover:
             try:
                 from cryptography.hazmat.primitives import serialization
                 from cryptography.hazmat.primitives.asymmetric import ec
-            except ImportError as exc:
-                raise UnsupportedIntentCryptoError(
-                    "cryptography secp256k1 support unavailable"
-                ) from exc
+            except ImportError:
+                try:
+                    import ecdsa  # type: ignore[import-untyped]
+                except ImportError as exc2:
+                    raise UnsupportedIntentCryptoError(
+                        "cryptography and ecdsa secp256k1 support unavailable"
+                    ) from exc2
+                sk = ecdsa.SigningKey.generate(curve=ecdsa.SECP256k1)
+                pub_hex = sk.verifying_key.to_string("compressed").hex()
+                return cls(
+                    approver_id=approver_id,
+                    algorithm=algorithm,
+                    private_key_obj=_EcdsaSecp256k1PrivateKey(sk),
+                    pubkey_hex=pub_hex,
+                )
             priv_ec: Any = ec.generate_private_key(ec.SECP256K1())
             pub_hex = (
                 priv_ec.public_key()
@@ -310,12 +424,15 @@ class AsymmetricIntentApprover:
         if self.algorithm is IntentApprovalAlgorithm.ED25519:
             sig_bytes = self._priv.sign(commitment)  # type: ignore[attr-defined]
         elif self.algorithm is IntentApprovalAlgorithm.SECP256K1_ECDSA:
-            from cryptography.hazmat.primitives import hashes
-            from cryptography.hazmat.primitives.asymmetric import ec
+            if isinstance(self._priv, _EcdsaSecp256k1PrivateKey):
+                sig_bytes = self._priv.sign_der_sha256(commitment)
+            else:
+                from cryptography.hazmat.primitives import hashes
+                from cryptography.hazmat.primitives.asymmetric import ec
 
-            sig_bytes = self._priv.sign(  # type: ignore[attr-defined]
-                commitment, ec.ECDSA(hashes.SHA256())
-            )
+                sig_bytes = self._priv.sign(  # type: ignore[attr-defined]
+                    commitment, ec.ECDSA(hashes.SHA256())
+                )
         elif self.algorithm in POST_QUANTUM_INTENT_ALGORITHMS:
             sig_bytes = self._priv.sign(commitment)  # type: ignore[attr-defined]
         else:
@@ -425,29 +542,80 @@ def _verify_asymmetric_signature(
         return False
 
     if algorithm is IntentApprovalAlgorithm.ED25519:
-        try:
-            from cryptography.hazmat.primitives.asymmetric import ed25519
-        except ImportError:
+        if len(pub_bytes) != 32:
             return False
         try:
+            from cryptography.hazmat.primitives.asymmetric import ed25519
+
             pub = ed25519.Ed25519PublicKey.from_public_bytes(pub_bytes)
             pub.verify(sig_bytes, commitment)
             return True
+        except ImportError:
+            ssl_bin = _find_ed25519_openssl()
+            if ssl_bin is None:
+                return False
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    pub_p = Path(tmp) / "ed_pub.der"
+                    msg_p = Path(tmp) / "ed_msg.bin"
+                    sig_p = Path(tmp) / "ed_sig.bin"
+                    pub_p.write_bytes(ED25519_SPKI_PREFIX + pub_bytes)
+                    msg_p.write_bytes(commitment)
+                    sig_p.write_bytes(sig_bytes)
+                    proc = subprocess.run(
+                        [
+                            ssl_bin,
+                            "pkeyutl",
+                            "-verify",
+                            "-pubin",
+                            "-keyform",
+                            "DER",
+                            "-rawin",
+                            "-inkey",
+                            str(pub_p),
+                            "-in",
+                            str(msg_p),
+                            "-sigfile",
+                            str(sig_p),
+                        ],
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    return proc.returncode == 0
+            except Exception:
+                return False
         except Exception:
             return False
 
     if algorithm is IntentApprovalAlgorithm.SECP256K1_ECDSA:
+        if len(pub_bytes) != 33 or pub_bytes[0] not in (0x02, 0x03):
+            return False
         try:
             from cryptography.hazmat.primitives import hashes
             from cryptography.hazmat.primitives.asymmetric import ec
-        except ImportError:
-            return False
-        try:
+
             pub_ec = ec.EllipticCurvePublicKey.from_encoded_point(
                 ec.SECP256K1(), pub_bytes
             )
             pub_ec.verify(sig_bytes, commitment, ec.ECDSA(hashes.SHA256()))
             return True
+        except ImportError:
+            try:
+                import ecdsa  # type: ignore[import-untyped]
+
+                vk = ecdsa.VerifyingKey.from_string(
+                    pub_bytes, curve=ecdsa.SECP256k1
+                )
+                return bool(
+                    vk.verify(
+                        sig_bytes,
+                        commitment,
+                        hashfunc=hashlib.sha256,
+                        sigdecode=ecdsa.util.sigdecode_der,
+                    )
+                )
+            except Exception:
+                return False
         except Exception:
             return False
 
@@ -1498,10 +1666,11 @@ class PolicyTransitionRequest:
 
 @dataclass(frozen=True)
 class QuorumPolicyTransitionAuthorization:
-    """Policy transition request signed by an independent recovery/admin quorum."""
+    """Policy transition request signed by recovery quorum (and optional intent co-auth)."""
 
     request: PolicyTransitionRequest
     signatures: Tuple[IntentApprovalSignature, ...]
+    intent_co_signatures: Tuple[IntentApprovalSignature, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1566,10 +1735,7 @@ def _serialize_approver_tuple(
     ]
 
 
-def quorum_policy_transition_commitment_bytes(
-    request: PolicyTransitionRequest,
-) -> bytes:
-    """Canonical payload signed by recovery/admin quorum for policy & lifecycle updates."""
+def _policy_transition_payload(request: PolicyTransitionRequest) -> Dict[str, Any]:
     if not isinstance(request, PolicyTransitionRequest):
         raise TypeError("request must be a PolicyTransitionRequest")
     pol_snap = (
@@ -1577,7 +1743,7 @@ def quorum_policy_transition_commitment_bytes(
         if request.new_policy is not None
         else None
     )
-    payload = {
+    return {
         "transition_id": request.transition_id,
         "wallet_id": request.wallet_id,
         "expected_state_seq": request.expected_state_seq,
@@ -1598,18 +1764,165 @@ def quorum_policy_transition_commitment_bytes(
         "issued_at_ms": request.issued_at_ms,
         "expires_at_ms": request.expires_at_ms,
     }
-    return canonical_intent_bytes(PHASE5C_POLICY_DOMAIN, payload)
+
+
+def quorum_policy_transition_commitment_bytes(
+    request: PolicyTransitionRequest,
+) -> bytes:
+    """Canonical payload signed by recovery/admin quorum for policy & lifecycle updates."""
+    return canonical_intent_bytes(
+        PHASE5C_POLICY_DOMAIN, _policy_transition_payload(request)
+    )
+
+
+def quorum_policy_coauth_commitment_bytes(
+    request: PolicyTransitionRequest,
+) -> bytes:
+    """Domain-separated payload signed by Domain B intent quorum for policy transitions."""
+    return canonical_intent_bytes(
+        PHASE6_POLICY_COAUTH_DOMAIN, _policy_transition_payload(request)
+    )
+
+
+def quorum_remediation_coauth_commitment_bytes(
+    auth: QuorumRecoveryAuthorization,
+    *,
+    min_last_tx_nonce_floor: int = 0,
+    min_rolling_spent_sats_floor: int = 0,
+) -> bytes:
+    """Domain-separated payload signed by Domain B intent quorum for T=1 remediation."""
+    if not isinstance(auth, QuorumRecoveryAuthorization):
+        raise TypeError("auth must be a QuorumRecoveryAuthorization")
+    payload = {
+        "recovery_id": auth.recovery_id,
+        "wallet_id": auth.wallet_id,
+        "recovery_nonce": auth.recovery_nonce,
+        "containment_reason": auth.containment_reason,
+        "expected_state_seq": auth.expected_state_seq,
+        "expected_containment_epoch": auth.expected_containment_epoch,
+        "expected_policy_epoch": auth.expected_policy_epoch,
+        "acknowledge_integrity_fault": auth.acknowledge_integrity_fault,
+        "explicit_authorization": auth.explicit_authorization,
+        "environment_attested_clean": auth.environment_attested_clean,
+        "issued_at_ms": auth.issued_at_ms,
+        "expires_at_ms": auth.expires_at_ms,
+        "min_last_tx_nonce_floor": min_last_tx_nonce_floor,
+        "min_rolling_spent_sats_floor": min_rolling_spent_sats_floor,
+    }
+    return canonical_intent_bytes(PHASE6_REMEDIATION_COAUTH_DOMAIN, payload)
 
 
 def assemble_policy_transition(
     *,
     request: PolicyTransitionRequest,
     recovery_approvers: Sequence[AsymmetricIntentApprover],
+    intent_approvers: Sequence[AsymmetricIntentApprover] = (),
 ) -> QuorumPolicyTransitionAuthorization:
-    """Assemble a quorum-signed policy/key lifecycle transition."""
+    """Assemble a quorum-signed policy/key lifecycle transition (with optional co-auth)."""
     commitment = quorum_policy_transition_commitment_bytes(request)
     sigs = tuple(app.sign_commitment(commitment) for app in recovery_approvers)
-    return QuorumPolicyTransitionAuthorization(request=request, signatures=sigs)
+    co_sigs: Tuple[IntentApprovalSignature, ...] = ()
+    if intent_approvers:
+        co_commitment = quorum_policy_coauth_commitment_bytes(request)
+        co_sigs = tuple(app.sign_commitment(co_commitment) for app in intent_approvers)
+    return QuorumPolicyTransitionAuthorization(
+        request=request, signatures=sigs, intent_co_signatures=co_sigs
+    )
+
+
+def assemble_cross_domain_policy_transition(
+    *,
+    request: PolicyTransitionRequest,
+    recovery_approvers: Sequence[AsymmetricIntentApprover],
+    intent_approvers: Sequence[AsymmetricIntentApprover],
+) -> QuorumPolicyTransitionAuthorization:
+    """Assemble a κ >= 2 cross-domain policy transition signed by both R and Domain B."""
+    if not intent_approvers:
+        raise ValueError("intent_approvers must be non-empty for cross-domain co-auth")
+    return assemble_policy_transition(
+        request=request,
+        recovery_approvers=recovery_approvers,
+        intent_approvers=intent_approvers,
+    )
+
+
+def assemble_remediation_coauth(
+    *,
+    auth: QuorumRecoveryAuthorization,
+    intent_approvers: Sequence[AsymmetricIntentApprover],
+    min_last_tx_nonce_floor: int = 0,
+    min_rolling_spent_sats_floor: int = 0,
+) -> Tuple[IntentApprovalSignature, ...]:
+    """Assemble Domain B intent co-signatures for T=1 integrity remediation."""
+    commitment = quorum_remediation_coauth_commitment_bytes(
+        auth,
+        min_last_tx_nonce_floor=min_last_tx_nonce_floor,
+        min_rolling_spent_sats_floor=min_rolling_spent_sats_floor,
+    )
+    return tuple(app.sign_commitment(commitment) for app in intent_approvers)
+
+
+def verify_remediation_coauth(
+    auth: QuorumRecoveryAuthorization,
+    co_auth_signatures: Sequence[object],
+    *,
+    intent_verifier: QuorumIntentVerifier,
+    recovery_verifier: QuorumRecoveryVerifier,
+    known_bitcoin_pubkeys: Iterable[str],
+    min_last_tx_nonce_floor: int = 0,
+    min_rolling_spent_sats_floor: int = 0,
+) -> QuorumRecoveryOutcome:
+    """Verify Domain B intent co-signatures over T=1 integrity remediation & floors."""
+    if type(co_auth_signatures) not in (tuple, list):
+        return QuorumRecoveryOutcome(
+            verified=False,
+            reason="CROSS_DOMAIN_REMEDIATION_COAUTH_MALFORMED",
+            trigger_containment=False,
+            verified_quorum_count=0,
+            verified_approver_ids=(),
+            bump_failed_attempts=False,
+        )
+    commitment = quorum_remediation_coauth_commitment_bytes(
+        auth,
+        min_last_tx_nonce_floor=min_last_tx_nonce_floor,
+        min_rolling_spent_sats_floor=min_rolling_spent_sats_floor,
+    )
+    btc_keys = frozenset(
+        k.strip().lower() for k in known_bitcoin_pubkeys if type(k) is str and k
+    )
+    batch = _verify_quorum_signatures(
+        co_auth_signatures,
+        commitment,
+        approvers_by_id=intent_verifier._approvers,
+        min_quorum=intent_verifier.min_quorum,
+        required_quorum_approvals=intent_verifier.min_quorum,
+        disallowed_pubkeys=(
+            intent_verifier.disallowed_pubkeys
+            | frozenset(recovery_verifier.registered_pubkeys)
+            | btc_keys
+        ),
+        revoked_approver_ids=intent_verifier.revoked_approver_ids,
+        revoked_pubkeys=intent_verifier.revoked_pubkeys,
+        registered_pubkeys=intent_verifier._registered_pubkeys,
+        require_pq_only=intent_verifier.require_pq_only,
+    )
+    if not batch.ok:
+        return QuorumRecoveryOutcome(
+            verified=False,
+            reason=f"CROSS_DOMAIN_REMEDIATION_COAUTH_FAILED:{batch.detail or 'QUORUM'}",
+            trigger_containment=batch.trigger_containment,
+            verified_quorum_count=len(batch.valid_approver_ids),
+            verified_approver_ids=batch.valid_approver_ids,
+            bump_failed_attempts=False,
+        )
+    return QuorumRecoveryOutcome(
+        verified=True,
+        reason="REMEDIATION_COAUTH_VERIFIED",
+        trigger_containment=False,
+        verified_quorum_count=len(batch.valid_approver_ids),
+        verified_approver_ids=batch.valid_approver_ids,
+        bump_failed_attempts=False,
+    )
 
 
 def plan_authorized_policy_transition(
@@ -1628,6 +1941,7 @@ def plan_authorized_policy_transition(
     integrity_compromised: bool,
     known_bitcoin_pubkeys: Iterable[str],
     current_time_ms: int,
+    require_cross_domain_coauth: bool = False,
 ) -> PolicyTransitionPlan:
     """Validate and compute atomic next-epoch policy & approver state."""
 
@@ -1666,6 +1980,7 @@ def plan_authorized_policy_transition(
         or not isinstance(auth.request, PolicyTransitionRequest)
         or type(auth.request) is not PolicyTransitionRequest
         or type(auth.signatures) is not tuple
+        or type(getattr(auth, "intent_co_signatures", ())) is not tuple
     ):
         return _reject(
             Phase5DenialReason.POLICY_TRANSITION_DENIED,
@@ -1767,6 +2082,49 @@ def plan_authorized_policy_transition(
             trigger_containment=batch.trigger_containment,
         )
 
+    need_coauth = bool(
+        require_cross_domain_coauth
+        or current_policy.require_cross_domain_policy_transition
+    )
+    if need_coauth:
+        co_commitment = quorum_policy_coauth_commitment_bytes(req)
+        co_batch = _verify_quorum_signatures(
+            auth.intent_co_signatures,
+            co_commitment,
+            approvers_by_id=intent_verifier._approvers,
+            min_quorum=intent_verifier.min_quorum,
+            required_quorum_approvals=intent_verifier.min_quorum,
+            disallowed_pubkeys=(
+                intent_verifier.disallowed_pubkeys
+                | frozenset(recovery_verifier.registered_pubkeys)
+                | btc_keys
+                | frozenset(k.strip().lower() for k in current_policy.enrolled_pq_pubkeys)
+                | frozenset(
+                    k.strip().lower()
+                    for k in current_policy.enrolled_classical_pubkeys
+                )
+            ),
+            revoked_approver_ids=intent_verifier.revoked_approver_ids,
+            revoked_pubkeys=intent_verifier.revoked_pubkeys,
+            registered_pubkeys=intent_verifier._registered_pubkeys,
+            require_pq_only=intent_verifier.require_pq_only,
+        )
+        if not co_batch.ok:
+            return _reject(
+                (
+                    co_batch.reason
+                    if co_batch.reason
+                    in (
+                        Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT,
+                        Phase5DenialReason.INTENT_APPROVER_REVOKED,
+                        Phase5DenialReason.PQ_APPROVER_REQUIRED,
+                    )
+                    else Phase5DenialReason.POLICY_TRANSITION_DENIED
+                ),
+                f"CROSS_DOMAIN_INTENT_COAUTH_REQUIRED:{co_batch.detail or 'QUORUM'}",
+                trigger_containment=co_batch.trigger_containment,
+            )
+
     if integrity_compromised:
         return _reject(
             Phase5DenialReason.CONTAINMENT_ACTIVE,
@@ -1818,6 +2176,17 @@ def plan_authorized_policy_transition(
         return _reject(
             Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
             "PQ_HYBRID_CANNOT_BE_DISABLED",
+        )
+    if (
+        current_policy.require_cross_domain_policy_transition
+        and not next_policy.require_cross_domain_policy_transition
+    ) or (
+        current_policy.require_cross_domain_remediation
+        and not next_policy.require_cross_domain_remediation
+    ):
+        return _reject(
+            Phase5DenialReason.POLICY_ROLLBACK_OR_STALE,
+            "KAPPA2_CROSS_DOMAIN_LOCK_CANNOT_BE_RELAXED",
         )
     if (containment_active or current_policy.require_pq_approvers) and (
         (

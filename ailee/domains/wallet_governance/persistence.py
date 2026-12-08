@@ -163,6 +163,8 @@ class ContinuityCheckpoint:
     last_release_nonce: int
     last_recovery_nonce: int
     prohibited_classical_locked: bool
+    last_tx_nonce: int = 0
+    rolling_spent_sats: int = 0
 
 
 @runtime_checkable
@@ -188,6 +190,8 @@ def _is_non_monotonic_checkpoint(
         or checkpoint.policy_epoch < existing.policy_epoch
         or checkpoint.last_release_nonce < existing.last_release_nonce
         or checkpoint.last_recovery_nonce < existing.last_recovery_nonce
+        or checkpoint.last_tx_nonce < existing.last_tx_nonce
+        or checkpoint.rolling_spent_sats < existing.rolling_spent_sats
         or (
             existing.prohibited_classical_locked
             and not checkpoint.prohibited_classical_locked
@@ -252,6 +256,8 @@ class FileContinuityWitness:
             rel_nonce = data.get("last_release_nonce")
             rec_nonce = data.get("last_recovery_nonce")
             locked = data.get("prohibited_classical_locked")
+            tx_nonce = data.get("last_tx_nonce", 0)
+            rolling_spent = data.get("rolling_spent_sats", 0)
             if (
                 type(seq) is not int
                 or seq < 1
@@ -265,6 +271,10 @@ class FileContinuityWitness:
                 or type(rec_nonce) is not int
                 or rec_nonce < 0
                 or type(locked) is not bool
+                or type(tx_nonce) is not int
+                or tx_nonce < 0
+                or type(rolling_spent) is not int
+                or rolling_spent < 0
             ):
                 return None, "corrupted_external_witness"
             return (
@@ -277,6 +287,8 @@ class FileContinuityWitness:
                     last_release_nonce=rel_nonce,
                     last_recovery_nonce=rec_nonce,
                     prohibited_classical_locked=locked,
+                    last_tx_nonce=tx_nonce,
+                    rolling_spent_sats=rolling_spent,
                 ),
                 None,
             )
@@ -310,6 +322,8 @@ class FileContinuityWitness:
             "last_release_nonce": checkpoint.last_release_nonce,
             "last_recovery_nonce": checkpoint.last_recovery_nonce,
             "prohibited_classical_locked": checkpoint.prohibited_classical_locked,
+            "last_tx_nonce": checkpoint.last_tx_nonce,
+            "rolling_spent_sats": checkpoint.rolling_spent_sats,
         }
         mac_hex = _compute_mac(
             self._integrity_key, "ailee-wallet-witness-mac/v1", body
@@ -349,14 +363,16 @@ class QuorumContinuityWitness:
             raise ValueError("QuorumContinuityWitness requires at least 2 witnesses")
         if type(min_quorum) is not int or min_quorum < 1 or min_quorum > len(items):
             raise ValueError("min_quorum must satisfy 1 <= min_quorum <= len(witnesses)")
-        # Enforce distinct paths when FileContinuityWitness instances are supplied
-        paths = [
-            w.witness_path.resolve()
-            for w in items
-            if isinstance(w, FileContinuityWitness)
+        # Enforce distinct paths and integrity keys when FileContinuityWitness instances are supplied
+        file_witnesses = [
+            w for w in items if isinstance(w, FileContinuityWitness)
         ]
+        paths = [w.witness_path.resolve() for w in file_witnesses]
         if len(set(paths)) != len(paths):
             raise ValueError("QuorumContinuityWitness paths must be distinct")
+        keys = [w._integrity_key for w in file_witnesses]
+        if len(set(keys)) != len(keys):
+            raise ValueError("QuorumContinuityWitness integrity keys must be distinct")
         self._witnesses = items
         self.min_quorum = min_quorum
 
@@ -662,6 +678,8 @@ def policy_to_snapshot(policy: WalletPolicyConfig) -> Dict[str, Any]:
         "require_hybrid_binding": policy.require_hybrid_binding,
         "require_bound_inputs": policy.require_bound_inputs,
         "require_explicit_eval_time": policy.require_explicit_eval_time,
+        "require_cross_domain_policy_transition": policy.require_cross_domain_policy_transition,
+        "require_cross_domain_remediation": policy.require_cross_domain_remediation,
     }
 
 
@@ -727,6 +745,8 @@ def policy_from_snapshot(raw: object) -> WalletPolicyConfig:
         "require_hybrid_binding",
         "require_bound_inputs",
         "require_explicit_eval_time",
+        "require_cross_domain_policy_transition",
+        "require_cross_domain_remediation",
     )
     opt_bools: Dict[str, bool] = {}
     for key in optional_bool_fields:
@@ -774,6 +794,12 @@ def policy_from_snapshot(raw: object) -> WalletPolicyConfig:
         require_hybrid_binding=opt_bools["require_hybrid_binding"],
         require_bound_inputs=opt_bools["require_bound_inputs"],
         require_explicit_eval_time=opt_bools["require_explicit_eval_time"],
+        require_cross_domain_policy_transition=opt_bools[
+            "require_cross_domain_policy_transition"
+        ],
+        require_cross_domain_remediation=opt_bools[
+            "require_cross_domain_remediation"
+        ],
     )
 
 
@@ -1527,6 +1553,8 @@ def _build_witness_checkpoint(
     containment: IndependentContainmentGuard,
     migration: QuantumMigrationStateMachine,
     governance_state: Optional[Dict[str, Any]],
+    last_tx_nonce: int = 0,
+    rolling_spent_sats: int = 0,
 ) -> ContinuityCheckpoint:
     pol_epoch = (
         int(governance_state["policy_epoch"])
@@ -1547,6 +1575,8 @@ def _build_witness_checkpoint(
         last_release_nonce=containment.last_release_nonce,
         last_recovery_nonce=rec_nonce,
         prohibited_classical_locked=migration.prohibited_classical_locked,
+        last_tx_nonce=last_tx_nonce,
+        rolling_spent_sats=rolling_spent_sats,
     )
 
 
@@ -1563,6 +1593,8 @@ def _check_witness_consistency(
         or b_pol < cp.policy_epoch
         or bundle.last_release_nonce < cp.last_release_nonce
         or b_rec < cp.last_recovery_nonce
+        or bundle.ledger.last_nonce < cp.last_tx_nonce
+        or bundle.ledger.rolling_spent_sats < cp.rolling_spent_sats
         or (cp.prohibited_classical_locked and not bundle.prohibited_classical_locked)
     ):
         return "external_witness_state_rollback"
@@ -1572,6 +1604,8 @@ def _check_witness_consistency(
         or b_rec != cp.last_recovery_nonce
         or bundle.containment_epoch != cp.containment_epoch
         or bundle.last_release_nonce != cp.last_release_nonce
+        or bundle.ledger.last_nonce != cp.last_tx_nonce
+        or bundle.ledger.rolling_spent_sats != cp.rolling_spent_sats
         or bundle.prohibited_classical_locked != cp.prohibited_classical_locked
     ):
         return "external_witness_sequence_divergence"
@@ -1747,6 +1781,8 @@ class PersistentWalletSimulator:
                     containment=containment,
                     migration=migration,
                     governance_state=clean_gov,
+                    last_tx_nonce=ledger.last_nonce,
+                    rolling_spent_sats=ledger.rolling_spent_sats,
                 )
                 witness.commit_checkpoint(cp)
                 witness_ok = True
@@ -1919,6 +1955,16 @@ class PersistentWalletSimulator:
                 witness_cp.last_recovery_nonce if witness_cp is not None else 0,
                 0,
             )
+            max_tx_nonce = max(
+                bundle.ledger.last_nonce if bundle is not None else 0,
+                witness_cp.last_tx_nonce if witness_cp is not None else 0,
+                0,
+            )
+            max_rolling_spent = max(
+                bundle.ledger.rolling_spent_sats if bundle is not None else 0,
+                witness_cp.rolling_spent_sats if witness_cp is not None else 0,
+                0,
+            )
             reason_label = failure_reason or "unknown_state_integrity_failure"
             containment.restore_persisted_state(
                 latched=True,
@@ -1937,7 +1983,10 @@ class PersistentWalletSimulator:
             return cls(
                 store=store,
                 policy=eff_policy,
-                ledger=WalletLedgerState(),
+                ledger=WalletLedgerState(
+                    last_nonce=max_tx_nonce,
+                    rolling_spent_sats=max_rolling_spent,
+                ),
                 containment=containment,
                 migration=migration,
                 classical_verifier=classical_verifier,
@@ -2108,6 +2157,8 @@ class PersistentWalletSimulator:
                     containment=staged_containment,
                     migration=staged_migration,
                     governance_state=eff_gov,
+                    last_tx_nonce=staged_ledger.last_nonce,
+                    rolling_spent_sats=staged_ledger.rolling_spent_sats,
                 )
                 self._witness.commit_checkpoint(cp)
                 self._witness_verified = True
@@ -2476,6 +2527,8 @@ class PersistentWalletSimulator:
         staged_policy: Optional[WalletPolicyConfig] = None,
         preserve_prohibited_classical_lock: bool = True,
         replacement_witness: Optional[ContinuityWitnessProtocol] = None,
+        min_last_tx_nonce_floor: int = 0,
+        min_rolling_spent_sats_floor: int = 0,
     ) -> RecoveryDecision:
         """Heal T=1 store/witness integrity fault while keeping K=1 containment latched.
 
@@ -2539,9 +2592,28 @@ class PersistentWalletSimulator:
                 or (witness_cp is not None and witness_cp.prohibited_classical_locked)
             )
 
+            max_tx_nonce = max(
+                self.ledger.last_nonce,
+                bundle.ledger.last_nonce if bundle is not None else 0,
+                witness_cp.last_tx_nonce if witness_cp is not None else 0,
+                min_last_tx_nonce_floor,
+                0,
+            )
+            max_rolling_spent = max(
+                self.ledger.rolling_spent_sats,
+                bundle.ledger.rolling_spent_sats if bundle is not None else 0,
+                witness_cp.rolling_spent_sats if witness_cp is not None else 0,
+                min_rolling_spent_sats_floor,
+                0,
+            )
+
             staged_ledger = (
                 bundle.ledger.clone() if bundle is not None else self.ledger.clone()
             )
+            if max_tx_nonce > staged_ledger.last_nonce:
+                staged_ledger.last_nonce = max_tx_nonce
+            if max_rolling_spent > staged_ledger.rolling_spent_sats:
+                staged_ledger.rolling_spent_sats = max_rolling_spent
             staged_containment = self.containment.clone()
             staged_containment.restore_persisted_state(
                 latched=True,
@@ -2596,6 +2668,8 @@ class PersistentWalletSimulator:
                         containment=staged_containment,
                         migration=staged_migration,
                         governance_state=clean_gov,
+                        last_tx_nonce=staged_ledger.last_nonce,
+                        rolling_spent_sats=staged_ledger.rolling_spent_sats,
                     )
                     if hasattr(target_witness, "remediate_checkpoint"):
                         target_witness.remediate_checkpoint(cp)  # type: ignore[attr-defined]

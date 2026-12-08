@@ -49,6 +49,17 @@ MLDSA_PUBKEY_SIZES = {
     PQSignatureAlgorithm.ML_DSA_65: 1952,
     PQSignatureAlgorithm.ML_DSA_87: 2592,
 }
+MLDSA_SPKI_PREFIXES = {
+    PQSignatureAlgorithm.ML_DSA_44: bytes.fromhex(
+        "30820532300b06096086480165030403110382052100"
+    ),
+    PQSignatureAlgorithm.ML_DSA_65: bytes.fromhex(
+        "308207b2300b0609608648016503040312038207a100"
+    ),
+    PQSignatureAlgorithm.ML_DSA_87: bytes.fromhex(
+        "30820a32300b060960864801650304031303820a2100"
+    ),
+}
 MAX_PQ_MESSAGE_BYTES = 1_048_576
 MAX_PQ_SIGNATURE_BYTES = 65_536
 MAX_PQ_PUBKEY_BYTES = 16_384
@@ -164,6 +175,7 @@ class PQKeyPair:
     ) -> None:
         self.algorithm = algorithm
         self._mldsa_priv: Optional[object] = None
+        self._openssl_priv_pem: Optional[bytes] = None
         self._slh_priv_pem: Optional[bytes] = None
         self._slh_pub_pem: Optional[bytes] = None
         self._openssl_bin: Optional[str] = None
@@ -175,10 +187,60 @@ class PQKeyPair:
         ):
             try:
                 from cryptography.hazmat.primitives.asymmetric import mldsa
-            except ImportError as exc:
-                raise UnsupportedPQCBackendError(
-                    "cryptography.hazmat.primitives.asymmetric.mldsa unavailable"
-                ) from exc
+            except ImportError:
+                ssl_bin = (
+                    openssl_bin
+                    if openssl_bin is not None and _is_safe_openssl_binary(openssl_bin)
+                    else _find_pqc_openssl()
+                )
+                if ssl_bin is None:
+                    raise UnsupportedPQCBackendError(
+                        "cryptography.hazmat.primitives.asymmetric.mldsa and "
+                        "OpenSSL >= 3.5 ML-DSA support unavailable"
+                    )
+                self._openssl_bin = ssl_bin
+                expected_len = MLDSA_PUBKEY_SIZES[algorithm]
+                prefix = MLDSA_SPKI_PREFIXES[algorithm]
+                with tempfile.TemporaryDirectory() as tmp:
+                    priv_p = Path(tmp) / "mldsa_priv.pem"
+                    pub_der_p = Path(tmp) / "mldsa_pub.der"
+                    subprocess.run(
+                        [
+                            ssl_bin,
+                            "genpkey",
+                            "-algorithm",
+                            algorithm.value,
+                            "-out",
+                            str(priv_p),
+                        ],
+                        check=True,
+                        capture_output=True,
+                    )
+                    subprocess.run(
+                        [
+                            ssl_bin,
+                            "pkey",
+                            "-in",
+                            str(priv_p),
+                            "-pubout",
+                            "-outform",
+                            "DER",
+                            "-out",
+                            str(pub_der_p),
+                        ],
+                        check=True,
+                        capture_output=True,
+                    )
+                    der_bytes = pub_der_p.read_bytes()
+                    if not der_bytes.startswith(prefix) or len(der_bytes) != (
+                        len(prefix) + expected_len
+                    ):
+                        raise UnsupportedPQCBackendError(
+                            f"Unexpected SPKI DER layout for {algorithm.value}"
+                        )
+                    self._openssl_priv_pem = priv_p.read_bytes()
+                    self.public_key_bytes = der_bytes[len(prefix) :]
+                return
             cls_map = {
                 PQSignatureAlgorithm.ML_DSA_44: mldsa.MLDSA44PrivateKey,
                 PQSignatureAlgorithm.ML_DSA_65: mldsa.MLDSA65PrivateKey,
@@ -233,12 +295,13 @@ class PQKeyPair:
     def sign(self, message: bytes) -> bytes:
         if self._mldsa_priv is not None:
             return bytes(self._mldsa_priv.sign(message))  # type: ignore[attr-defined]
-        assert self._openssl_bin is not None and self._slh_priv_pem is not None
+        priv_pem = self._openssl_priv_pem or self._slh_priv_pem
+        assert self._openssl_bin is not None and priv_pem is not None
         with tempfile.TemporaryDirectory() as tmp:
             priv_p = Path(tmp) / "priv.pem"
             msg_p = Path(tmp) / "msg.bin"
             sig_p = Path(tmp) / "sig.bin"
-            priv_p.write_bytes(self._slh_priv_pem)
+            priv_p.write_bytes(priv_pem)
             msg_p.write_bytes(message)
             subprocess.run(
                 [
@@ -308,6 +371,41 @@ class StandardsPQVerifier:
                 pub = pub_cls.from_public_bytes(pub_bytes)
                 pub.verify(sig_bytes, message)
                 return True
+            except ImportError:
+                pass
+            except Exception:
+                return False
+
+            if self._openssl_bin is None or len(pub_bytes) != MLDSA_PUBKEY_SIZES[alg]:
+                return False
+            try:
+                der_bytes = MLDSA_SPKI_PREFIXES[alg] + pub_bytes
+                with tempfile.TemporaryDirectory() as tmp:
+                    pub_p = Path(tmp) / "pub.der"
+                    msg_p = Path(tmp) / "msg.bin"
+                    sig_p = Path(tmp) / "sig.bin"
+                    pub_p.write_bytes(der_bytes)
+                    msg_p.write_bytes(message)
+                    sig_p.write_bytes(sig_bytes)
+                    proc = subprocess.run(
+                        [
+                            self._openssl_bin,
+                            "pkeyutl",
+                            "-verify",
+                            "-pubin",
+                            "-keyform",
+                            "DER",
+                            "-inkey",
+                            str(pub_p),
+                            "-in",
+                            str(msg_p),
+                            "-sigfile",
+                            str(sig_p),
+                        ],
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    return proc.returncode == 0
             except Exception:
                 return False
 

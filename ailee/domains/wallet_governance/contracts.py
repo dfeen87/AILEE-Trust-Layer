@@ -285,6 +285,8 @@ class WalletPolicyConfig:
     require_hybrid_binding: bool = False
     require_bound_inputs: bool = False
     require_explicit_eval_time: bool = False
+    require_cross_domain_policy_transition: bool = False
+    require_cross_domain_remediation: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(

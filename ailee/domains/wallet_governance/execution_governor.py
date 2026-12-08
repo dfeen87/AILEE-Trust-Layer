@@ -78,6 +78,7 @@ from .persistence import (
     ContinuityWitnessProtocol,
     FileContinuityWitness,
     PersistentWalletSimulator,
+    QuorumContinuityWitness,
     RecoveryDecision,
     normalize_governance_state,
     policy_from_snapshot,
@@ -238,6 +239,8 @@ def create_phase5_policy(
     require_hybrid_binding: Optional[bool] = None,
     require_bound_inputs: Optional[bool] = None,
     require_explicit_eval_time: Optional[bool] = None,
+    require_cross_domain_policy_transition: bool = False,
+    require_cross_domain_remediation: bool = False,
 ) -> WalletPolicyConfig:
     """Create a Phase 5 policy with geometric/statistical telemetry strictly advisory.
 
@@ -285,6 +288,44 @@ def create_phase5_policy(
             if require_explicit_eval_time is None
             else require_explicit_eval_time
         ),
+        require_cross_domain_policy_transition=require_cross_domain_policy_transition,
+        require_cross_domain_remediation=require_cross_domain_remediation,
+    )
+
+
+def create_kappa2_hardened_policy(
+    *,
+    enrolled_pq_pubkeys: Sequence[str],
+    enrolled_classical_pubkeys: Sequence[str] = (),
+    min_policy_version: int = 2,
+    max_spend_sats: int = 50_000_000,
+    daily_velocity_limit_sats: int = 100_000_000,
+    max_fee_sats: int = 200_000,
+    max_fee_rate_sat_vb: float = 150.0,
+    max_age_ms: int = 60_000,
+    forbid_address_reuse: bool = True,
+    forbid_quantum_exposed_scripts: bool = True,
+) -> WalletPolicyConfig:
+    """Create a Phase 6 multi-domain hardened policy with cross-domain co-auth locks."""
+    return create_phase5_policy(
+        require_pq_hybrid=True,
+        min_policy_version=min_policy_version,
+        max_spend_sats=max_spend_sats,
+        daily_velocity_limit_sats=daily_velocity_limit_sats,
+        max_fee_sats=max_fee_sats,
+        max_fee_rate_sat_vb=max_fee_rate_sat_vb,
+        max_age_ms=max_age_ms,
+        forbid_address_reuse=forbid_address_reuse,
+        forbid_quantum_exposed_scripts=forbid_quantum_exposed_scripts,
+        require_pq_approvers=True,
+        enforce_enrolled_pubkeys=True,
+        enrolled_pq_pubkeys=tuple(enrolled_pq_pubkeys),
+        enrolled_classical_pubkeys=tuple(enrolled_classical_pubkeys),
+        require_hybrid_binding=True,
+        require_bound_inputs=True,
+        require_explicit_eval_time=True,
+        require_cross_domain_policy_transition=True,
+        require_cross_domain_remediation=True,
     )
 
 
@@ -1887,6 +1928,9 @@ class IndependentExecutionGovernor:
         known_revoked_approver_ids: Sequence[str] = (),
         known_revoked_pubkeys: Sequence[str] = (),
         replacement_witness: Optional[ContinuityWitnessProtocol] = None,
+        co_auth_signatures: Sequence[Any] = (),
+        min_last_tx_nonce_floor: int = 0,
+        min_rolling_spent_sats_floor: int = 0,
     ) -> RecoveryDecision:
         """Phase 1 T=1 remediation: restore durable state continuity under recovery quorum.
 
@@ -1897,6 +1941,7 @@ class IndependentExecutionGovernor:
         from .trust_separation import (
             QuorumIntentVerifier,
             QuorumRecoveryAuthorization,
+            verify_remediation_coauth,
         )
 
         with self._lock, self.simulator._lock_context():
@@ -1945,6 +1990,26 @@ class IndependentExecutionGovernor:
                 )
 
             assert isinstance(auth, QuorumRecoveryAuthorization)
+            if self.simulator.policy.require_cross_domain_remediation or co_auth_signatures:
+                co_outcome = verify_remediation_coauth(
+                    auth,
+                    tuple(co_auth_signatures),
+                    intent_verifier=self.intent_authority,
+                    recovery_verifier=self._recovery_verifier,
+                    known_bitcoin_pubkeys=self._known_bitcoin_pubkeys,
+                    min_last_tx_nonce_floor=min_last_tx_nonce_floor,
+                    min_rolling_spent_sats_floor=min_rolling_spent_sats_floor,
+                )
+                if not co_outcome.verified:
+                    post = self.simulator.status()
+                    return RecoveryDecision(
+                        recovered=False,
+                        containment_active=post.containment_active,
+                        reason=co_outcome.reason,
+                        containment_epoch=post.containment_epoch,
+                        last_release_nonce=post.last_release_nonce,
+                        integrity_compromised=post.integrity_compromised,
+                    )
             merged_rev_ids = tuple(
                 sorted(
                     set(self.intent_authority.revoked_approver_ids)
@@ -1988,6 +2053,8 @@ class IndependentExecutionGovernor:
                 min_recovery_nonce_floor=max(self._last_recovery_nonce, auth.recovery_nonce),
                 staged_governance=staged_gov,
                 replacement_witness=replacement_witness,
+                min_last_tx_nonce_floor=min_last_tx_nonce_floor,
+                min_rolling_spent_sats_floor=min_rolling_spent_sats_floor,
             )
             if not dec.integrity_compromised:
                 self._policy_epoch = next_policy_epoch
@@ -2046,6 +2113,7 @@ class IndependentExecutionGovernor:
                 integrity_compromised=st.integrity_compromised,
                 known_bitcoin_pubkeys=self._known_bitcoin_pubkeys,
                 current_time_ms=current_time_ms,
+                require_cross_domain_coauth=self.simulator.policy.require_cross_domain_policy_transition,
             )
             if not plan.approved:
                 if plan.trigger_containment and not st.containment_active:
@@ -2167,20 +2235,33 @@ def _validate_phase5c_witness(
 ) -> None:
     if require_witness is not True or witness is None:
         raise ValueError("Phase 5C requires an independent continuity witness")
-    if isinstance(witness, FileContinuityWitness):
-        if witness.witness_path.resolve().is_relative_to(Path(state_dir).resolve()):
-            raise ValueError("Continuity witness must be outside the state directory")
-        store_key = (
-            integrity_key
-            if integrity_key is not None
-            else hashlib.sha256(
-                b"ailee-state-store-key/v1:" + authority_secret
-            ).digest()
-        )
-        if hmac.compare_digest(
-            witness._integrity_key, store_key
-        ) or hmac.compare_digest(witness._integrity_key, authority_secret):
-            raise ValueError("Continuity witness requires a distinct integrity key")
+    store_key = (
+        integrity_key
+        if integrity_key is not None
+        else hashlib.sha256(
+            b"ailee-state-store-key/v1:" + authority_secret
+        ).digest()
+    )
+    resolved_state = Path(state_dir).resolve()
+
+    def _validate_node(node: ContinuityWitnessProtocol) -> None:
+        if isinstance(node, QuorumContinuityWitness):
+            for child in node.witnesses:
+                _validate_node(child)
+            return
+        if isinstance(node, FileContinuityWitness):
+            if node.witness_path.resolve().is_relative_to(resolved_state):
+                raise ValueError("Continuity witness must be outside the state directory")
+            if hmac.compare_digest(
+                node._integrity_key, store_key
+            ) or hmac.compare_digest(node._integrity_key, authority_secret):
+                raise ValueError("Continuity witness requires a distinct integrity key")
+            return
+        sock_path = getattr(node, "socket_path", None)
+        if sock_path is not None and Path(sock_path).resolve().is_relative_to(resolved_state):
+            raise ValueError("Process witness socket must be outside the state directory")
+
+    _validate_node(witness)
 
 
 def create_phase5c_governor(

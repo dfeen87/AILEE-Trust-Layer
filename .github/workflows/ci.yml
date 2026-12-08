@@ -136,7 +136,7 @@ jobs:
           python -m venv /tmp/ailee-wheel-smoke
           /tmp/ailee-wheel-smoke/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.5.0'"
+          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.6.0'"
 
   governance-v930:
     name: v9.3 governance validation
@@ -259,3 +259,76 @@ jobs:
 
       - name: Run CTest suite
         run: ctest --test-dir build --build-config Release --output-on-failure
+
+  kappa2-multidomain:
+    name: Phase 6 kappa>=2 multi-domain validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            setup.py
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo data
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-kappa2-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-kappa2-cargo-
+
+      - name: Install Z3 solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+
+      - name: Install Python crypto and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -e ".[dev]" "cryptography>=45.0.0" ecdsa
+          python -m pip check
+
+      - name: Build pure-Rust commitment & policy verifier
+        run: cargo build --bin ailee_commitment_check --locked
+
+      - name: Verify Python bytecode compilation
+        run: python -m compileall -q ailee tests scripts
+
+      - name: Run Phase 5-6 wallet governance & kappa>=2 suites
+        run: >-
+          PYTHONPATH=. python -m pytest -v
+          tests/test_kappa2_multidomain_prototype.py
+          tests/test_v10_5_cfr_remediation.py
+          tests/test_wallet_persistent_containment_phase5c.py
+          tests/test_wallet_trust_separation_phase5b.py
+          tests/test_phase5d_implementation_conformance.py
+          tests/test_phase5e_implementation_trace.py
+          tests/test_release_metadata.py
+          tests/test_governance_v1.py
+
+      - name: Verify Z3 formal models and observed trace conformance
+        run: |
+          PYTHONPATH=. python scripts/phase5e_check_model.py
+          PYTHONPATH=. python scripts/phase5f_verify_cfr.py
+          PYTHONPATH=. python scripts/phase6_kappa2_verify.py
+          PYTHONPATH=. python scripts/phase5e_implementation_trace.py
+          PYTHONPATH=. python scripts/phase5f_implementation_trace.py

@@ -1,0 +1,27 @@
+{
+  "protocol": "phase6-isolated-regtest-2of2-p2wsh-multisig/v1",
+  "node_version": "Bitcoin Core daemon version v30.2.0 bitcoind",
+  "chain": "regtest",
+  "network_active": false,
+  "peer_connections": 0,
+  "l1_script": "wsh(multi(2, pub_a, pub_b))",
+  "wallet_side_controls": [
+    "Domain A ProcessWitness Quorum (2-of-3)",
+    "Domain B Node.js Independent PSBT Parser & ML-DSA-65 Approvers",
+    "ProcessIsolatedSigner (secp256k1 + ML-DSA-65)",
+    "CrossRuntimeVerifier (Python + Rust + Node.js unanimous)"
+  ],
+  "tampered_output_rejected_by_domain_b": "RAW_TX_OUTPUT_MISMATCH",
+  "cross_runtime_agreed": true,
+  "governor_authorized": true,
+  "signer_a_alone_complete": false,
+  "signer_b_alone_complete": false,
+  "combined_2of2_complete": true,
+  "l1_testmempoolaccept_allowed": true,
+  "l1_txid": "821ea0a9c172486d1d5e7d2872a753e4f759fcc89d9f5b647c8c7873aa134d51",
+  "bitcoin_broadcast_performed": false,
+  "node_mempool_empty": true,
+  "utxo_unchanged": true,
+  "l1_vs_wallet_separation": "Bitcoin L1 wsh(multi(2,...)) enforces classical 2-of-2 ECDSA signatures only; ML-DSA-65, operational limits, and witness continuity remain wallet-side only.",
+  "temporary_state_removed": true
+}

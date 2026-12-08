@@ -253,7 +253,7 @@ Check your installed version:
 
 ```python
 import ailee
-print(ailee.__version__)  # "10.5.0"
+print(ailee.__version__)  # "10.6.0"
 print(ailee.get_info())   # Full package info
 ```
 
