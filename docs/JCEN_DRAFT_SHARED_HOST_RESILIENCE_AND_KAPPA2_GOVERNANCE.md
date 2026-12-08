@@ -1,3 +1,7 @@
+> **Working draft · Not peer reviewed**
+>
+> This is an earlier working draft of the manuscript. It does not reflect the latest revisions. The analysis, interpretation, and conclusions are provisional and may change. The AILEE Trust Layer v10.6.0 DOI identifies the software release, not this manuscript. When a revised preprint is available, its link and manuscript DOI will be added here.
+
 # Cryptographic Failure Resilience and Minimum Dependency-Cut Analysis for Post-Quantum Hybrid Bitcoin Wallet Governance
 
 **Author:** Don Michael Feeney Jr.  
