@@ -46,11 +46,16 @@ const PQ_ALGS = new Set([
 
 function findPqcOpenssl() {
   const candidates = [
+    process.env.OPENSSL_BIN && path.isAbsolute(process.env.OPENSSL_BIN)
+      ? process.env.OPENSSL_BIN
+      : null,
+    "/usr/local/openssl-3.5/bin/openssl",
+    "/usr/local/bin/openssl",
     "/opt/homebrew/opt/openssl@3/bin/openssl",
     "/usr/local/opt/openssl@3/bin/openssl",
     "/Users/donfeeney/miniforge3/bin/openssl",
     "/usr/bin/openssl",
-  ];
+  ].filter(Boolean);
   for (const p of candidates) {
     try {
       if (fs.existsSync(p) && fs.statSync(p).isFile()) {
