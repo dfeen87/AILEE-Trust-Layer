@@ -1,5 +1,25 @@
 # Changelog
 
+### **v10.6.0 — OFFLINE κ ≥ 2 MULTI-DOMAIN PROTOTYPE, CROSS-RUNTIME VERIFICATION & BENCHMARK CONSOLIDATION**
+
+*Design down. Prove up. Separate trust domains. Keep Layer 1 honest.*
+
+**Type:** Minor experimental research hardening & multi-runtime release alignment (`10.5.0` → `10.6.0`), adding offline multi-domain fault-domain separation (`κ ≥ 2` software prototype), cross-runtime commitment verification, Z3 multi-domain safety/liveness checks, and archived regtest benchmarks.
+
+- **Experimental & Hardware Boundaries Preserved:**
+  - `ailee/domains/wallet_governance/` remains an **offline, opt-in, simulated `REGTEST`/`TESTNET` research prototype** (`MAINNET_FORBIDDEN`, `allow_geometric_veto=False`). Software IPC on a single workstation models process isolation rather than separate hardware or organizational custody (`hardware_rooted=False` unless backed by an HSM/enclave).
+  - Bitcoin Layer-1 consensus only validates L1 script/signature requirements (`wsh(multi(2,...))`); wallet-side PQ signatures (`ML-DSA`, `SLH-DSA`), velocity caps, and witness continuity remain wallet-side controls.
+
+- **Offline κ ≥ 2 Multi-Domain Strengthening (`ailee/domains/wallet_governance/`):**
+  - **OS-Isolated IPC Witnesses & Node.js Domain B (`domain_separation_ipc.py`, `scripts/domain_b_approver_daemon.mjs`):** Separates `ProcessWitnessDaemon` (`2-of-3` `AF_UNIX` IPC) and independent `DomainBProcessHandle` (Node.js raw-tx/PSBT binary parser, velocity/nonce tracking, and approval signer) from Domain A's primary host state.
+  - **Cross-Domain Co-Authorization & T=1 Watermark Floors (`execution_governor.py`, `trust_separation.py`, `persistence.py`):** Closes unilateral Recovery-only `(R)` bypasses via mutual `(R + B)` co-authorization on policy rotation and `T=1` remediation while preserving persisted `last_tx_nonce` and `rolling_spent_sats` floors (`create_kappa2_hardened_policy`).
+  - **Signer Custody Boundary & Enclave Probe (`SignerAdapterProtocol`, `ProcessIsolatedSigner`, `scripts/phase6_secure_enclave_capability.swift`):** Isolates signing keys behind an explicit IPC/HSM boundary with non-downgrade OpenSSL/Python fallback support (`cryptography` or `ecdsa`) and an opt-in macOS LocalAuthentication / P-256 hardware capability check.
+  - **Unanimous Cross-Runtime Verification (`src/bin/ailee_commitment_check.rs`, `CrossRuntimeVerifier`):** Requires Python, pure Rust (`ailee_commitment_check`), and Node.js (`--verify-only`) agreement on transaction commitments, UTXO input/output digests, satoshi conservation, and context-bound signatures.
+  - **Formal Multi-Domain Models, Regtest 2-of-2 Demo & CI (`verification/phase6_kappa2_multidomain.smt2`, `.github/workflows/ci.yml`):** Adds Z3 verification (`scripts/phase6_kappa2_verify.py`: `5/5` safety `unsat`, `2/2` liveness `sat`), Phase 5F trace conformance (`6/6`), isolated `bitcoind` `2-of-2` P2WSH regtest check (`scripts/phase6_regtest_multisig_demo.py`, `broadcast: false`), archived JSON results in `benchmarks/`, Python 3.9+ / Rust clippy cleanups, and the `kappa2-multidomain` GitHub Actions job.
+  - **Technical Documentation:** Adds [`docs/TECHNICAL_NOTE_SHARED_HOST_RESILIENCE_AND_KAPPA2_STRENGTHENING.md`](docs/TECHNICAL_NOTE_SHARED_HOST_RESILIENCE_AND_KAPPA2_STRENGTHENING.md) and [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
+
+---
+
 ### **v10.5.0 — CONSOLIDATION & CRYPTOGRAPHIC FAILURE RESILIENCE (CFR) REMEDIATION**
 
 *Design down. Prove up. Preserve cryptographic integrity. Maintain independent containment.*

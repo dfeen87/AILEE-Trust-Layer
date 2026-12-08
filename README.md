@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.5.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.6.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1900,7 +1900,11 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.5.0 (Phase 5C–6 consolidation & experimental CFR hardening)
+### Current: v10.6.0 (Offline κ ≥ 2 multi-domain prototype, cross-runtime verification & CI)
+
+This release implements and benchmarks the six-part offline multi-domain wallet-governance strengthening prototype (`ailee/domains/wallet_governance/`): OS-isolated `ProcessWitnessDaemon` (`2-of-3` `AF_UNIX` IPC) and independent Node.js `DomainBProcessHandle` (`domain_b_approver_daemon.mjs`), mutual `(R + B)` co-authorization on policy rotation and `T=1` integrity remediation with monotonic nonce/spend watermark preservation, hardware-ready `SignerAdapterProtocol` / `ProcessIsolatedSigner` custody interface plus opt-in macOS Secure Enclave P-256 capability probe, unanimous Python + pure-Rust (`ailee_commitment_check`) + Node.js `CrossRuntimeVerifier`, `verification/phase6_kappa2_multidomain.smt2` (`5/5` safety `unsat`, `2/2` liveness `sat`), and offline Bitcoin Core regtest `2-of-2` P2WSH demonstration without network broadcast. See [Technical Note: Shared-Host Resilience & κ ≥ 2 Strengthening](docs/TECHNICAL_NOTE_SHARED_HOST_RESILIENCE_AND_KAPPA2_STRENGTHENING.md) and [JCEN Manuscript Draft](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
+
+### v10.5.0 (Phase 5C–6 consolidation & experimental CFR hardening)
 
 This release consolidates stacked Phases 5C–6 (`PR #110`, `PR #111`) onto `main`, aligns cross-runtime version metadata to **v10.5.0**, and implements local post-classical software remediation (**F1, F2, F4-witness/bounds, F5, F6, F7, F8**) inside `ailee/domains/wallet_governance/` (`require_pq_hybrid=True` activates pinned PQ/hybrid/UTXO/monotonic-time locks fail-closed). Offline `REGTEST`/`TESTNET` scope (`MAINNET_FORBIDDEN`), unchanged production core (`ailee.domains.cybersecurity`), and permanent boundaries (`F3` L1 consensus, `F4` single-host OS/RAM TCB, `F9` advisory geometry, `F10` correlated faults) are preserved. See [v10.5.0 CFR Remediation](docs/V10_5_0_CFR_REMEDIATION.md), [Phase 5C Persistent Containment](docs/PHASE5C_PERSISTENT_CONTAINMENT.md), and [Phase 6 Review Package](docs/PHASE6_INDEPENDENT_REVIEW_PACKAGE.md).
 
@@ -2059,7 +2063,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.5.0},
+  version = {10.6.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2104,7 +2108,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.5.0 (release candidate)**
+**AILEE Trust Layer v10.6.0**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

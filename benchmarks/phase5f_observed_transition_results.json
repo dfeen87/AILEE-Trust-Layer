@@ -1,0 +1,194 @@
+{
+  "protocol": "phase5f-observed-trace-conformance/v1",
+  "model_path": "verification/phase5f_cfr_hardened.smt2",
+  "steps_verified": 6,
+  "all_matched": true,
+  "rows": [
+    {
+      "name": "cfr_hardened_exec_with_one_witness_fault",
+      "op": 0,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 1,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 0,
+        "rec_nonce": 0,
+        "spent": 0,
+        "mono_time": 1000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    },
+    {
+      "name": "f6_backdated_clock_denial_holds",
+      "op": 0,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    },
+    {
+      "name": "f1_classical_approver_triggers_containment",
+      "op": 0,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    },
+    {
+      "name": "f8_corrupt_primary_reopen_latches_T1",
+      "op": 2,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      },
+      "after": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 2,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    },
+    {
+      "name": "f8_phase1_remediation_clears_T_preserves_K_and_watermarks",
+      "op": 5,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 2,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 3,
+        "txn_nonce": 1,
+        "rec_nonce": 1,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    },
+    {
+      "name": "f8_phase2_recovery_clears_containment",
+      "op": 3,
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 3,
+        "txn_nonce": 1,
+        "rec_nonce": 1,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 3,
+        "txn_nonce": 1,
+        "rec_nonce": 2,
+        "spent": 100000,
+        "mono_time": 1800000000000
+      }
+    }
+  ]
+}
