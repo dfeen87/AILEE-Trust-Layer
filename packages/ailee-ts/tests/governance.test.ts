@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { LedgerMirrorClient, VERSION } from '../src/index';
 
-describe('TypeScript Governance Mirror v10.6.0', () => {
+describe('TypeScript Governance Mirror v10.6.1', () => {
   it('should export correct version', () => {
-    expect(VERSION).toBe('10.6.0');
+    expect(VERSION).toBe('10.6.1');
   });
 
   it('should instantiate LedgerMirrorClient with custom baseUrl', () => {

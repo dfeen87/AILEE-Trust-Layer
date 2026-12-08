@@ -1,0 +1,111 @@
+{
+  "protocol": "phase6-cross-runtime-differential-fuzz/v1",
+  "seed": 10601,
+  "total_cases": 1000,
+  "valid_cases": 400,
+  "valid_unanimous_ok": 400,
+  "valid_digest_mismatches": 0,
+  "mutated_cases": 600,
+  "cross_runtime_rejected_total": 600,
+  "silent_false_accepts": 0,
+  "elapsed_seconds": 20.299,
+  "all_passed": true,
+  "mutation_families": {
+    "satoshi_conservation_tamper": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "expected_tx_commitment_tamper": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "expected_inputs_digest_tamper": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "expected_outputs_digest_tamper": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "expected_intent_digest_tamper": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "secp256k1_sig_bitflip": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "ed25519_sig_bitflip": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "raw_tx_output_amount_tamper": {
+      "total": 50,
+      "py_rejected": 0,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "raw_tx_output_address_tamper": {
+      "total": 50,
+      "py_rejected": 0,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "psbt_witness_utxo_tamper": {
+      "total": 50,
+      "py_rejected": 0,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "malformed_binary_or_hex_truncation": {
+      "total": 50,
+      "py_rejected": 0,
+      "rust_rejected": 0,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    },
+    "unsafe_int_overflow_gt_2p53": {
+      "total": 50,
+      "py_rejected": 50,
+      "rust_rejected": 50,
+      "node_rejected": 50,
+      "cross_runtime_rejected": 50,
+      "silent_false_accepts": 0
+    }
+  }
+}

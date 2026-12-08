@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
-use std::io::{self, Read};
+use std::io::{self, BufRead, Read, Write};
 use std::process;
 
 #[derive(Debug, Deserialize)]
@@ -597,6 +597,38 @@ fn evaluate(req: &CheckRequest) -> CheckResponse {
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--batch") {
+        let stdin = io::stdin();
+        let stdout = io::stdout();
+        let mut out = io::BufWriter::new(stdout.lock());
+        for line_res in stdin.lock().lines() {
+            let line = match line_res {
+                Ok(l) => l,
+                Err(err) => {
+                    eprintln!("failed to read stdin line: {err}");
+                    process::exit(1);
+                }
+            };
+            if line.trim().is_empty() {
+                continue;
+            }
+            let payload = match serde_json::from_str::<CheckRequest>(&line) {
+                Ok(req) => serde_json::to_string(&evaluate(&req))
+                    .expect("CheckResponse serialization failed"),
+                Err(err) => serde_json::json!({
+                    "ok": false,
+                    "violations": [format!("json_parse_error:{err}")]
+                })
+                .to_string(),
+            };
+            if writeln!(out, "{payload}").is_err() {
+                process::exit(1);
+            }
+        }
+        let _ = out.flush();
+        return;
+    }
+
     let mut input = String::new();
     if let Err(err) = io::stdin().read_to_string(&mut input) {
         eprintln!("failed to read stdin: {err}");

@@ -1,93 +1,125 @@
-# Cryptographic Failure Resilience and Minimum Trust-Domain Cut Analysis for Post-Quantum Hybrid Bitcoin Wallet Governance
+# Cryptographic Failure Resilience and Minimum Dependency-Cut Analysis for Post-Quantum Hybrid Bitcoin Wallet Governance
 
 **Author:** Don Michael Feeney Jr.  
-**Repository:** `https://github.com/dfeen87/AILEE-Trust-Layer` (DOI: `https://doi.org/10.5281/zenodo.23093176`)  
-**Audited Baseline:** `v10.5.0` (`main` at `d549711087006d459f8375061052377e64ed2052`, PR #113 head `a43b32679ca11a687d1e64ebebb65d2411c1f124`)  
-**Release Candidate / Strengthened Prototype:** `v10.6.0` on branch `feat/kappa2-multidomain-prototype` in isolated workspace `/Users/donfeeney/.gemini/antigravity/scratch/AILEE-Trust-Layer-kappa2-prototype` (archived artifacts in `benchmarks/` and CI gate in `.github/workflows/ci.yml`)  
-**Manuscript Status:** Working draft prepared for submission review (*Journal of Cryptographic Engineering*); offline research prototype only — not a production custody system and not a Bitcoin Layer-1 consensus proposal.
+**Repository:** `https://github.com/dfeen87/AILEE-Trust-Layer` (Releases `v10.5.0`, `v10.6.0`, `v10.6.1`; Archive DOI: `https://doi.org/10.5281/zenodo.23093176`)  
+**Manuscript Status:** Working manuscript prepared for the *Journal of Cryptographic Engineering*; analyzes an offline wallet-governance research prototype only (simulated `REGTEST`/`TESTNET` networks, zero live funds or mainnet transactions, and no Bitcoin Layer-1 consensus modification).
 
 ---
 
 ## Abstract
 
-Software-level policy guards in cryptocurrency wallet architectures frequently rely on logically distinct Python classes or cryptographic key registries executing inside a single operating-system host process. When evaluated under a structural trust-domain model—counting shared operating-system kernels, process memory, cryptographic C libraries, storage volumes, and unilateral lifecycle-recovery authorities as common-mode dependencies—such configurations collapse to a minimum compromise cut of $\kappa = 1$, regardless of algorithmic diversity or post-quantum signature adoption. We present a defensive security and cryptographic-engineering analysis of the AILEE Trust Layer wallet governance subsystem across its historical Phase 5D–6 validation baseline (PR #111, `f375276b`) and its cryptographic failure resilience (CFR) remediation release (PR #113 / `v10.5.0`, `d5497110`). While `v10.5.0` enforces conjunctive execution gating $E = C \land I \land P \land F \land \neg K$ with NIST FIPS 204 (`ML-DSA`) and FIPS 205 (`SLH-DSA`) approval quorums, allowlist key pinning, context-bound hybrid signatures, transaction input digests, monotonic clocks, threshold continuity witnesses, and two-phase integrity remediation (`9/9` safety `unsat`, `4/4` liveness `sat` in Z3 `4.16.0`), audit inspection shows it remains $\kappa = 1$ on a shared host and contains symmetric governance gaps around unilateral recovery-quorum key rotation and integrity-fault ledger watermark preservation. To evaluate concrete software-level mitigations offline, we implement and benchmark an isolated multi-domain prototype introducing: (1) cross-process `AF_UNIX` daemon isolation for `2-of-3` continuity witnesses and a Node.js `v24.3.0` Domain B verifier with independent SegWit/PSBT binary parsing; (2) mandatory cross-domain (`Recovery + Intent`) co-authorization for policy transitions and `T=1` integrity remediation with persistent nonce and velocity watermarks; (3) a hardware-ready `SignerAdapterProtocol` custody interface; (4) unanimous multi-runtime verification across Python, pure Rust (`ailee_commitment_check`), and Node.js/OpenSSL `3.6.3`; (5) a `QF_LIA` Z3 model (`5/5` single-domain safety `unsat`, `2/2` liveness and dual-compromise tightness `sat` at $\kappa = 2$) paired with finite concrete implementation traces; and (6) a network-disabled Bitcoin Core `v30.2.0` regtest `2-of-2` P2WSH script demonstration. We explicitly separate wallet-side post-quantum/operational controls from Layer-1 script rules and document remaining open external gates—hardware-rooted key attestation and independent third-party review—required before production $\kappa \ge 2$ claims can be supported.
+Software-level policy guards in cryptocurrency wallet architectures frequently rely on logically distinct program modules or multiple signature algorithms executing within a single operating-system host process. When evaluated under a dependency-hypergraph cut model—representing overlapping operating-system kernels, process memory, cryptographic libraries, storage volumes, and administrative recovery authorities without assuming artificial pairwise independence—such shared-host deployments collapse to a minimum compromise cut of $\kappa_{\mathrm{host}} = 1$, regardless of post-quantum cryptographic diversity. We present a structural resilience audit and multi-domain strengthening architecture for the AILEE Trust Layer wallet-governance subsystem comparing its pre-remediation validation baseline (`v10.4.2` validation branch) and cryptographic failure resilience release (`v10.5.0`) to an isolated multi-domain prototype (`v10.6.0`–`v10.6.1`). While `v10.5.0` enforces a conjunctive wallet-side authorization invariant $E = C \land I \land P \land F \land \neg K$ with NIST FIPS 204 (`ML-DSA`) and FIPS 205 (`SLH-DSA`) approval quorums, enrolled-key pinning, context-bound hybrid signing, transaction input commitments, monotonic timestamps, threshold witnesses, and two-phase integrity remediation, dependency analysis demonstrates it remains $\kappa_{\mathrm{host}} = 1$ and exhibits unilateral recovery-quorum rotation and integrity-fault ledger reset gaps. We formalize $\kappa$ constructively via a component–dependency hypergraph over minimal compromise sets—showing exact equivalence to Minimum Hitting Set—and evaluate both a worked incidence table and an exact branch-and-bound solver across baseline, localhost process-separated, and multi-host target deployments. To isolate failure domains offline, the multi-domain architecture introduces: (1) process-isolated `2-of-3` continuity witnesses and an independent approval/binary raw-transaction and PSBT parser daemon across distinct runtimes; (2) mandatory cross-domain (`Recovery + Approval`) co-authorization on policy rotation and integrity remediation preserving monotonic high-water marks; (3) a hardware-ready custody interface; (4) unanimous commitment and signature verification across Python, Rust, and Node.js backed by a `1,000`-case deterministic cross-runtime differential fuzzing pass (`400/400` valid agreement, `0` digest mismatches, `600/600` adversarial rejections); (5) a `QF_LIA` SMT protocol model discharging `5/5` single-domain safety properties (`unsat`), proving dual-compromise tightness at modeled bound $\kappa_{\mathrm{model}} = 2$, and confirming `7/7` direct observed multi-process state transitions; and (6) a network-disabled Bitcoin Core `v30.2.0` regtest `2-of-2` P2WSH script demonstration. We explicitly separate $\kappa_{\mathrm{model}} = 2$ under disjoint protocol axioms from localhost process limits ($\kappa_{\mathrm{host}} = 1$), distinguish wallet-side controls from Layer-1 Bitcoin Script rules, and specify the remaining physical separation, hardware attestation, and independent third-party audit gates required for deployed $\kappa_{\mathrm{deploy}} \ge 2$.
 
-**Keywords:** Cryptographic Engineering; Wallet Governance; Post-Quantum Hybrid Signatures; Fault-Domain Modeling; Cross-Runtime Verification; Formal SMT Verification; Bitcoin PSBT; Fail-Closed Containment
+**Keywords:** Cryptographic Engineering; Wallet Governance; Post-Quantum Hybrid Signatures; Dependency Hypergraphs; Minimal Hitting Sets; Cross-Runtime Verification; Formal SMT Verification; Bitcoin PSBT
 
 ---
 
 ## 1. Introduction
 
-Software execution governors for Bitcoin wallets aim to enforce defense-in-depth authorization invariants so that compromising a single signing credential does not suffice to spend funds. Prior AILEE Trust Layer development (`v10.4.2` through `v10.5.0`) formalized the conjunctive wallet-side authorization invariant:
+Software execution governors for cryptocurrency wallets aim to enforce defense-in-depth authorization invariants so that compromising a single signing key or policy check cannot trigger an unauthorized spend. Earlier work on AILEE wallet governance formalized the conjunctive authorization condition:
 
 $$E(x, t) = C(x, t) \land I(x, t) \land P(x, t) \land F(x, t) \land \neg K(x, t)$$
 
-where $C(x,t)$ verifies classical (`secp256k1` ECDSA) and post-quantum (`ML-DSA`, `SLH-DSA`) transaction signatures, $I(x,t)$ verifies an independently signed quorum intent token, $P(x,t)$ checks operational spending caps, daily velocity, address hygiene, and allowlisted keys, $F(x,t)$ enforces transaction/intent freshness, input digests, and durable monotonic state continuity, and $K(x,t)$ represents an independent fail-closed containment latch (`K = 1 => E = 0`) paired with strictly non-authorizing advisory telemetry (`allow_geometric_veto = False`).
+where $C(x,t)$ verifies classical (`secp256k1` ECDSA) and post-quantum (`ML-DSA`, `SLH-DSA`) transaction signatures, $I(x,t)$ verifies an independently signed quorum intent token, $P(x,t)$ checks operational spend caps, rolling velocity limits, address reuse policies, and key allowlists, $F(x,t)$ enforces freshness, UTXO input commitments, and monotonic state continuity, and $K(x,t)$ represents a fail-closed containment latch ($K = 1 \implies E = 0$) decoupled from strictly advisory anomaly telemetry.
 
-A central engineering mistake in security evaluations of such middleware is conflating *distinct logical modules* or *distinct cryptographic schemes* with *independent fault domains*. In cryptographic engineering, combining two signature algorithms inside one memory space, checking two JSON policy ledgers on one local disk, or giving a secondary recovery quorum unilateral authority to rotate primary intent keys leaves single points of failure intact.
+A recurring pitfall in cryptographic systems engineering is conflating *distinct logical modules* or *distinct cryptographic schemes* with *independent fault domains*. Combining classical ECDSA and post-quantum `ML-DSA` inside one memory space, storing primary and backup state on the same filesystem, or permitting a recovery quorum to unilaterally replace primary intent approvers leaves single points of failure intact.
 
 ### 1.1 Contributions and Classification Discipline
 
-This manuscript makes three bounded engineering contributions, maintaining explicit classification labels throughout: `[Observed]` for facts established directly from repository source inspection, git history, solver output, or test executions; `[Modeled]` for formal fault-domain and SMT deductions conditioned on stated axioms; and `[Proposed]` for architectural designs beyond the verified local offline prototype. Facts concerning real production deployments not determinable from repository artifacts are explicitly marked `unknown`.
+We organize our analysis using explicit evidentiary tags throughout: `[Observed]` for facts established directly from source inspection, solver runs, or local test executions; `[Modeled]` for formal hypergraph and SMT deductions conditioned on explicit assumptions; and `[Proposed]` for architectural deployments beyond localhost software isolation. Unknown production deployment conditions are explicitly marked `unknown`. Reference traceability to commits, source files, scripts, and archived benchmark JSONs is consolidated in **Appendix A**.
 
-1. **Shared-Host Resilience Audit (`PR #111` vs `PR #113` / `main`):** We record exact provenance across the Phase 5D–6 validation branch (`f375276b`) and `v10.5.0` (`d5497110`), map every authorization, enforcement, persistence, and recovery function to shared dependencies, prove that upstream `main` is `NOT SUPPORTED` for $\kappa \ge 2$ ($\kappa = 1$ shared-host cut), and identify three concrete governance asymmetries (`Domain R` unilateral intent-key rotation, unrecursed child validation in `_validate_phase5c_witness` and duplicate-key admission in `QuorumContinuityWitness.__init__`, and `T=1` high-water-mark loss when primary state is unreadable).
-2. **Offline Multi-Domain Strengthening Architecture & Cross-Runtime Implementation:** Within an isolated branch (`feat/kappa2-multidomain-prototype`), we close those software gaps, decouple `2-of-3` witnesses and `Domain B` approval/binary PSBT parsing into separate OS processes via `AF_UNIX` IPC, implement unanimous commitment and signature checking across Python, pure Rust, and Node.js/OpenSSL `3.6.3`, enforce cross-domain `(R + B)` co-authorization on policy rotation and `T=1` remediation, and verify a network-disabled Bitcoin Core `v30.2.0` regtest `2-of-2` P2WSH script binding.
-3. **Conditional $\kappa = 2$ Formal Verification & Boundary Accounting:** We prove in Z3 `QF_LIA` that under single-domain compromise axioms across `Domain A`, `Domain B`, `Domain R`, or `1-of-3` witnesses (`Comp_W <= 1`), unauthorized execution and unilateral control takeover remain unsatisfiable (`5/5` `unsat`), while explicitly showing dual-domain compromise (`Comp_A && Comp_B`) is satisfiable (`sat`), bounding the model tightly at $\kappa = 2$—and documenting cleanly why localhost process separation does not fulfill hardware-rooted HSM attestation (`NIST P-256` local enclave mismatch) or external third-party audit prerequisites.
-
----
-
-## 2. Threat Model and Definition of Trust-Domain Cut ($\kappa$)
-
-Let $\mathcal{D}$ denote the set of abstract trust domains participating in transaction authorization, persistence, lifecycle key rotation, and containment recovery. Let $\mathcal{S}(d)$ denote the set of underlying operational and technical dependencies required for domain $d \in \mathcal{D}$ to preserve its integrity assumptions: human/organizational operators, physical host OS kernel and RAM, cryptographic credential storage, C/system software libraries, durable storage media, and administrative lifecycle authorities.
-
-**Definition 1 (Shared-Dependency Collapse and Minimum Cut $\kappa$).** Two components $u, v$ belong to the same effective fault vertex whenever $\mathcal{S}(u) \cap \mathcal{S}(v)$ contains an unisolated dependency whose failure compromises both $u$ and $v$. Define the **minimum trust-domain cut** $\kappa$ as:
-
-$$\kappa = \min \Big\{ |D'| : D' \subseteq \widetilde{\mathcal{D}},\ \text{compromise or failure of } D' \text{ permits unauthorized spend or unilateral governance takeover} \Big\}$$
-
-where $\widetilde{\mathcal{D}}$ partitions components only across verified independent dependencies. Naming two Python objects differently or mixing classical `secp256k1`/`Ed25519` with post-quantum `ML-DSA`/`SLH-DSA` does not increase $\kappa$ if both share the same host process, filesystem root, or recovery override.
-
-### 2.1 Separating Wallet-Side Enforcement from Bitcoin Layer-1 Consensus
-
-Following `v10.5.0` threat boundary `F3` ([contracts.py](../ailee/domains/wallet_governance/contracts.py), [pqc_hybrid.py](../ailee/domains/wallet_governance/pqc_hybrid.py), [V10_5_0_CFR_REMEDIATION.md](./V10_5_0_CFR_REMEDIATION.md)), wallet governance must be analyzed strictly separately from Bitcoin Layer-1 consensus:
-
-- **Wallet-side governed path (`[Observed]`):** Enforces `C && I && P && F && ~K`, hybrid `ML-DSA`/`SLH-DSA` + `secp256k1` signatures bound via `HybridBindingContext`, spend/velocity limits, UTXO input commitments, monotonic wall-clock checks, and continuity witness checkpoints. `prevents_onchain_exposed_key_spend` is explicitly `False`.
-- **Bitcoin Layer-1 consensus (`[Observed]`):** Enforces only Bitcoin Script validity. A local Python/Rust/Node policy reject cannot stop an external adversary who already holds consensus-valid Layer-1 signing keys for a single-signature UTXO from broadcasting directly to peers (`simulate_external_consensus_broadcast` in [execution_governor.py](../ailee/domains/wallet_governance/execution_governor.py#L913)). Conversely, encoding `wsh(multi(2, pub_a, pub_b))` on Layer 1 forces consensus itself to reject single-party spends lacking both classical ECDSA signatures, while post-quantum (`ML-DSA-65`) authorization and governor epoch/velocity invariants remain strictly wallet-side controls.
+1. **Dependency-Hypergraph Cut Formalism & Worked Audit:** Rather than relying on pairwise dependency overlap—which fails transitivity and does not define a valid partition—we formalize minimum compromise cuts via a component–dependency hypergraph and apply it concretely to show why shared-host `v10.5.0` collapses to $\kappa_{\mathrm{host}} = 1$ (both via shared host kernel/memory and unilateral recovery key rotation).
+2. **Symmetric Multi-Domain Protocol (`v10.6.0`):** We harden operational governance by isolating continuity witnesses (`2-of-3`) and an independent approval/binary transaction parser across separate OS processes and distinct runtimes (Python, Rust, and Node.js), enforcing mutual `(Recovery + Approval)` co-authorization on both policy rotation and integrity-fault remediation while preserving monotonic nonce/velocity high-water marks, and binding funds on Bitcoin Layer 1 via `2-of-2` P2WSH scripts.
+3. **Scope-Separated Formal Bounds, Cross-Parser Differential Fuzzing & External Gates:** Using Z3 (`QF_LIA`), we verify five single-domain safety obligations (`unsat`), two reachability/bound witnesses (`sat`), and seven direct multi-process observed state transitions (`[sat, unsat]`), proving tightness at modeled bound $\kappa_{\mathrm{model}} = 2$; additionally, we execute a deterministic `1,000`-case cross-runtime differential fuzzing pass over SegWit raw transactions, BIP-174 PSBTs, canonical JSON, signatures, and safe-integer bounds across Python, Rust, and Node.js—while transparently documenting remaining physical isolation ($\kappa_{\mathrm{host}} = 1$ locally), hardware custody (`NIST P-256` local enclave mismatch), and independent external audit gates for $\kappa_{\mathrm{deploy}} \ge 2$.
 
 ---
 
-## 3. Baseline Resilience Review: `PR #111` vs `PR #113` (`v10.5.0`)
+## 2. Threat Model, Dependency Hypergraph, and Related Work
 
-### 3.1 Provenance Comparison (`[Observed]`)
+### 2.1 Why Pairwise Component Grouping Fails
 
-- **Historical Baseline — PR #111 (`f375276b1fc5938a4dbfb608056d7575592725c2`, head `b424fbbb53f4715517dc289750b6bca39b24b03d`):** Merged validation artifacts (28 files, `+5,432` lines onto `research/phase5c-persistent-wallet-governance`) stacked over PR #109 (`46571ced` / `227e111`) and PR #110 (`29acbb8c`). Introduced Phase 5D matched control comparisons (`70/70` Phase 5C vs witness-equipped Phase 5B parity in [PHASE5D_IMPLEMENTATION_RESULTS.md](./PHASE5D_IMPLEMENTATION_RESULTS.md)), Phase 5E Z3 abstraction (`verification/phase5e_containment.smt2`, `15/15` `unsat`, `3/3` `sat`, `11/11` exact trace matches), and single-wallet regtest/Secure Enclave checks. Under PR #111 defaults, intent/recovery quorums used classical `Ed25519`/`secp256k1`, unpinned PQ pubkeys could pass if `enrolled_pq_pubkeys` was empty, a single `FileContinuityWitness` could brick operations upon `T=1` corruption, and `evaluate()` ran purely inside one Python runtime.
-- **Merged `main` — PR #113 (`d549711087006d459f8375061052377e64ed2052`, tree equal to `a43b32679ca11a687d1e64ebebb65d2411c1f124`, tag `v10.5.0`):** Consolidated PRs #109–#112 (`be66dbe`, `2b981ab`, `a43b326`) across 67 files and added software remediation for cryptographic failure modes:
-  - **F1:** Standardized PQ intent, recovery, and policy quorums (`ML-DSA-44/65/87`, `SLH-DSA-SHA2-128s/128f`), blocking classical rollback once `require_pq_approvers=True`.
-  - **F2:** Enrolled pubkey pinning (`check_enrolled_signing_keys`) failing closed (`UNENROLLED_SIGNING_KEY`) when empty or unmatched under `enforce_enrolled_pubkeys=True`.
-  - **F4-Witness / Bounds:** `M-of-N` `QuorumContinuityWitness` tolerating up to `N - M` witness faults, plus strict byte-length/timeout limits in `StandardsPQVerifier`.
-  - **F5:** Enforced `HybridBindingContext` (`compute_governed_signing_message`) tying network, tx digest, `classical_alg`, `pq_alg`, hashed pubkeys, `policy_epoch`, and intent digest.
-  - **F6:** Full UTXO `compute_inputs_commitment_hex` (`require_bound_inputs`) and monotonic caller timestamps (`require_explicit_eval_time`, `monotonic_eval_time_ms`).
-  - **F7 & F8:** Hardened Z3 model `verification/phase5f_cfr_hardened.smt2` (`9/9` safety `unsat`, `4/4` liveness `sat`) and two-phase `remediate_integrity_with_quorum` (`T=1 -> 0` while preserving `K=1`).
+Let $\mathcal{C}$ denote the finite set of logical wallet-governance components, and let $\mathcal{R}$ denote the set of underlying operational, software, cryptographic, and administrative root dependencies (physical OS kernel and RAM, user privileges, filesystem volumes, cryptographic runtime libraries, key stores, human operators, and recovery authorities). Each component $c \in \mathcal{C}$ relies on a non-empty dependency subset $\mathcal{S}(c) \subseteq \mathcal{R}$.
 
-### 3.2 Trust-Domain Mapping & Structural Findings on `v10.5.0`
+Grouping components by non-empty dependency intersection ($u \sim v \iff \mathcal{S}(u) \cap \mathcal{S}(v) \neq \emptyset$) is mathematically unsound for computing fault cuts. While $\sim$ is reflexive and symmetric, it is **not transitive**: if $\mathcal{S}(u) = \{d_1\}$, $\mathcal{S}(v) = \{d_1, d_2\}$, and $\mathcal{S}(w) = \{d_2\}$, then $u \sim v$ and $v \sim w$ yet $\mathcal{S}(u) \cap \mathcal{S}(w) = \emptyset$. Thus $\sim$ is only a tolerance relation and induces no valid partition; conversely, taking its transitive closure over-collapses components $u$ and $w$ that share no common single-point failure.
 
-| Architectural Role | `v10.5.0` Enforcement Symbols | Observed Code Boundary (`[Observed]`) | Effective Dependency / Cut (`[Modeled]`) | Real Deployment |
-| --- | --- | --- | --- | --- |
-| Signing & Tx Crypto (`C`) | `Secp256k1EcdsaVerifier`, `StandardsPQVerifier`, `HybridDualAuthorizer` ([layers.py#L89-L125](../ailee/domains/wallet_governance/layers.py#L89-L125)) | In-process Python calls into shared `cryptography` / `OpenSSL` C libraries; `Secp256k1EcdsaVerifier` falls back to pure-Python `ecdsa` | Shares host OS, process memory, & C crypto stack with governor | `unknown` |
-| Intent Approval (`I`) | `AsymmetricIntentApprover`, `QuorumIntentVerifier` ([trust_separation.py#L851](../ailee/domains/wallet_governance/trust_separation.py#L851)) | Disjoint public-key verification logic inside Python; `main` has no off-host binary PSBT parser verifying output scriptPubKeys | Cryptographic isolation of keys *if* externally held; in-repo runs share verification host/runtime | `unknown` |
-| Governance & Containment (`P, F, K`) | `IndependentExecutionGovernor`, `PersistentWalletSimulator` ([execution_governor.py#L971](../ailee/domains/wallet_governance/execution_governor.py#L971)) | Enforces `C && I && P && F && ~K`, atomic state commits, file locking, and `allow_geometric_veto = False` | Host root/RAM compromise directly controls policy flags, ledger updates, and `evaluate()` return values ($\kappa = 1$) | `unknown` |
-| Continuity Witnesses (`W`) | `FileContinuityWitness`, `QuorumContinuityWitness` ([persistence.py#L202-L445](../ailee/domains/wallet_governance/persistence.py#L202-L445)) | `main` checks distinct paths across `FileContinuityWitness`, **not** distinct `_integrity_key`s; `_validate_phase5c_witness` skips recursion into `QuorumContinuityWitness` | Local files under shared host root unless mounted/hosted remotely; same-key quorum configuration passes factory checks in `main` | `unknown` |
-| Recovery & Policy Lifecycle (`R`) | `QuorumRecoveryVerifier`, `plan_authorized_policy_transition`, `remediate_integrity_with_quorum` | `Domain R` alone can rotate `intent_approvers` or remediate `T=1`; `_remediate_governed_integrity` falls back to empty `self.ledger` when `bundle is None` | Unilateral `Domain R` compromise can replace intent quorums; `T=1` primary wipe can zero `last_nonce` and `rolling_spent_sats` | `unknown` |
+### 2.2 Dependency Hypergraph and Minimal Covering Cut ($\kappa$)
 
-### 3.3 Verdict on Baseline `main` (`v10.5.0`)
+We therefore model overlapping dependencies, common-mode failures, and asymmetric administrative authority using a **dependency hypergraph** $\mathcal{H} = (\mathcal{C}, \mathcal{E})$ generated by underlying root dependencies $d \in \mathcal{R}$:
 
-**Verdict: `NOT SUPPORTED` for $\kappa \ge 2$ (`[Observed]` / `[Modeled]`).**  
-Upstream `v10.5.0` explicitly documents its shared-host boundary (`F4-Host` in `V10_5_0_CFR_REMEDIATION.md`) as $\kappa_{\text{local}} = 1$. Even ignoring physical single-host co-location, `main` lacked symmetric `(R + B)` co-authorization on intent-key rotation, lacked `last_tx_nonce` / `rolling_spent_sats` persistence across `ContinuityCheckpoint`, did not recurse into `QuorumContinuityWitness` children inside `_validate_phase5c_witness`, and did not provide off-host runtime or process isolation in the codebase.
+$$\Phi(d) = \{ c \in \mathcal{C} : d \in \mathcal{S}(c) \}, \qquad \mathcal{E} = \{ \Phi(d) : d \in \mathcal{R},\ \Phi(d) \neq \emptyset \}$$
+
+Each hyperedge $\Phi(d)$ represents the exact blast radius of failing or compromising root dependency $d$. Let $\mathcal{M}_{\mathrm{bad}} \subseteq 2^{\mathcal{C}}$ denote the family of **minimal compromise sets** (minimal cut sets of the authorization/lifecycle gate [8]) whose combined subversion suffices to authorize an unintended spend or unilateral governance takeover. A subset of root failures $D' \subseteq \mathcal{R}$ induces system compromise iff its combined blast radius covers some $M \in \mathcal{M}_{\mathrm{bad}}$. Define the **minimum dependency cut** $\kappa$ as:
+
+$$\kappa = \min \Big\{ |D'| : D' \subseteq \mathcal{R},\ \exists M \in \mathcal{M}_{\mathrm{bad}} \text{ such that } M \subseteq \bigcup_{d \in D'} \Phi(d) \Big\}$$
+
+By hypergraph duality, for any fixed target set $M \in \mathcal{M}_{\mathrm{bad}}$, the covering condition $M \subseteq \bigcup_{d \in D'} \Phi(d)$ holds iff $\forall c \in M,\ D' \cap \mathcal{S}(c) \neq \emptyset$. Computing $\kappa$ is therefore equivalent to solving **Minimum Hitting Set** over the component-dependency hyperedges $\{\mathcal{S}(c) : c \in M\}$ (equivalently Minimum Set Cover), which is NP-hard in general [12]. For practical wallet-governance topologies where $|\mathcal{C}| \lesssim 15$ and $|\mathcal{R}| \lesssim 25$, however, exact branch-and-bound or SMT enumeration computes minimal cuts in milliseconds.
+
+To prevent conflating protocol design with host assumptions, we distinguish three cut quantities throughout:
+- **Shared-Host Cut ($\kappa_{\mathrm{host}}$):** Effective cut when all active processes share one workstation OS kernel, user account, or disk.
+- **Modeled Protocol Cut ($\kappa_{\mathrm{model}}$):** Conditional cut proven in SMT under idealized domain-isolation axioms.
+- **Deployed Cut ($\kappa_{\mathrm{deploy}}$):** Operational cut realized only when physical hosts, HSMs, and administrative organizations instantiate disjoint hyperedges $\Phi(d)$ in production (`unknown` from static repository inspection alone).
+
+### 2.3 Separating Wallet-Side Governance from Bitcoin Layer-1 Consensus
+
+Wallet-side enforcement and Bitcoin Layer-1 consensus enforce fundamentally different rules:
+- **Wallet-side governed path (`[Observed]`):** Verifies `C && I && P && F && ~K`, hybrid `ML-DSA`/`SLH-DSA` + ECDSA signatures bound to policy epoch and intent digest, spend/velocity bounds, UTXO input commitments, monotonic timestamps, and witness continuity. Software governance alone *cannot* stop an external adversary who already holds consensus-valid Layer-1 spend keys from broadcasting directly to the Bitcoin network (`prevents_onchain_exposed_key_spend = False`).
+- **Bitcoin Layer-1 consensus (`[Observed]`):** Validates only Bitcoin Script execution. Encoding a `2-of-2` P2WSH script (`wsh(multi(2, pub_a, pub_b))`) forces Layer-1 consensus itself to reject single-signer transactions even if host wallet software is bypassed, while post-quantum approval checks, daily velocity limits, and epoch rules remain strictly wallet-side controls.
+
+### 2.4 Related Work: Fault Trees, Attack Graphs, BFT Custody, and Hypergraphs
+
+System reliability engineering characterizes systemic vulnerabilities via **Fault Tree Analysis (FTA)** and **minimal cut sets (MCS)**—identifying smallest combinations of basic failures inducing a top failure event, alongside dual minimal path sets [8]. **Attack graphs** extend reachability analysis to multi-step adversarial privilege escalation using symbolic state exploration and minimal defense-hardening cuts [9]. Both formalisms demonstrate that common-cause dependencies collapse apparent multi-gate redundancy to cut size $1$. In distributed protocols, **Byzantine Fault Tolerance (BFT)**—originating with Lamport, Shostak, and Pease [10] and operationalized with proactive recovery in PBFT [11]—bounds safety and liveness under independent replica failures ($n \ge 3f + 1$), yet fails silently when replicas share common-mode OS kernels, C libraries, or unguarded recovery keys. **Hypergraph combinatorics** [12] and **hypergraph resilience / hitting-set recovery** [13, 14] generalize pairwise graphs to multi-component shared infrastructure hyperedges, matching the structural cut analysis required for multi-domain wallet custody.
 
 ---
 
-## 4. Strengthened Multi-Domain Prototype Design (`#1`–`#6`)
+## 3. Baseline Resilience Audit & Worked Hypergraph Cut Analysis
 
-To evaluate what software, formal, and Layer-1 script evidence is achievable locally—and prepare a clean `v10.6.0` release candidate with synchronized multi-runtime metadata (`Python`, `Rust`, `C++`, `TypeScript`, `CITATION.cff`, `CHANGELOG.md`) and GitHub Actions CI (`kappa2-multidomain` plus Python `3.9–3.11`)—we implemented the strengthened prototype on `feat/kappa2-multidomain-prototype`:
+### 3.1 Evolution from Pre-Remediation Baseline (`v10.4.2` Stack) to `v10.5.0` (`[Observed]`)
+
+Comparing the earlier validation baseline against the `v10.5.0` cryptographic failure resilience (CFR) release clarifies what software hardening accomplished and what single-host/governance cuts remained:
+
+- **Pre-CFR Validation Baseline (`[Observed]`):** Introduced matched latency/conformance evaluations, an abstract safety SMT model (`15/15` safety obligations, `3/3` nonvacuity checks, `11/11` trace matches), and single-wallet regtest PSBT dry runs. However, intent and recovery quorums defaulted to classical `Ed25519`/`secp256k1`, unpinned post-quantum keys were accepted unless explicitly allowlisted, a single witness file could brick recovery under primary-store integrity fault (`T=1`), and all verification executed in one Python process.
+- **`v10.5.0` CFR Release (`[Observed]`):** Hardened in-process software verification across six dimensions: (1) FIPS 204/205 post-quantum quorums with non-downgrade locks; (2) enrolled signing-key allowlist pinning; (3) context-bound hybrid signatures binding network, transaction commitments, algorithms, hashed keys, policy epoch, and intent digest; (4) full UTXO input commitments and monotonic explicit caller clocks; (5) `M-of-N` witness quorums plus two-phase integrity remediation (`T=1 -> 0` while holding containment `K=1`); and (6) an extended CFR SMT model (`9/9` safety `unsat`, `4/4` liveness `sat`).
+
+Despite these gains, source inspection of `v10.5.0` identified **three structural governance weaknesses** alongside single-host execution:
+1. **Unilateral Recovery Takeover (`Domain R`):** The recovery quorum could unilaterally rotate active intent approvers and trigger `T=1` integrity remediation without co-authorization from the operational approval domain (`I`).
+2. **Watermark Reset Risk under `T=1` Corruption:** If the primary JSON ledger was missing or corrupt upon reopening (`T=1`), remediation could reset `last_nonce` and `rolling_spent_sats` to zero when witness checkpoints lacked persisted high-water marks.
+3. **Unchecked Quorum Witness Configuration:** Witness quorum initialization checked distinct paths rather than distinct integrity keys, and factory validation did not recursively inspect child witnesses inside composite quorums.
+
+### 3.2 Worked Hypergraph Cut Example Across Architectures (`[Modeled]` / `[Observed]`)
+
+To make Definition 1 concrete rather than axiomatic, let the component universe be:
+
+$$\mathcal{C} = \{ c_{\mathrm{sign},A},\, c_{\mathrm{pq}},\, c_{\mathrm{gov}},\, c_{\mathrm{led},A},\, c_I,\, c_{\mathrm{parser},B},\, c_{\mathrm{led},B},\, c_{W_1},\, c_{W_2},\, c_{W_3},\, c_R \}$$
+
+representing classical/custody Signer A ($c_{\mathrm{sign},A}$), PQ tx co-signer ($c_{\mathrm{pq}}$), execution governor ($c_{\mathrm{gov}}$), primary ledger ($c_{\mathrm{led},A}$), intent approver ($c_I$), independent binary PSBT parser ($c_{\mathrm{parser},B}$), secondary ledger ($c_{\mathrm{led},B}$), three continuity witnesses ($c_{W_1..W_3}$), and recovery authority ($c_R$). Minimal compromise sets for unauthorized spend, unilateral key rotation, or `T=1` watermark rollback are:
+- In **`v10.5.0`**: $\mathcal{M}_{\mathrm{bad}}^{(10.5)} = \{ \{c_{\mathrm{gov}}\},\ \{c_{\mathrm{sign},A}, c_{\mathrm{pq}}, c_I\},\ \{c_R\},\ \{c_{\mathrm{led},A}, c_{W_1}, c_{W_2}\} \}$ (note `{c_R}` is a singleton takeover set and `{c_gov}` bypasses in-process verification).
+- In **`v10.6.0` Multi-Domain Design**: $\mathcal{M}_{\mathrm{bad}}^{(10.6)} = \{ \{c_{\mathrm{gov}}, c_I\},\ \{c_R, c_I\},\ \{c_{\mathrm{led},A}, c_{\mathrm{led},B}\} \}$ (governor + Domain B approval for spend; Recovery + Domain B for rotation; both primary + secondary ledgers for silent watermark reset, while `{c_W1, c_W2, c_ledA}` alone is still blocked on Domain B floors).
+
+Table 1 lists the exact dependency sets $\mathcal{S}(c)$, resulting hyperedges $\Phi(d)$, and computed minimum cuts across three configurations:
+
+| Component $c \in \mathcal{C}$ | Baseline `v10.5.0` Dependencies $\mathcal{S}_{10.5}(c)$ | Prototype `v10.6.0` (Localhost) $\mathcal{S}_{10.6\text{-loc}}(c)$ | Target Separated Deployment $\mathcal{S}_{\mathrm{deploy}}(c)$ |
+| --- | --- | --- | --- |
+| $c_{\mathrm{sign},A}$ (Signer A) | $\{d_{\mathrm{host}},\, d_{\mathrm{py\_lib}},\, d_{\mathrm{key},A}\}$ | $\{d_{\mathrm{ws}},\, d_{\mathrm{ipc\_sigA}},\, d_{\mathrm{key},A}\}$ | $\{d_{\mathrm{host},A},\, d_{\mathrm{hsm},A},\, d_{\mathrm{admin},A}\}$ |
+| $c_{\mathrm{pq}}$ (PQ Signer) | $\{d_{\mathrm{host}},\, d_{\mathrm{py\_lib}},\, d_{\mathrm{key},pq}\}$ | $\{d_{\mathrm{ws}},\, d_{\mathrm{ipc\_sigPQ}},\, d_{\mathrm{key},pq}\}$ | $\{d_{\mathrm{host},A},\, d_{\mathrm{hsm},A},\, d_{\mathrm{admin},A}\}$ |
+| $c_{\mathrm{gov}}, c_{\mathrm{led},A}$ (Domain A) | $\{d_{\mathrm{host}},\, d_{\mathrm{py\_lib}},\, d_{\mathrm{disk}}\}$ | $\{d_{\mathrm{ws}},\, d_{\mathrm{proc},A}\}$ *(+ Rust cross-check)* | $\{d_{\mathrm{host},A},\, d_{\mathrm{admin},A}\}$ *(+ Rust verifier)* |
+| $c_I, c_{\mathrm{parser},B}, c_{\mathrm{led},B}$ (Domain B) | $\{d_{\mathrm{host}},\, d_{\mathrm{py\_lib}},\, d_{\mathrm{key},I}\}$ *(no off-host parser)* | $\{d_{\mathrm{ws}},\, d_{\mathrm{proc},B},\, d_{\mathrm{key},B}\}$ *(Node.js)* | $\{d_{\mathrm{host},B},\, d_{\mathrm{hsm},B},\, d_{\mathrm{admin},B}\}$ |
+| $c_{W_k}$ ($k=1,2,3$) | $\{d_{\mathrm{host}},\, d_{\mathrm{disk}},\, d_{\mathrm{wit\_key},k}\}$ *(non-distinct key allowed)* | $\{d_{\mathrm{ws}},\, d_{\mathrm{proc},W_k},\, d_{\mathrm{hmac},k}\}$ | $\{d_{\mathrm{host},W_k},\, d_{\mathrm{hmac},k}\}$ |
+| $c_R$ (Recovery Quorum) | $\{d_{\mathrm{key},R},\, d_{\mathrm{admin},R}\}$ | $\{d_{\mathrm{key},R},\, d_{\mathrm{admin},R}\}$ | $\{d_{\mathrm{hsm},R},\, d_{\mathrm{admin},R}\}$ |
+
+Evaluating $\Phi(d) = \{c \in \mathcal{C} : d \in \mathcal{S}(c)\}$ both analytically and via our exact branch-and-bound solver (verifying the non-transitivity counterexample $u \sim v \land v \sim w \not\implies u \sim w$ and enumerating all minimal cuts in `< 0.1 ms` per topology) yields the solved minimum cut constructively in each regime:
+
+1. **Baseline `v10.5.0` ($\kappa_{\mathrm{host}} = 1$, `5` size-1 cuts, solved in `0.0243 ms`):**  
+   Multiple single-root hyperedges cover minimal compromise sets directly—$\Phi(d_{\mathrm{host}})$ covers `9` components including $c_{\mathrm{gov}}$ and $c_I$, while $\Phi(d_{\mathrm{key},R}) = \{c_R\} \in \mathcal{M}_{\mathrm{bad}}^{(10.5)}$. Thus $\kappa_{\mathrm{host}} = 1$.
+2. **Localhost `v10.6.0` Prototype ($\kappa_{\mathrm{host}} = 1$ over $\mathcal{R}_{10.6\text{-loc}}$; $\kappa_{\mathrm{model}} = 2$ over pruned $\mathcal{R}'$):**  
+   Process isolation eliminates shared Python heap/parser hyperedges ($\Phi(d_{\mathrm{proc},A}) \cap \{c_I, c_{\mathrm{parser},B}, c_{\mathrm{led},B}\} = \emptyset$) and joint co-auth eliminates $\{c_R\}$ from $\mathcal{M}_{\mathrm{bad}}$. Over the full localhost dependency set $\mathcal{R}_{10.6\text{-loc}}$, however, the shared workstation kernel root $d_{\mathrm{ws}}$ still induces a singleton cut ($\Phi(d_{\mathrm{ws}}) \supseteq \{c_{\mathrm{gov}}, c_I\}$), giving $\kappa_{\mathrm{host}} = 1$. Pruning only the shared workstation root ($\mathcal{R}' = \mathcal{R}_{10.6\text{-loc}} \setminus \{d_{\mathrm{ws}}\}$) leaves no singleton cover in $\mathcal{R}'$ and yields exact minimal cuts of cardinality $2$ (such as $\{d_{\mathrm{proc},A}, d_{\mathrm{proc},B}\}$ and $\{d_{\mathrm{key},R}, d_{\mathrm{proc},B}\}$), confirming $\kappa_{\mathrm{model}} = 2$.
+3. **Target Separated Deployment & Diagnostic Control ($\kappa_{\mathrm{deploy}} = 2$ vs. Shared-Cloud Collapse `1`):**  
+   Replacing $d_{\mathrm{ws}}$ with distinct physical hosts, HSMs, and operators computes $\kappa_{\mathrm{deploy}} = 2$ constructively. Injecting a single shared cloud IAM dependency $d_{\mathrm{cloud\_IAM}}$ bridging Domains A and B immediately collapses the solver output back to cut size `1` ($\{d_{\mathrm{cloud\_IAM}}\}$), demonstrating diagnostic utility against hidden common-mode infrastructure failures.
+
+---
+
+## 4. Multi-Domain Strengthening Architecture (`v10.6.0`)
+
+To realize $\kappa_{\mathrm{model}} = 2$ in software offline and prepare for $\kappa_{\mathrm{deploy}} \ge 2$ while keeping Layer-1 Bitcoin semantics explicit, `v10.6.0` implements four architectural mechanisms alongside the `v10.5.0` CFR controls:
 
 ```mermaid
 flowchart LR
@@ -95,139 +127,166 @@ flowchart LR
     U --> DB
     U --> DR
 
-    subgraph DA["Domain A: Python Coordinator + Signer A"]
-      GOV["IndependentExecutionGovernor (kappa2 Policy)"]
-      SA["ProcessIsolatedSigner A (AF_UNIX)"]
+    subgraph DA["Domain A: Coordinator & Signer A"]
+      GOV["Execution Governor (Multi-Domain Policy)"]
+      SA["Isolated Signer Boundary A (IPC)"]
       L1A["Regtest Wallet A (priv_a, pub_b)"]
     end
 
-    subgraph DB["Domain B: Node.js v24.3.0 Daemon (AF_UNIX)"]
-      PSBT["Pure-JS Bech32/Bech32m & PSBT Binary Parser"]
+    subgraph DB["Domain B: Independent Node.js Daemon (IPC)"]
+      PSBT["Binary SegWit Raw-Tx & BIP-174 PSBT Parser"]
       LED_B["Independent Domain B Ledger (nonce, spent, epoch)"]
       SIGN_B["ML-DSA-65 / Ed25519 Keys + Regtest Wallet B"]
     end
 
-    subgraph DW["Domain W: 2-of-3 Process Witnesses (AF_UNIX)"]
-      W1["Witness Daemon 1 (key_1)"]
-      W2["Witness Daemon 2 (key_2)"]
-      W3["Witness Daemon 3 (key_3)"]
+    subgraph DW["Domain W: 2-of-3 Process Witnesses (IPC)"]
+      W1["Witness 1 (hmac_1)"]
+      W2["Witness 2 (hmac_2)"]
+      W3["Witness 3 (hmac_3)"]
     end
 
-    subgraph VER["CrossRuntimeVerifier"]
-      PY["Python (ecdsa / OpenSSL 3.6.3)"]
-      RS["Rust (ailee_commitment_check)"]
-      JS["Node.js (node:crypto / OpenSSL)"]
+    subgraph VER["Cross-Runtime Consensus Check"]
+      PY["Python Verifier"]
+      RS["Pure-Rust Verifier"]
+      JS["Node.js Verifier"]
     end
 
-    DR["Domain R: Offline PQ Recovery Quorum"] -->|Co-Auth w/ Domain B| GOV
+    DR["Domain R: Recovery Quorum"] -->|Co-Auth w/ Domain B| GOV
     DB -->|QuorumIntent + Co-Auth| GOV
     DA <--> VER
     DB <--> VER
     DA <--> DW
-    L1A -->|"Partial PSBT A"| L1C["Bitcoin Core Regtest (-networkactive=0): wsh(multi(2, pub_a, pub_b))"]
+    L1A -->|"Partial PSBT A"| L1C["Bitcoin Core Regtest (-networkactive=0): 2-of-2 P2WSH"]
     DB -->|"Partial PSBT B"| L1C
 ```
 
-### 4.1 Cross-Process Separation & Witness Hardening (`#1`)
+### 4.1 OS-Process Witness & Approval/Parser Isolation
+- **Witness Quorum Isolation:** Each witness checkpoint (`W_1..W_3`) runs inside an independent subprocess accessible solely via permissioned Unix domain sockets (`0o600`), preventing the coordinator from directly inspecting witness HMAC keys or files. Composite quorum construction rejects shared integrity keys across child leaves, and factory validation recursively enforces directory separation outside primary state and key distinctness.
+- **Independent Domain B & Binary Parsing:** Domain B runs in an independent Node.js daemon maintaining its own atomic persistent ledger (`nonce`, `rolling_spent_sats`, `seen_request_ids`, signed `policy_epoch` history to prevent equivocation). Rather than trusting JSON summaries generated by Domain A, Domain B independently parses binary SegWit raw transactions and BIP-174 PSBTs (decoding Bech32/Bech32m output scripts and checking `witness_utxo` input values) so destination or amount spoofing fails immediately (`RAW_TX_OUTPUT_MISMATCH`).
 
-- Implemented `ProcessWitnessDaemon` and `ProcessWitnessClient` ([domain_separation_ipc.py](../ailee/domains/wallet_governance/domain_separation_ipc.py#L136-L259)) running separate OS subprocesses over `0o600` `AF_UNIX` sockets; Domain A receives only a protocol proxy and never accesses witness HMAC keys or files directly.
-- Updated `QuorumContinuityWitness.__init__` ([persistence.py](../ailee/domains/wallet_governance/persistence.py#L352-L377)) to reject shared `_integrity_key` values across `FileContinuityWitness` leaves.
-- Updated `_validate_phase5c_witness` ([execution_governor.py](../ailee/domains/wallet_governance/execution_governor.py#L2229-L2264)) to recursively enforce directory isolation (`outside state_dir`) and key separation on `QuorumContinuityWitness` child witnesses as well as IPC `socket_path` attributes.
+### 4.2 Symmetric Cross-Domain Co-Authorization & Non-Wiping `T=1` Floors
+- **Non-Downgrade Policy Locks:** Multi-domain policies lock mandatory cross-domain checks on both policy rotation and `T=1` remediation; both Python validation and the Node.js Domain B daemon reject proposals attempting to relax either lock.
+- **Domain-Separated Joint Signatures:** Policy rotations and `T=1` integrity remediation verify domain-separated Recovery quorum (`R`) signatures **together with** domain-separated Approval (`B`) co-signatures. Unilateral Recovery-only rotation or remediation fails closed.
+- **Monotonic High-Water-Mark Continuity:** Continuity witness checkpoints persist `last_tx_nonce` and `rolling_spent_sats`. During `T=1` remediation after primary state corruption, recovery computes monotonic ceilings $\max(\text{in-memory},\, \text{surviving witnesses},\, \text{Domain B attested floors})$ and Domain B refuses to co-sign any regressive floor below its observed ledger watermarks.
 
-### 4.2 Symmetric Cross-Domain Co-Authorization & `T=1` Watermark Floors (`#2`)
-
-- **Policy Lock Flags:** Added `require_cross_domain_policy_transition` and `require_cross_domain_remediation` to `WalletPolicyConfig` ([contracts.py](../ailee/domains/wallet_governance/contracts.py#L288-L289)), persisted deterministically in `policy_to_snapshot` / `policy_from_snapshot` ([persistence.py](../ailee/domains/wallet_governance/persistence.py)), and enabled via `create_kappa2_hardened_policy(...)` ([execution_governor.py](../ailee/domains/wallet_governance/execution_governor.py)). Both Python `plan_authorized_policy_transition` (`KAPPA2_CROSS_DOMAIN_LOCK_CANNOT_BE_RELAXED`) and Node.js `domain_b_approver_daemon.mjs` (`DOMAIN_B_REFUSES_POLICY_DOWNGRADE`) refuse disabling these locks once set.
-- **Domain-Separated Co-Authorization:** Added `PHASE6_POLICY_COAUTH_DOMAIN` (`"ailee-phase6-policy-coauth/v1"`) and `PHASE6_REMEDIATION_COAUTH_DOMAIN` (`"ailee-phase6-remediation-coauth/v1"`) in [trust_separation.py](../ailee/domains/wallet_governance/trust_separation.py), verifying both Recovery quorum signatures (`R`) and Intent quorum co-signatures (`Domain B`) during `transition_policy` and `remediate_integrity_with_quorum`. Node's Domain B additionally tracks `signed_policy_epochs` to block equivocation across the same `expected_policy_epoch`.
-- **Watermark Continuity Across `T=1`:** Extended `ContinuityCheckpoint` with `last_tx_nonce: int = 0` and `rolling_spent_sats: int = 0` ([persistence.py](../ailee/domains/wallet_governance/persistence.py#L155-L197)), enforced monotonic bounds in `_is_non_monotonic_checkpoint` and `_check_witness_consistency`, and updated `_remediate_governed_integrity` ([persistence.py](../ailee/domains/wallet_governance/persistence.py#L2518-L2615)) to compute `max(...)` across in-memory ledger, surviving witness checkpoints, and Domain B-attested floors (`min_last_tx_nonce_floor`, `min_rolling_spent_sats_floor`).
-
-### 4.3 Custody Boundary & macOS Hardware Capability Status (`#3`)
-
-- Implemented `SignerAdapterProtocol` and `ProcessIsolatedSigner` ([domain_separation_ipc.py](../ailee/domains/wallet_governance/domain_separation_ipc.py#L264-L383)), keeping `secp256k1` and `ML-DSA-65` private keys inside an isolated daemon process behind a digest-signing interface. Its `attestation_metadata()` explicitly reports `hardware_rooted: false`, `attestation_type: "software_process_isolation_only"`, and `hsm_protocol_compatible: true`.
-- Re-verified [phase6_secure_enclave_capability.swift](../scripts/phase6_secure_enclave_capability.swift) (`[Observed]`): CryptoKit confirms `secure_enclave_api_available: true` on `NIST P-256 ECDSA`, while `matches_current_phase5c_intent_algorithms` and `independent_hardware_attestation_performed` remain `false`. True HSM/TEE custody remains an open external gate.
-
-### 4.4 Cross-Runtime Verification & Independent Binary Parsing (`#4`)
-
-To remove common-mode Python implementation bugs:
-
-1. **Rust Canonical Commitment & Bounds Binary:** [ailee_commitment_check.rs](../src/bin/ailee_commitment_check.rs) compiles cleanly under `cargo clippy --all-targets --all-features --locked -- -D warnings` and `cargo build --bin ailee_commitment_check --locked` with existing crate dependencies (`sha2`, `serde_json`). It independently serializes Python-equivalent canonical ASCII JSON (`sort_keys=True`), computes double-SHA256 transaction commitments, input/output digests, `QuorumAuthenticatedIntent` digests, and length-prefixed `HybridBindingContext` digests, and enforces checked satoshi conservation and policy bounds.
-2. **Node.js `v24.3.0` Domain B Approver & Raw-Tx/PSBT Parser:** [domain_b_approver_daemon.mjs](../scripts/domain_b_approver_daemon.mjs) persists an independent monotonic ledger (`domain_b_state.json`), signs `Ed25519`/`secp256k1` natively via `node:crypto` and `ML-DSA`/`SLH-DSA` via OpenSSL `>= 3.5` CLI, and parses binary SegWit raw transactions and BIP-174 PSBTs (`0x70736274ff` header, global unsigned tx, `witness_utxo` amounts, and Bech32/Bech32m output `scriptPubKey` decoding) so a tampered Domain A payload cannot disguise destination addresses or amounts.
-3. **Python Standards Crypto Fallback & CI Portability:** [pqc_hybrid.py](../ailee/domains/wallet_governance/pqc_hybrid.py), [trust_separation.py](../ailee/domains/wallet_governance/trust_separation.py), and [domain_separation_ipc.py](../ailee/domains/wallet_governance/domain_separation_ipc.py) support `cryptography` priority with OpenSSL `>= 3.5` SPKI DER (`ML-DSA-44/65/87`, `Ed25519`) and pure-Python `ecdsa` fallbacks, while `tests/test_kappa2_multidomain_prototype.py` includes Python `3.9+` compatible guards and `test_portable_cross_runtime_ed25519_rust_node_coauth` so Ubuntu 24.04 CI runners without OpenSSL `3.5` still exercise live IPC witnesses, Rust, Node.js Domain B, co-authorization, and `T=1` watermark preservation.
-4. **Unanimous Multi-Runtime Quorum (`CrossRuntimeVerifier`):** Requires `python_ok && rust_ok && node_ok` with zero violations before execution proceeds in prototype tests ([domain_separation_ipc.py](../ailee/domains/wallet_governance/domain_separation_ipc.py#L717)).
+### 4.3 Hardware-Ready Signer Boundary & Cross-Runtime Unanimity
+- **Signer Custody Protocol:** Spending keys live inside an isolated signing process behind an HSM/enclave-compatible digest-signing boundary whose metadata explicitly reports `hardware_rooted = False` until backed by physical hardware. A companion macOS CryptoKit capability check confirms Secure Enclave APIs support `NIST P-256 ECDSA` only (not current `secp256k1` / `ML-DSA-65` wallet-governance algorithms) with no hardware attestation performed—leaving certified hardware custody explicitly open.
+- **Unanimous Cross-Runtime Consensus:** Before finalizing execution, the cross-runtime verifier requires unanimous agreement across Python, a pure-Rust commitment/bounds binary (built with `--locked` crates `sha2` and `serde_json` and clean under strict Rust linting), and Node.js (`--verify-only`) on canonical JSON serialization, double-SHA256 transaction commitments, input/output digests, satoshi conservation, policy velocity bounds, and cryptographic signatures—with standards crypto fallbacks (`cryptography`, OpenSSL $\ge 3.5$, pure-Python `ecdsa`, and portable `Ed25519`).
 
 ---
 
-## 5. Formal Verification, Trace Conformance, and Regtest L1 Results (`#5`, `#6`)
+## 5. Formal Verification, Bounded Trace Conformance, and Experimental Results
 
-### 5.1 Z3 Formal Safety, Liveness, and Exact $\kappa = 2$ Modeling (`[Observed]` / `[Modeled]`)
+### 5.1 Z3 Protocol Safety, Liveness, and Verification Scope (`[Observed]` / `[Modeled]`)
 
-We extended AILEE's SMT-LIB (`QF_LIA`) verification suite with [phase6_kappa2_multidomain.smt2](../verification/phase6_kappa2_multidomain.smt2) ([phase6_kappa2_verify.py](../scripts/phase6_kappa2_verify.py), archived in [benchmarks/phase6_kappa2_multidomain_results.json](../benchmarks/phase6_kappa2_multidomain_results.json)), explicitly modeling worst-case compromise predicates `Comp_A`, `Comp_B`, `Comp_R`, and `Comp_W_cnt` (`0..3`), plus domain soundness axioms. Table 1 summarizes all Z3 `4.16.0` model-checking and concrete trace results executed after our final source edit.
+We formalize the multi-domain state machine in Z3 `QF_LIA` (`v10.6.0` multi-domain SMT specification), explicitly modeling fault flags for Domain A (`Comp_A`), Domain B (`Comp_B`), Recovery (`Comp_R`), and compromised witness count (`Comp_W_cnt` $\in \{0..3\}$), alongside domain soundness axioms (`uncompromised` domains refuse unauthorized consent and watermark regression).
 
-| Verification Artifact | Properties Checked (`[Observed]`) | Result (`Z3 4.16.0`) | Proof Scope & Assumptions (`[Modeled]`) |
+Two verification boundaries must be stated transparently:
+- **Conditioned protocol cut ($\kappa_{\mathrm{model}} = 2$) vs. shared-host cut ($\kappa_{\mathrm{host}} = 1$):** The `5/5` safety proofs verify $\kappa_{\mathrm{model}} = 2$ *given* the hyperedge separation encoded in Table 1's target configuration; whenever components share an OS root ($d_{\mathrm{ws}}$), Section 3.2 constructively recovers $\kappa_{\mathrm{host}} = 1$.
+- **Bounded differential trace conformance vs. full refinement:** Concrete conformance scripts project observed runtime state tuples (containment, fault status, sequence counters, epochs, nonces, rolling spend) onto SMT transitions via an explicit state abstraction map $\alpha$ across the earlier containment (`11/11`) and hardened CFR (`6/6`) models **as well as directly across `7` live multi-process transitions (`7/7` `[sat, unsat]`) matching the multi-domain $\kappa_{\mathrm{model}} = 2$ SMT model** (nominal spend, 1-of-3 witness daemon termination, unilateral Recovery rotation denial, primary-store corruption latching `T=1`, joint `(R + B)` `T=1` remediation preserving `txn_nonce=2` and `spent=150000`, Phase 2 containment recovery, and authorized `(R + B)` epoch rotation). Bounded trace conformance demonstrates that observed multi-domain executions satisfy the symbolic specification rather than proving general mechanized program refinement across Python, Rust, and Node.js.
+
+| Verification Model / Trace | Properties Verified (`[Observed]`) | Z3 `4.16.0` Outcome | Scope & Assumptions (`[Modeled]`) |
 | --- | --- | --- | --- |
-| [phase5e_containment.smt2](../verification/phase5e_containment.smt2) | Initiation, inductive invariant, denial non-mutation, containment persistence, advisory non-interference | `15/15` `unsat`, `3/3` `sat` (`all_expected: true`) | Symbolic transition relation; assumes atomic commit & honest host execution |
-| [phase5f_cfr_hardened.smt2](../verification/phase5f_cfr_hardened.smt2) | `C_c` break vs PQ quorums/pinning, hybrid/UTXO/clock binding, two-phase `T=1` remediation & recovery | `9/9` `unsat`, `4/4` `sat` (`all_expected: true`, archived in [benchmarks/phase5f_cfr_hardened_results.json](../benchmarks/phase5f_cfr_hardened_results.json)) | Separates classical compromise from PQ invariants within abstract model |
-| [phase6_kappa2_multidomain.smt2](../verification/phase6_kappa2_multidomain.smt2) | Single-domain compromises (`Comp_A`, `Comp_B`, `Comp_R`, `Comp_W_cnt=1`), watermark preservation on `T=1`, `1`-witness outage liveness, and `Comp_A && Comp_B` collusion witness | `5/5` safety `unsat`, `2/2` liveness/bound `sat` (`all_passed: true`) | Proves $\kappa = 2$ *conditionally* on non-compromised peer signing axioms and unforgeability |
-| [phase5e_implementation_trace.py](../scripts/phase5e_implementation_trace.py) | Concrete Python governor states vs Phase 5E SMT relation | `11/11` `exact_matches` (`sat, unsat`) | Finite observed trace correspondence; not general program refinement |
-| [phase5f_implementation_trace.py](../scripts/phase5f_implementation_trace.py) | Hardened CFR F1/F6/F8 Python trace + 1-of-3 witness fault + `T=1` remediation watermark preservation | `6/6` `all_matched: true` (`sat, unsat`, archived in [benchmarks/phase5f_observed_transition_results.json](../benchmarks/phase5f_observed_transition_results.json)) | Preserves `txn_nonce=1`, `spent=100000` across primary `wallet_state.json` wipe |
+| Containment Model | Initiation, inductive invariant, denial non-mutation, containment lock, advisory non-interference | `15/15` `unsat`, `3/3` `sat` | Symbolic transition relation assuming atomic commit |
+| Hardened CFR Model | Classical break vs. PQ quorums/pinning, hybrid/UTXO/clock binding, two-phase `T=1` remediation & recovery | `9/9` `unsat`, `4/4` `sat` | Abstract symbolic model isolating classical break from PQ quorums |
+| Multi-Domain $\kappa_{\mathrm{model}} = 2$ Model | Single-domain compromises (`Comp_A`, `Comp_B`, `Comp_R`, `Comp_W_cnt=1`), watermark preservation on `T=1`, `1`-witness outage liveness, and `Comp_A && Comp_B` collusion witness | `5/5` safety `unsat`, `2/2` liveness/bound `sat` | Proves $\kappa_{\mathrm{model}} = 2$ *conditionally* on disjoint domain separation and signature unforgeability |
+| Multi-Domain Observed Trace Checker | Live multi-process governor + Node Domain B + `2-of-3` witness + isolated signer transitions projected via $\alpha$ vs. multi-domain SMT model (`7/7`), plus earlier containment (`11/11`) and CFR (`6/6`) traces | `7/7`, `11/11`, & `6/6` exact (`sat, unsat`) | Bounded trace conformance; preserves `txn_nonce=2`, `spent=150000` under 1-witness outage and `T=1` primary corruption |
 
-### 5.2 Isolated Offline Regtest `2-of-2` P2WSH & Prototype Suite Verification (`[Observed]`)
+### 5.2 Cross-Runtime Differential Fuzzing & Parser Hardening (`[Observed]`)
 
-Running [phase6_regtest_multisig_demo.py](../scripts/phase6_regtest_multisig_demo.py) (archived in [benchmarks/phase6_regtest_2of2_multisig.json](../benchmarks/phase6_regtest_2of2_multisig.json)) against a fresh, disposable Bitcoin Core `v30.2.0` node (`-regtest -networkactive=0 -listen=0 -connect=0`) with separate descriptor wallets (`signer_a` holding private key A only, `signer_b` holding private key B only, and key-less watch-only `coord` holding `wsh(multi(2, pub_a, pub_b))`) established:
+To test whether independent parser implementations introduce subtle divergence or silent acceptance bugs beyond hand-written unit fixtures, we ran a deterministic `1,000`-case cross-runtime differential fuzzing pass (`seed = 10601`) streaming NDJSON test batches simultaneously through Python, the pure-Rust binary (`--batch`), and the Node.js Domain B verifier (`--verify-only --batch`) in `20.299 s`:
 
-- Submitting a spoofed destination output against the real unsigned BIP-174 PSBT was rejected by Node.js Domain B (`RAW_TX_OUTPUT_MISMATCH`).
-- Single-wallet signing by either `signer_a` alone or `signer_b` alone produced incomplete PSBTs (`finalizepsbt` returned `complete: false`).
-- Following unanimous `CrossRuntimeVerifier` agreement and `IndependentExecutionGovernor` (`create_kappa2_hardened_policy`) authorization over a `2-of-3` process witness quorum, combining both partial PSBTs finalized cleanly (`combined_2of2_complete: true`) and passed `testmempoolaccept` (`allowed: true`) with zero transaction broadcast, empty mempool, unchanged UTXO, and full temporary-directory cleanup.
+- **Parser Bugs Identified & Fixed Prior to Benchmarking (`[Observed]`):** Constructing malformed fuzz cases uncovered two silent permissive behaviors in the initial Node.js binary parser: (1) Node's `Buffer.from(hex, "hex")` silently truncated on non-hex suffixes (`deadbeefzz`) rather than throwing; and (2) BIP-174 `witness_utxo` extraction converted `u64` amounts via `Number(lowAmount)` without asserting `Number.isSafeInteger`, creating a float64 rounding risk above $2^{53} - 1$. Both checks were hardened fail-closed (alongside `vin/vout >= 1` checks and strict hex/base64 validation).
+- **Seeded Corpus Breakdown (`1,000` cases):** `400` randomly generated valid transactions (`1..4` inputs, `1..4` outputs mixing Bech32 `v0` P2WPKH/P2WSH and Bech32m `v1` P2TR addresses, split evenly across SegWit raw transactions and BIP-174 base64 PSBTs, plus ASCII/escaped-quote/BMP/astral Unicode request strings) achieved **`400/400` unanimous agreement** and **`0` digest mismatches** across all three runtimes.
+- **Adversarial Mutations (`600` cases, `50` per family across `12` families):** Covered satoshi conservation tampering, tx/input/output/intent commitment tampering, `secp256k1` and `Ed25519` signature bitflips, binary raw-tx output amount and scriptPubKey address substitution, PSBT `witness_utxo` tampering, malformed binary/hex/base64 truncation, and $> 2^{53} - 1$ integer overflows. All **`600/600` mutated inputs were rejected (`0` silent false accepts)** under cross-runtime verification (`50/50` across all three runtimes on the `5` commitment/conservation families and integer overflow; `50/50` across Python and Node.js on the `2` asymmetric signature families cleanly omitted from the Rust commitment binary; and `50/50` caught by Node.js's binary parser on the `4` raw-tx/PSBT families).
 
-Complete post-edit test suite ledger on the `v10.6.0` workspace (`Python 3.13.13`, `Cargo --locked`, `Z3 4.16.0`, `Node v24.3.0`, `OpenSSL 3.6.3`, `CMake/AppleClang`):
+### 5.3 Offline Regtest `2-of-2` P2WSH & Full Test Suite Results (`[Observed]`)
+
+Running the isolated regtest demonstration against a fresh, network-disabled Bitcoin Core `v30.2.0` daemon (`-regtest -networkactive=0`) using separate single-key descriptor wallets (`signer_a` holding only key A, `signer_b` holding only key B, and watch-only `coord` holding `wsh(multi(2, pub_a, pub_b))`) established:
+- Domain B rejected a spoofed output against the real BIP-174 PSBT (`RAW_TX_OUTPUT_MISMATCH`).
+- Signing by `signer_a` alone or `signer_b` alone produced incomplete PSBTs (`complete: false`).
+- Following unanimous cross-runtime agreement and multi-domain governor authorization over a `2-of-3` witness quorum, combining both partial PSBTs finalized cleanly (`combined_2of2_complete: true`) and passed `testmempoolaccept` (`allowed: true`) with zero network broadcast, empty mempool, unchanged UTXO state, and full temporary-directory cleanup.
+
+Table 2 summarizes local `v10.6.1` verification runs (`Python 3.13.13`, `Rust 1.93.1 --locked`, `Z3 4.16.0`, `Node v24.3.0`, `OpenSSL 3.6.3`, `CMake/AppleClang`):
 
 | Verification Suite | Outcome | Scope / Notes |
 | --- | --- | --- |
-| `tests/test_kappa2_multidomain_prototype.py` | **`6 passed, 0 skipped`** | End-to-end process witnesses, Node Domain B, Rust verifier, portable `Ed25519` cross-runtime path, cross-domain co-auth, `T=1` watermarks, Z3 models/traces, regtest `2-of-2` P2WSH |
-| `tests/test_release_metadata.py` & `tests/test_governance_v1.py` | **`18 passed, 1 skipped`** | Verifies `v10.6.0` metadata consistency across Python, Rust, C++, TypeScript, `CITATION.cff`, `README.md`, CI; skips optional `FastAPI` route test locally |
-| Full `pytest -q` | **`1419 passed, 16 skipped, 0 failed`** | Local `miniforge3` Python 3.13 lacks the `cryptography` wheel, causing 13 `cryptography`-guarded wallet skips (exercised via `kappa2-multidomain` CI with `cryptography>=45.0.0`) and 3 non-wallet optional integration skips |
-| `cargo fmt --all -- --check && cargo clippy ... -D warnings && cargo test --all-targets --locked` | **`40 passed, 0 failed`** | Pure-Rust verifier + all locked Rust crate tests (`28 + 7 + 5 + 0`), zero clippy/fmt warnings (`ailee_trust_core v10.6.0`) |
-| `cmake -S . -B /tmp/ailee-cpp-build && cmake --build ... && ctest` | **`1/1 passed`** | C++ temporal provenance build & test at `VERSION 10.6.0` |
-| `scripts/phase6_isolated_regtest_smoke.py --psbt-check` | **Passed (`allowed: true, broadcast: false`)** | Re-verified single-node PSBT dry-run baseline |
+| Multi-domain prototype & `v10.6.1` empirical suites | **`10 passed, 0 skipped`** | Covers OpenSSL/ECDSA fallbacks, composite witness guards, cross-process IPC + Rust + Node (`ML-DSA-65` and portable `Ed25519`), `(R + B)` rotation/`T=1` watermarks, Z3 models/traces, regtest `2-of-2` P2WSH, hypergraph cut solver, Node edge cases, `180`-case pytest fuzz subset, and `7`-step Phase 6 trace |
+| Rust core & verifier (`v10.6.1`) | **`40 passed, 0 failed`** | `cargo fmt --check`, strict `clippy -D warnings`, `--locked` build with `--batch` mode, and `28 + 7 + 5` tests |
+| Metadata & v9.3 governance suites | **`17 passed` (`1 + 16`), `1 skipped`** | Verifies `10.6.1` version parity across runtimes; `FastAPI` route test skipped locally |
+| Full repository Python suite | **`1423 passed, 16 skipped, 0 failed`** | Local `miniforge3` environment lacks `cryptography` (`13` guarded skips exercised via GitHub Actions `cryptography>=45.0.0`, plus `3` optional integration skips) |
+| C++ provenance build & test | **`1/1 passed`** | `CMake` / `CTest` at `VERSION 10.6.1` |
+| Cross-runtime `1,000`-case fuzzer & `bitcoind` smoke checks | **`1000/1000` & `allowed: true, broadcast: false`** | Deterministic fuzzer (`400` valid, `600` mutated, `0` false accepts) + isolated `bitcoind v30.2.0` single-node and `2-of-2` P2WSH dry-runs |
 
-Note on performance measurements (`[Observed]`): in `v10.5.0`'s archived Phase 5D matched control study ([PHASE5D_IMPLEMENTATION_RESULTS.md](./PHASE5D_IMPLEMENTATION_RESULTS.md)), in-process Phase 5C evaluation measured `6.092 ms` median vs `5.687 ms` for witness-equipped Phase 5B across 210 local observations (`Darwin arm64`). The IPC prototype in this study introduces subprocess and CLI verification latency intentionally omitted from comparative runtime ranking because localhost daemon communication is not representative of distributed wide-area deployment latency.
+Note on latency measurements (`[Observed]`): in archived Phase 5D matched-control measurements, in-process `v10.5.0` witness evaluation recorded `6.092 ms` median vs. `5.687 ms` baseline across 210 local observations (`Darwin arm64`); localhost subprocess IPC adds daemon communication overhead excluded from comparative latency claims because localhost sockets do not represent distributed production networks.
 
 ---
 
 ## 6. Residual Limitations, Open External Gates, and Conclusion
 
-1. **Acceptance Criteria Evaluation:** Our prototype satisfies both offline criteria at the *multi-process, multi-runtime, and Layer-1 regtest script level*: no single software domain cut (`Domain A`, `Domain B`, `Domain R`, or `1-of-3` witness daemon) permits unauthorized spends, policy-flag relaxation, or watermark resets, while authorized recovery (`R + B` followed by `R`) safely restores operations after simulated primary-store loss.
-2. **Physical Host and Administrative Separation (`unknown`):** Because all prototype processes execute on one macOS workstation under one user account in this study, physical infrastructure independence remains `[Proposed]`. Production $\kappa \ge 2$ custody requires deploying Domain A, Domain B, each witness daemon, and Domain R across separate physical hosts/VMs, distinct administrative accounts, and independent human signers.
-3. **Gate #3 — Protocol-Compatible Hardware Custody and Attestation:** True non-extractable private key storage requires integrating certified HSMs, smartcards, or attested TEEs behind `SignerAdapterProtocol` matching protocol signature algorithms (`secp256k1`, `Ed25519`, or audited FIPS 204/NIST P-256 extensions) with verifiable remote attestation.
-4. **Gate #6 — Independent Security Audit & Remote CI Execution:** `.github/workflows/ci.yml` defines a dedicated `kappa2-multidomain` Ubuntu 24.04 CI job (`cryptography>=45.0.0`, `ecdsa`, Node 24, Rust, `Z3`) plus Python `3.9–3.11` bare test matrix; remote GitHub Actions execution upon PR push and independent external cryptographic/systems review covering cross-runtime JSON/binary parsing equivalence, PSBT script verification, and key-rotation ceremonies remain prerequisites prior to any production claim.
-5. **Bitcoin Layer-1 Consensus Boundary (`F3`):** Local post-quantum signatures (`ML-DSA-65`, `SLH-DSA`) do not alter Bitcoin Script rules on mainnet or regtest; long-term on-chain resistance against cryptanalytically relevant quantum computers requires Bitcoin consensus upgrades (e.g., `BIP-360` P2MR or soft-forked PQ opcodes).
+1. **Acceptance Criteria & $\kappa_{\mathrm{host}}$ vs. $\kappa_{\mathrm{model}}$ Disposition:** Within the modeled protocol and offline multi-runtime testbed ($\kappa_{\mathrm{model}} = 2$), no single logical domain compromise (`Comp_A`, `Comp_B`, `Comp_R`, or `1-of-3` witness fault) enables unauthorized spends, lock relaxation, or watermark erasure, while `(R + B)` remediation followed by `R` recovery safely restores operations after primary-store corruption. On one local workstation sharing an OS root ($d_{\mathrm{ws}}$), execution remains $\kappa_{\mathrm{host}} = 1$.
+2. **Physical Host, Cloud, and Administrative Separation (`unknown`):** Production $\kappa_{\mathrm{deploy}} \ge 2$ requires deploying Domain A, Domain B, each witness, and Recovery across separate physical machines, separate HSMs, and independent organizational administrators—while auditing against common-mode operational hyperedges such as shared cloud IAM control planes or software supply-chain keys.
+3. **Hardware Custody & Attestation (`Gate #3`):** Non-extractable private key protection requires integrating certified HSMs, smartcards, or attested TEEs matching protocol algorithms (`secp256k1`, `Ed25519`, or audited FIPS 204/NIST P-256 extensions) with verifiable remote attestation.
+4. **Independent Third-Party Security Audit & Cross-Artifact Equivalence (`Gate #6`):** While `v10.6.1` adds seeded cross-runtime differential fuzzing and direct `7/7` Phase 6 SMT trace conformance inside the repository, all verification artifacts to date remain author-developed. Achieving independent production assurance for $\kappa_{\mathrm{deploy}} \ge 2$ requires remote GitHub Actions CI execution across `.github/workflows/ci.yml` plus an external, independent third-party security review of protocol boundaries, key/recovery ceremonies, and multi-runtime parser implementations.
+5. **Bitcoin Layer-1 Consensus Boundary:** Local `ML-DSA`/`SLH-DSA` checks do not modify mainnet or regtest Bitcoin Script rules; long-term on-chain post-quantum security requires consensus-level upgrades (e.g., `BIP-360` P2MR or soft-forked PQ opcodes).
 
-**Conclusion:** Upgrading a governed wallet from shared-host $\kappa = 1$ to verifiable multi-domain resilience requires more than hybrid cryptography inside one runtime: it requires symmetric cross-domain co-authorization across normal, rotation, and remediation paths, monotonic high-water-mark survival across witnesses, independent raw-transaction parsing across distinct runtimes, and Layer-1 multisignature enforcement—paired transparently with non-bypassable physical, hardware, and external audit gates.
+**Conclusion:** Elevating wallet governance from shared-host $\kappa_{\mathrm{host}} = 1$ to defensible multi-domain resilience requires structural hypergraph separation rather than algorithmic diversity inside one process: independent raw-transaction verification across runtimes, symmetric `(Recovery + Approval)` co-authorization across rotation and fault remediation, witness-backed high-water marks, Layer-1 `2-of-2` script enforcement, and explicit accounting of the physical, hardware, differential-fuzzing, and audit boundaries that govern real-world $\kappa_{\mathrm{deploy}}$.
 
 ---
 
-## Declarations & Reproducibility
+## Declarations
 
-- **Competing Interests / Funding:** Author-maintained open-source research (`MIT` License); author to insert institutional/funding disclosures prior to journal submission.
-- **Safety & Ethics Statement:** All tests, Bitcoin Core regtest chains (`-networkactive=0`), and cryptographic keys in this study are strictly disposable offline fixtures (`MAINNET_FORBIDDEN`); no live networks, production wallets, or real assets were accessed.
-- **Reproducibility Commands** (inside `/Users/donfeeney/.gemini/antigravity/scratch/AILEE-Trust-Layer-kappa2-prototype`):
-  ```sh
-  cargo build --bin ailee_commitment_check --locked && cargo test --locked --quiet
-  PYTHONPATH=. python3 -m pytest -v tests/test_kappa2_multidomain_prototype.py tests/test_release_metadata.py
-  PYTHONPATH=. python3 scripts/phase5f_verify_cfr.py
-  PYTHONPATH=. python3 scripts/phase6_kappa2_verify.py
-  PYTHONPATH=. python3 scripts/phase5f_implementation_trace.py
-  PYTHONPATH=. python3 scripts/phase6_regtest_multisig_demo.py
-  swift scripts/phase6_secure_enclave_capability.swift
-  ```
+- **Competing Interests & Funding:** Open-source research released under the `MIT` License; institutional/funding disclosures to be added upon submission.
+- **Safety & Ethics Statement:** All experiments used strictly disposable offline regtest fixtures (`-networkactive=0`, `MAINNET_FORBIDDEN`); zero live Bitcoin nodes, production keys, or real assets were accessed.
+
+---
+
+## Appendix A: Artifact Traceability and Reproducibility Mapping
+
+All source files, formal models, archived JSON results, and Git references correspond to `dfeen87/AILEE-Trust-Layer` release `v10.6.1` (extending merged `v10.6.0` at `3b7f5933f5b34b90dd288190dd2928c3676408af`), audited against `v10.5.0` (`d549711087006d459f8375061052377e64ed2052` / PR #113 `a43b32679ca11a687d1e64ebebb65d2411c1f124`) and PR #111 (`f375276b1fc5938a4dbfb608056d7575592725c2`).
+
+| Paper Concept | Repository Artifact / Identifier (`v10.6.1`) |
+| --- | --- |
+| **Core Contracts, Pinning, & Advisory Non-Interference** | `ailee/domains/wallet_governance/contracts.py` (`WalletPolicyConfig`, `require_cross_domain_policy_transition`, `require_cross_domain_remediation`, `compute_inputs_commitment_hex`), `layers.py` (`Secp256k1EcdsaVerifier`, `check_enrolled_signing_keys`, `allow_geometric_veto = False`), `pqc_hybrid.py` (`StandardsPQVerifier`, `HybridBindingContext`) |
+| **Governor, Policy Factory, & Composite Witness Checks** | `ailee/domains/wallet_governance/execution_governor.py` (`IndependentExecutionGovernor`, `create_kappa2_hardened_policy`, `simulate_external_consensus_broadcast`, `remediate_integrity_with_quorum`, `_validate_phase5c_witness`) |
+| **Witness Quorum, Checkpoints, & Watermark Remediation** | `ailee/domains/wallet_governance/persistence.py` (`ContinuityCheckpoint.last_tx_nonce`, `.rolling_spent_sats`, `QuorumContinuityWitness.__init__`, `_remediate_governed_integrity`) |
+| **Cross-Domain Co-Auth & Policy Locks** | `ailee/domains/wallet_governance/trust_separation.py` (`PHASE6_POLICY_COAUTH_DOMAIN`, `PHASE6_REMEDIATION_COAUTH_DOMAIN`, `plan_authorized_policy_transition`, `KAPPA2_CROSS_DOMAIN_LOCK_CANNOT_BE_RELAXED`) |
+| **IPC Daemons, Custody Adapter, & Unanimous Verifier** | `ailee/domains/wallet_governance/domain_separation_ipc.py` (`ProcessWitnessDaemon`, `ProcessWitnessClient`, `DomainBProcessHandle`, `SignerAdapterProtocol`, `ProcessIsolatedSigner`, `CrossRuntimeVerifier`) |
+| **Node.js Domain B & Binary Raw-Tx / PSBT Parser** | `scripts/domain_b_approver_daemon.mjs` (`DOMAIN_B_REFUSES_POLICY_DOWNGRADE`, `DOMAIN_B_REFUSES_WATERMARK_REGRESSION`, `RAW_TX_OUTPUT_MISMATCH`, `DAILY_VELOCITY_LIMIT_EXCEEDED`, `--verify-only --batch`, safe-integer & hex/base64 checks) |
+| **Pure-Rust Verifier** | `src/bin/ailee_commitment_check.rs` (`Cargo.toml` / `Cargo.lock` v10.6.1; `decode_hex` using `as_chunks::<2>()`, `--batch` NDJSON streaming) |
+| **Hypergraph Solver, Fuzzer, Z3 Models & Trace Scripts** | `scripts/phase6_hypergraph_cut.py`, `scripts/phase6_differential_fuzz.py`, `verification/phase5e_containment.smt2` (`phase5e_check_model.py`, `phase5e_implementation_trace.py`), `verification/phase5f_cfr_hardened.smt2` (`phase5f_verify_cfr.py`, `phase5f_implementation_trace.py`), `verification/phase6_kappa2_multidomain.smt2` (`phase6_kappa2_verify.py`, `phase6_implementation_trace.py`) |
+| **Regtest Demos & Hardware Probe** | `scripts/phase6_isolated_regtest_smoke.py`, `scripts/phase6_regtest_multisig_demo.py`, `scripts/phase6_secure_enclave_capability.swift` |
+| **Archived Benchmark JSONs** | `benchmarks/phase5f_cfr_hardened_results.json`, `benchmarks/phase6_kappa2_multidomain_results.json`, `benchmarks/phase5f_observed_transition_results.json`, `benchmarks/phase6_regtest_2of2_multisig.json`, `benchmarks/phase6_hypergraph_cuts.json`, `benchmarks/phase6_differential_fuzz_results.json`, `benchmarks/phase6_observed_transition_results.json` |
+| **Test Suites & CI Workflow** | `tests/test_kappa2_multidomain_prototype.py`, `tests/test_v10_6_1_empirical_validation.py`, `tests/test_release_metadata.py`, `tests/test_governance_v1.py`, `.github/workflows/ci.yml` (`kappa2-multidomain` job) |
+
+### Reproducibility Commands
+```sh
+cargo fmt --all -- --check && cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo build --bin ailee_commitment_check --locked && cargo test --all-targets --locked --quiet
+PYTHONPATH=. python3 -m pytest -v tests/test_kappa2_multidomain_prototype.py tests/test_v10_6_1_empirical_validation.py tests/test_release_metadata.py
+PYTHONPATH=. python3 scripts/phase6_hypergraph_cut.py
+PYTHONPATH=. python3 scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50
+PYTHONPATH=. python3 scripts/phase6_kappa2_verify.py
+PYTHONPATH=. python3 scripts/phase6_implementation_trace.py
+PYTHONPATH=. python3 scripts/phase6_regtest_multisig_demo.py
+swift scripts/phase6_secure_enclave_capability.swift
+```
 
 ---
 
 ## References
 
-1. Feeney Jr., D. M. (2026). *AILEE Trust Layer (`v10.5.0` baseline; `v10.6.0` multi-domain strengthening candidate)*. Zenodo (`https://doi.org/10.5281/zenodo.23093176`); source repository `https://github.com/dfeen87/AILEE-Trust-Layer`.
-2. National Institute of Standards and Technology (NIST). *NIST FIPS 203 (ML-KEM)* — key-encapsulation standard referenced for supporting transport channels in `ailee/domains/wallet_governance/pqc_hybrid.py`.
-3. National Institute of Standards and Technology (NIST). *NIST FIPS 204 (ML-DSA)* — `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87` signature standard referenced in `ailee/domains/wallet_governance/pqc_hybrid.py` and verified via OpenSSL `3.6.3`.
-4. National Institute of Standards and Technology (NIST). *NIST FIPS 205 (SLH-DSA)* — `SLH-DSA-SHA2-128s` and `SLH-DSA-SHA2-128f` stateless hash-based signature standard referenced in `ailee/domains/wallet_governance/pqc_hybrid.py`.
+1. Feeney Jr., D. M. (2026). *AILEE Trust Layer (`v10.5.0` archive; `v10.6.0`–`v10.6.1` multi-domain strengthening & empirical validation)*. Zenodo (`https://doi.org/10.5281/zenodo.23093176`); source repository `https://github.com/dfeen87/AILEE-Trust-Layer`.
+2. National Institute of Standards and Technology (NIST). *NIST FIPS 203 (ML-KEM)* — key-encapsulation standard referenced for supporting transport channels.
+3. National Institute of Standards and Technology (NIST). *NIST FIPS 204 (ML-DSA)* — `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87` signature standard.
+4. National Institute of Standards and Technology (NIST). *NIST FIPS 205 (SLH-DSA)* — `SLH-DSA-SHA2-128s` and `SLH-DSA-SHA2-128f` stateless hash-based signature standard.
 5. Bitcoin Core `v30.2.0` (`bitcoind` / `bitcoin-cli`) Descriptor Wallets, BIP-174 Partially Signed Bitcoin Transactions (`psbt`), and Segregated Witness `wsh(multi(2,...))` scripts.
 6. Z3 Theorem Prover (`Z3 version 4.16.0 - 64 bit`, `QF_LIA` logic), invoked via `z3 -smt2`.
 7. `BIP360_P2MR_SIMULATED` script target referenced in AILEE Phase 3–5 wallet-governance contracts.
+8. Vesely, W. E., Goldberg, F. F., Roberts, N. H., & Haasl, D. F. (1981). *Fault Tree Handbook* (NUREG-0492). U.S. Nuclear Regulatory Commission.
+9. Sheyner, O., Haines, J., Jha, S., Lippmann, R., & Wing, J. M. (2002). Automated generation and analysis of attack graphs. *Proceedings of the 2002 IEEE Symposium on Security and Privacy*.
+10. Lamport, L., Shostak, R., & Pease, M. (1982). The Byzantine Generals Problem. *ACM Transactions on Programming Languages and Systems (TOPLAS)*.
+11. Castro, M., & Liskov, B. (1999; 2002). Practical Byzantine Fault Tolerance (*USENIX Symposium on Operating Systems Design and Implementation*, 1999); Practical Byzantine Fault Tolerance and Proactive Recovery (*ACM Transactions on Computer Systems*, 2002).
+12. Berge, C. (1989). *Hypergraphs: Combinatorics of Finite Sets*. North-Holland Mathematical Library (extending *Graphs and Hypergraphs*, 1973).
+13. Shirdel, G. H. (2020). Determining the robustness of an interdependent network with a hypergraph model. *Electronic Journal of Graph Theory and Applications (EJGTA)*, 8(1), 120–132.
+14. Amburg, I., Kleinberg, J., & Benson, A. R. (2021). Planted hitting set recovery in hypergraphs. *Journal of Physics: Complexity*, 2(3), 035004.

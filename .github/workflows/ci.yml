@@ -136,7 +136,7 @@ jobs:
           python -m venv /tmp/ailee-wheel-smoke
           /tmp/ailee-wheel-smoke/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.6.0'"
+          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.6.1'"
 
   governance-v930:
     name: v9.3 governance validation
@@ -317,6 +317,7 @@ jobs:
         run: >-
           PYTHONPATH=. python -m pytest -v
           tests/test_kappa2_multidomain_prototype.py
+          tests/test_v10_6_1_empirical_validation.py
           tests/test_v10_5_cfr_remediation.py
           tests/test_wallet_persistent_containment_phase5c.py
           tests/test_wallet_trust_separation_phase5b.py
@@ -330,5 +331,8 @@ jobs:
           PYTHONPATH=. python scripts/phase5e_check_model.py
           PYTHONPATH=. python scripts/phase5f_verify_cfr.py
           PYTHONPATH=. python scripts/phase6_kappa2_verify.py
+          PYTHONPATH=. python scripts/phase6_hypergraph_cut.py
           PYTHONPATH=. python scripts/phase5e_implementation_trace.py
           PYTHONPATH=. python scripts/phase5f_implementation_trace.py
+          PYTHONPATH=. python scripts/phase6_implementation_trace.py
+          PYTHONPATH=. python scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50

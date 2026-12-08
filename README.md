@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.6.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.6.1-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1900,7 +1900,15 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.6.0 (Offline κ ≥ 2 multi-domain prototype, cross-runtime verification & CI)
+### Current: v10.6.1 (Dependency-hypergraph cut solver, cross-runtime differential fuzzing & Phase 6 trace conformance)
+
+This maintenance release builds directly on `v10.6.0` (`3b7f593`) with empirical verification and formal modeling upgrades for peer-review reproducibility:
+- **Executable Dependency-Hypergraph Cut Solver (`scripts/phase6_hypergraph_cut.py`):** Computes exact blast-radius hyperedges $\Phi(d)$ and minimum hitting/covering cuts across baseline `v10.5.0` ($\kappa_{\mathrm{host}}=1$), localhost `v10.6.0` ($\kappa_{\mathrm{host}}=1$ vs. pruned $\kappa_{\mathrm{model}}=2$), target deployment ($\kappa_{\mathrm{deploy}}=2$), and shared cloud-IAM negative control (`1`), archiving [`benchmarks/phase6_hypergraph_cuts.json`](benchmarks/phase6_hypergraph_cuts.json).
+- **Cross-Runtime Differential Fuzzing & Parser Hardening (`scripts/phase6_differential_fuzz.py`, `--batch`):** Streams 1,000 seeded scenarios (400 randomized P2WPKH/P2WSH/P2TR SegWit raw-tx and BIP-174 PSBT envelopes + 600 adversarial mutations across 12 fault families) through Python, pure Rust (`ailee_commitment_check --batch`), and Node.js (`--verify-only --batch`) with `400/400` unanimous digest agreement and `0` silent false accepts, while tightening Node.js `Number.isSafeInteger` and strict hex/base64 rejection (`benchmarks/phase6_differential_fuzz_results.json`).
+- **Direct Phase 6 SMT Trace Conformance (`scripts/phase6_implementation_trace.py`):** Projects 7 live multi-process transitions (`ProcessWitnessDaemon`, `DomainBProcessHandle`, `ProcessIsolatedSigner`, `(R + B)` `T=1` remediation & rotation) onto `verification/phase6_kappa2_multidomain.smt2` (`7/7` `[sat, unsat]`, `benchmarks/phase6_observed_transition_results.json`).
+- **Updated JCEN Manuscript (`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`):** Adopts dependency-hypergraph cut notation, distinguishes $\kappa_{\mathrm{host}}$ / $\kappa_{\mathrm{model}}$ / $\kappa_{\mathrm{deploy}}$, moves code identifiers to Appendix A, expands academic references, and documents the new empirical validation results.
+
+### v10.6.0 (Offline κ ≥ 2 multi-domain prototype, cross-runtime verification & CI)
 
 This release implements and benchmarks the six-part offline multi-domain wallet-governance strengthening prototype (`ailee/domains/wallet_governance/`): OS-isolated `ProcessWitnessDaemon` (`2-of-3` `AF_UNIX` IPC) and independent Node.js `DomainBProcessHandle` (`domain_b_approver_daemon.mjs`), mutual `(R + B)` co-authorization on policy rotation and `T=1` integrity remediation with monotonic nonce/spend watermark preservation, hardware-ready `SignerAdapterProtocol` / `ProcessIsolatedSigner` custody interface plus opt-in macOS Secure Enclave P-256 capability probe, unanimous Python + pure-Rust (`ailee_commitment_check`) + Node.js `CrossRuntimeVerifier`, `verification/phase6_kappa2_multidomain.smt2` (`5/5` safety `unsat`, `2/2` liveness `sat`), and offline Bitcoin Core regtest `2-of-2` P2WSH demonstration without network broadcast. See [Technical Note: Shared-Host Resilience & κ ≥ 2 Strengthening](docs/TECHNICAL_NOTE_SHARED_HOST_RESILIENCE_AND_KAPPA2_STRENGTHENING.md) and [JCEN Manuscript Draft](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
 
@@ -2063,7 +2071,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.6.0},
+  version = {10.6.1},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2108,7 +2116,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.6.0**
+**AILEE Trust Layer v10.6.1**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.
