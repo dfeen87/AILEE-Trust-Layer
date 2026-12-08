@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.6.1-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.6.2-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1900,13 +1900,18 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.6.1 (Dependency-hypergraph cut solver, cross-runtime differential fuzzing & Phase 6 trace conformance)
+### Current: v10.6.2 (Empirical reproducibility & offline container verification)
+
+This release builds on `v10.6.1` and adds a standardized reproduction harness for its archived empirical results.
+- **One-Command & Pinned-Container Reproducibility (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`):** Runs the entire Rust/Node/Python/C++/Z3/hypergraph/trace/1,000-case fuzzer/offline-regtest pipeline and checks exact parity against `benchmarks/*.json`; the pinned multi-arch `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) is built with `docker build -t ailee-repro:v10.6.2 .` and then runs offline via `docker run --rm --network=none ailee-repro:v10.6.2`.
+- **CI & runtime compatibility:** Adds the network-disabled container verification job and extends OpenSSL binary discovery. Independent security auditing and physically separated deployment validation remain outstanding.
+
+### v10.6.1 (Dependency-hypergraph cut solver, cross-runtime differential fuzzing & Phase 6 trace conformance)
 
 This maintenance release builds directly on `v10.6.0` (`3b7f593`) with empirical verification and formal modeling upgrades for peer-review reproducibility:
 - **Executable Dependency-Hypergraph Cut Solver (`scripts/phase6_hypergraph_cut.py`):** Computes exact blast-radius hyperedges $\Phi(d)$ and minimum hitting/covering cuts across baseline `v10.5.0` ($\kappa_{\mathrm{host}}=1$), localhost `v10.6.0` ($\kappa_{\mathrm{host}}=1$ vs. pruned $\kappa_{\mathrm{model}}=2$), target deployment ($\kappa_{\mathrm{deploy}}=2$), and shared cloud-IAM negative control (`1`), archiving [`benchmarks/phase6_hypergraph_cuts.json`](benchmarks/phase6_hypergraph_cuts.json).
 - **Cross-Runtime Differential Fuzzing & Parser Hardening (`scripts/phase6_differential_fuzz.py`, `--batch`):** Streams 1,000 seeded scenarios (400 randomized P2WPKH/P2WSH/P2TR SegWit raw-tx and BIP-174 PSBT envelopes + 600 adversarial mutations across 12 fault families) through Python, pure Rust (`ailee_commitment_check --batch`), and Node.js (`--verify-only --batch`) with `400/400` unanimous digest agreement and `0` silent false accepts, while tightening Node.js `Number.isSafeInteger` and strict hex/base64 rejection (`benchmarks/phase6_differential_fuzz_results.json`).
 - **Direct Phase 6 SMT Trace Conformance (`scripts/phase6_implementation_trace.py`):** Projects 7 live multi-process transitions (`ProcessWitnessDaemon`, `DomainBProcessHandle`, `ProcessIsolatedSigner`, `(R + B)` `T=1` remediation & rotation) onto `verification/phase6_kappa2_multidomain.smt2` (`7/7` `[sat, unsat]`, `benchmarks/phase6_observed_transition_results.json`).
-- **One-Command & Pinned-Container Reproducibility (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`):** Runs the entire Rust/Node/Python/C++/Z3/hypergraph/trace/1,000-case fuzzer/offline-regtest pipeline and checks exact parity against `benchmarks/*.json`; the pinned multi-arch `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) executes offline via `docker build -t ailee-repro:v10.6.1 . && docker run --rm --network=none ailee-repro:v10.6.1`.
 - **Updated JCEN Manuscript (`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`):** Adopts dependency-hypergraph cut notation, distinguishes $\kappa_{\mathrm{host}}$ / $\kappa_{\mathrm{model}}$ / $\kappa_{\mathrm{deploy}}$, moves code identifiers to Appendix A, expands academic references, and documents the new empirical validation results.
 
 ### v10.6.0 (Offline κ ≥ 2 multi-domain prototype, cross-runtime verification & CI)
@@ -2072,7 +2077,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.6.1},
+  version = {10.6.2},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2117,7 +2122,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.6.1**
+**AILEE Trust Layer v10.6.2**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

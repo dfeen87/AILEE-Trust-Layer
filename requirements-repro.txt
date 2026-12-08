@@ -1,4 +1,4 @@
-# Pinned Python environment for deterministic v10.6.1 empirical replication
+# Pinned Python environment for deterministic v10.6.2 empirical replication
 cryptography==51.0.1
 ecdsa==0.19.2
 fastapi==0.165.2

@@ -1,4 +1,4 @@
-"""One-command empirical reproducibility runner for AILEE Trust Layer v10.6.1.
+"""One-command empirical reproducibility runner for AILEE Trust Layer v10.6.2.
 
 Executes Rust, Node.js, C++, Z3 formal models, dependency-hypergraph cut
 enumeration, Phase 5E/5F/6 observed-trace conformance, cross-runtime Python /
@@ -445,7 +445,7 @@ def run_reproduction(
             )
 
     return {
-        "protocol": "ailee-v10.6.1-empirical-reproduction/v1",
+        "protocol": "ailee-v10.6.2-empirical-reproduction/v1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "toolchain": toolchain,
         "fuzz_config": {

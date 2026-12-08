@@ -1,5 +1,17 @@
 # Changelog
 
+### **v10.6.2 — EMPIRICAL REPRODUCIBILITY & OFFLINE CONTAINER VERIFICATION**
+
+**Type:** Reproducibility and release alignment (`10.6.1` → `10.6.2`).
+
+- Adds a one-command empirical reproduction harness (`scripts/reproduce_empirical.sh`, `scripts/reproduce_empirical.py`) with selected field-level parity checks against archived v10.6.1 benchmark artifacts.
+- Adds a version-pinned multi-architecture Docker environment and dependency specifications; build requires network access, while the suite is designed to run with `docker run --rm --network=none ailee-repro:v10.6.2`.
+- Adds the `reproducible-container` CI job and extends OpenSSL discovery for post-quantum runtime compatibility.
+- Aligns active Python, Rust, C++, TypeScript, citation and CI version metadata to `10.6.2`. Preserves historical benchmark artifacts and seed `10601`.
+- Independent security auditing and physical deployment validation remain outstanding; reproduction targets are not new independent security results.
+
+---
+
 ### **v10.6.1 — DEPENDENCY-HYPERGRAPH CUT SOLVER, CROSS-RUNTIME DIFFERENTIAL FUZZING & PHASE 6 TRACE CONFORMANCE**
 
 *Model overlapping dependencies rigorously. Fuzz across runtimes. Verify observed multi-domain traces.*
@@ -14,9 +26,8 @@
   - Runs 1,000 seeded differential cases (`400` randomized P2WPKH/P2WSH/P2TR Bech32/Bech32m raw-tx and BIP-174 PSBT envelopes + `600` adversarial mutations across 12 fault families): **`400/400` unanimous agreement**, **`0` digest mismatches**, and **`0` silent false accepts** (`benchmarks/phase6_differential_fuzz_results.json`).
 - **Direct Phase 6 SMT Observed-Trace Conformance (`scripts/phase6_implementation_trace.py`):**
   - Projects 7 live multi-process governor + Node Domain B + `2-of-3` witness daemon + `ProcessIsolatedSigner` transitions onto `verification/phase6_kappa2_multidomain.smt2` via explicit abstraction $\alpha$ (`7/7` exact `[sat, unsat]`, `benchmarks/phase6_observed_transition_results.json`).
-- **CI, Reproducibility Container & Manuscript (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`, `tests/test_v10_6_1_empirical_validation.py`, `.github/workflows/ci.yml`, `docs/`):**
-  - Adds a one-command reproducibility harness (`scripts/reproduce_empirical.sh` / `scripts/reproduce_empirical.py`) asserting field-level parity against `benchmarks/*.json`, plus a pinned multi-architecture `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) executable completely offline via `docker run --rm --network=none ailee-repro:v10.6.1`.
-  - Adds automated empirical validation pytest suite, integrates hypergraph, differential fuzzing, Phase 6 trace verification, and offline container replication into CI (`kappa2-multidomain` and `reproducible-container`), updates cross-runtime metadata to `10.6.1`, and refactors [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md) with worked hypergraph cuts, fuzzing metrics, Appendix A artifact mapping, and expanded academic references.
+- **CI, Tests & Manuscript (`tests/test_v10_6_1_empirical_validation.py`, `.github/workflows/ci.yml`, `docs/`):**
+  - Adds automated empirical validation pytest suite, integrates hypergraph, differential fuzzing, and Phase 6 trace verification into CI (`kappa2-multidomain`), updates cross-runtime metadata to `10.6.1`, and refactors [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md) with worked hypergraph cuts, fuzzing metrics, Appendix A artifact mapping, and expanded academic references.
 
 ---
 

@@ -1,8 +1,8 @@
 # Pinned, multi-architecture (linux/amd64, linux/arm64) replication container
-# for AILEE Trust Layer v10.6.1 empirical verification.
+# for AILEE Trust Layer v10.6.2 empirical verification.
 #
-# Build: docker build -t ailee-repro:v10.6.1 .
-# Run offline: docker run --rm --network=none ailee-repro:v10.6.1
+# Build: docker build -t ailee-repro:v10.6.2 .
+# Run offline: docker run --rm --network=none ailee-repro:v10.6.2
 
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
