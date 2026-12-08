@@ -1,0 +1,10 @@
+# Pinned Python environment for deterministic v10.6.1 empirical replication
+cryptography==51.0.1
+ecdsa==0.19.2
+fastapi==0.165.2
+httpx==0.29.0
+pytest==9.2.0
+python-multipart==0.0.34
+setuptools==84.2.1
+uvicorn==0.56.0
+wheel==0.48.0

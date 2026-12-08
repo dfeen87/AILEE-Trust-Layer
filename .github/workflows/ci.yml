@@ -336,3 +336,17 @@ jobs:
           PYTHONPATH=. python scripts/phase5f_implementation_trace.py
           PYTHONPATH=. python scripts/phase6_implementation_trace.py
           PYTHONPATH=. python scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50
+
+  reproducible-container:
+    name: Pinned v10.6.1 reproducible container (offline runtime)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build pinned replication container
+        run: docker build -t ailee-repro:v10.6.1 .
+
+      - name: Execute full empirical suite offline
+        run: docker run --rm --network=none ailee-repro:v10.6.1

@@ -80,13 +80,18 @@ def _is_safe_openssl_binary(path_str: str) -> bool:
 def _find_pqc_openssl() -> Optional[str]:
     """Locate an absolute OpenSSL >= 3.5 binary supporting SLH-DSA."""
     candidates = []
+    env_bin = os.environ.get("OPENSSL_BIN", "").strip()
+    if env_bin and Path(env_bin).is_file():
+        candidates.append(env_bin)
     for extra in (
+        "/usr/local/openssl-3.5/bin/openssl",
+        "/usr/local/bin/openssl",
         "/opt/homebrew/opt/openssl@3/bin/openssl",
         "/usr/local/opt/openssl@3/bin/openssl",
         "/Users/donfeeney/miniforge3/bin/openssl",
         "/usr/bin/openssl",
     ):
-        if Path(extra).is_file():
+        if Path(extra).is_file() and extra not in candidates:
             candidates.append(extra)
     which_ssl = shutil.which("openssl")
     if which_ssl and which_ssl not in candidates:
