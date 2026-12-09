@@ -70,6 +70,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
+            requirements-research.txt
             setup.py
 
       - name: Install project and test dependencies
@@ -77,6 +78,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          python -m pip install -r requirements-research.txt
+
+      - name: Install Z3 for research verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -version
 
       - name: Verify dependency integrity
         run: python -m pip check
@@ -136,7 +144,7 @@ jobs:
           python -m venv /tmp/ailee-wheel-smoke
           /tmp/ailee-wheel-smoke/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.7.0'"
+          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.8.0'"
 
   governance-v930:
     name: v9.3 governance validation
@@ -340,7 +348,7 @@ jobs:
           PYTHONPATH=. python scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50
 
   reproducible-container:
-    name: Pinned v10.7.0 reproducible container (offline runtime)
+    name: Pinned v10.8.0 reproducible container (offline runtime)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -348,7 +356,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build pinned replication container
-        run: docker build -t ailee-repro:v10.7.0 .
+        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v10.8.0 .
 
       - name: Execute full empirical suite offline
-        run: docker run --rm --network=none ailee-repro:v10.7.0
+        run: docker run --rm --network=none ailee-repro:v10.8.0

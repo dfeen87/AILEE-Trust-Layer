@@ -1,5 +1,18 @@
 # Changelog
 
+### **v10.8.0 — COMPARATIVE TRUST-DOMAIN ANALYSIS & FORMAL VERIFICATION HARDENING**
+
+**Type:** Additive research and verification release preparation (`10.7.0` → `10.8.0`). No intentional production decision-semantics changes.
+
+- Adds comparative dependency-hypergraph, fault-tree, exhaustive oracle, ROBDD, SMT, and MILP analysis; confirms the ten original structural thresholds under the stated modeling assumptions and distinguishes minimum-cardinality from inclusion-minimal cuts.
+- Adds adversarial semantic, certificate, dependency-completeness and cryptographic failure-conditioning checks. Performance findings remain workload-specific.
+- Preserves the original SMT specification and its two counterexamples (48 UNSAT, 2 SAT in the expanded matrix); adds `verification/phase6_kappa2_multidomain_v2_corrected.smt2` with reported 50 UNSAT, a direct Equation (10) counterexample query UNSAT, and 10/10 SAT non-vacuity checks. Targeted regression tests report three passes (one formal and two implementation tests); the combined research suite previously reported 20 passes. These are author-directed results, not independent assurance or evidence of final release CI.
+- Adds research dependency installation for the Python matrix and offline container, and Python 3.9-compatible bitmask population counting; preserves the core runtime dependency contract and historical benchmark artifacts.
+- Documents the conditional soundness and isolation assumptions, witness payload abstraction, numeric serialization limitation, and unverified production deployment and Bitcoin Layer-1 post-quantum security boundaries. See [formal correction report](docs/PHASE6_FORMAL_CORRECTION_REPORT.md) and [evidence supplement](docs/PHASE4_MANUSCRIPT_EVIDENCE_SUPPLEMENT.md).
+- Synchronizes active package, citation, governance metadata, documentation and release checks to `10.8.0`; preserves prior release history and reproduction protocol identifiers. Final release CI and archival identifiers must be verified before tagging.
+
+---
+
 ### **v10.7.0 — MODELED DEPLOYMENT-GATE HYPERGRAPH & Z3 INFRASTRUCTURE VERIFICATION**
 
 **Type:** Formal deployment-gate verification and release alignment (`10.6.2` → `10.7.0`).
