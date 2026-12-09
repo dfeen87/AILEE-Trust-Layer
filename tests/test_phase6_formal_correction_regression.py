@@ -6,6 +6,7 @@ import contextlib
 from dataclasses import replace
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 import pytest
@@ -27,6 +28,7 @@ from ailee.domains.wallet_governance import (
     create_phase5c_governor,
 )
 from ailee.domains.wallet_governance.pqc_hybrid import _find_pqc_openssl
+from scripts import phase6_formal_correction_verify as formal_correction
 from scripts.phase6_formal_correction_verify import run_formal_correction_verification
 
 
@@ -39,6 +41,20 @@ def _has_env() -> bool:
         and shutil.which("node") is not None
         and shutil.which("z3") is not None
     )
+
+
+def test_formal_correction_source_only_provenance(monkeypatch):
+    """A Git-less source archive must retain verification without inventing a revision."""
+    def no_checkout(*args, **kwargs):
+        raise subprocess.CalledProcessError(128, args[0])
+
+    monkeypatch.setattr(formal_correction.subprocess, "run", no_checkout)
+    monkeypatch.delenv("AILEE_SOURCE_COMMIT", raising=False)
+    assert formal_correction._source_revision() == (None, "unavailable")
+    monkeypatch.setenv("AILEE_SOURCE_COMMIT", "a" * 40)
+    assert formal_correction._source_revision() == ("a" * 40, "declared_build_revision")
+    monkeypatch.setenv("AILEE_SOURCE_COMMIT", "not-a-commit")
+    assert formal_correction._source_revision() == (None, "unavailable")
 
 
 def test_formal_correction_smt_matrix_and_non_vacuity():

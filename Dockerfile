@@ -109,6 +109,9 @@ RUN set -eux; \
 ENV OPENSSL_BIN=/usr/local/openssl-3.5/bin/openssl
 
 # 8. Unprivileged execution user and staged offline workspace
+# Git history stays excluded; optionally record the exact source revision at build time.
+ARG AILEE_SOURCE_COMMIT=""
+ENV AILEE_SOURCE_COMMIT=${AILEE_SOURCE_COMMIT}
 RUN useradd -m -s /bin/bash ailee \
     && chown -R ailee:ailee /usr/local/cargo /usr/local/rustup /opt/venv
 

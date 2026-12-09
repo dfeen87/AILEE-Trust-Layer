@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 ORIG_SMT = Path("verification/phase6_kappa2_multidomain.smt2")
@@ -147,9 +149,32 @@ def _run_non_vacuity_and_liveness(corr_core: str) -> Dict[str, Any]:
     }
 
 
+def _source_revision() -> Tuple[Optional[str], str]:
+    """Record checkout provenance, including source-only offline containers."""
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "--verify", "HEAD"],
+            cwd=Path(__file__).resolve().parents[1],
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        proc = None
+    if proc is not None and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", proc.stdout.strip()):
+        return proc.stdout.strip(), "git"
+    # The container build may explicitly supply the checked-out source revision.
+    # This is declared provenance, not an independently verified Git checkout.
+    declared = os.environ.get("AILEE_SOURCE_COMMIT", "").strip()
+    if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", declared):
+        return declared, "declared_build_revision"
+    return None, "unavailable"
+
+
 def run_formal_correction_verification() -> Dict[str, Any]:
     z3_ver = subprocess.run(["z3", "-version"], text=True, capture_output=True, check=True).stdout.strip()
-    git_head = subprocess.run(["git", "rev-parse", "HEAD"], text=True, capture_output=True, check=True).stdout.strip()
+    git_head, git_head_source = _source_revision()
 
     orig_core = ORIG_SMT.read_text(encoding="utf-8").split("; Check 1:")[0]
     corr_core = CORR_SMT.read_text(encoding="utf-8").split("; Check 1 (UNSAT):")[0]
@@ -183,6 +208,7 @@ def run_formal_correction_verification() -> Dict[str, Any]:
             "python_version": sys.version.split()[0],
             "z3_version": z3_ver,
             "git_head": git_head,
+            "git_head_source": git_head_source,
         },
         "original_spec": {
             "path": str(ORIG_SMT),

@@ -356,7 +356,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build pinned replication container
-        run: docker build -t ailee-repro:v10.8.0 .
+        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v10.8.0 .
 
       - name: Execute full empirical suite offline
         run: docker run --rm --network=none ailee-repro:v10.8.0
