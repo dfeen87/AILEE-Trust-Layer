@@ -190,13 +190,6 @@ def run_trace() -> Dict[str, Any]:
     cut_idx = next(i for i, ln in enumerate(raw_lines) if ln.startswith("; Check 1:"))
     model_prefix = "\n".join(raw_lines[:cut_idx])
 
-    addr_in = _bech32_addr(0x11)
-    addr_dst = _bech32_addr(0x22)
-    addr_chg = _bech32_addr(0x33)
-    addr_in2 = _bech32_addr(0x44)
-    addr_dst2 = _bech32_addr(0x55)
-    addr_chg2 = _bech32_addr(0x66)
-
     rows: List[Dict[str, Any]] = []
     with contextlib.ExitStack() as stack:
         tmp_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="p6-tr-")))
@@ -237,19 +230,7 @@ def run_trace() -> Dict[str, Any]:
                 algorithm="secp256k1-ECDSA-SHA256",
             )
         )
-        pol = create_phase5_policy(
-            require_pq_hybrid=False,
-            min_policy_version=2,
-            daily_velocity_limit_sats=300_000,
-            require_pq_approvers=False,
-            enforce_enrolled_pubkeys=True,
-            enrolled_classical_pubkeys=(sig_c.pubkey_hex, sig_c2.pubkey_hex),
-            require_hybrid_binding=False,
-            require_bound_inputs=True,
-            require_explicit_eval_time=True,
-            require_cross_domain_policy_transition=True,
-            require_cross_domain_remediation=True,
-        )
+        pol = create_default_trace_policy(sig_c.pubkey_hex, sig_c2.pubkey_hex)
         domb = stack.enter_context(
             DomainBProcessHandle.start(
                 socket_path=sock_dir / "domb.sock",
@@ -259,12 +240,73 @@ def run_trace() -> Dict[str, Any]:
                 approvers=(("node-b-1", "Ed25519"), ("node-b-2", "Ed25519")),
             )
         )
+
+        def _stop_w3() -> None:
+            wd3.proc.terminate()
+            wd3.proc.wait(timeout=5)
+
+        return run_trace_on_handles(
+            tmp_dir=tmp_dir,
+            domb=domb,
+            witness_clients=(wd1.client(), wd2.client(), wd3.client()),
+            stop_witness3_fn=_stop_w3,
+            sig_c=sig_c,
+            sig_c2=sig_c2,
+            pol=pol,
+            z3_bin=z3_bin,
+            model_prefix=model_prefix,
+        )
+
+
+def create_default_trace_policy(pubkey_a: str, pubkey_b: str) -> Any:
+    return create_phase5_policy(
+        require_pq_hybrid=False,
+        min_policy_version=2,
+        daily_velocity_limit_sats=300_000,
+        require_pq_approvers=False,
+        enforce_enrolled_pubkeys=True,
+        enrolled_classical_pubkeys=(pubkey_a, pubkey_b),
+        require_hybrid_binding=False,
+        require_bound_inputs=True,
+        require_explicit_eval_time=True,
+        require_cross_domain_policy_transition=True,
+        require_cross_domain_remediation=True,
+    )
+
+
+def run_trace_on_handles(
+    *,
+    tmp_dir: Path,
+    domb: DomainBProcessHandle,
+    witness_clients: Tuple[Any, Any, Any],
+    stop_witness3_fn: Callable[[], None],
+    sig_c: ProcessIsolatedSigner,
+    sig_c2: ProcessIsolatedSigner,
+    pol: Any,
+    z3_bin: Optional[str] = None,
+    model_prefix: Optional[str] = None,
+) -> Dict[str, Any]:
+    if z3_bin is None:
+        z3_bin = _find_z3()
+    if model_prefix is None:
+        raw_lines = MODEL.read_text(encoding="utf-8").splitlines()
+        cut_idx = next(i for i, ln in enumerate(raw_lines) if ln.startswith("; Check 1:"))
+        model_prefix = "\n".join(raw_lines[:cut_idx])
+
+    addr_in = _bech32_addr(0x11)
+    addr_dst = _bech32_addr(0x22)
+    addr_chg = _bech32_addr(0x33)
+    addr_in2 = _bech32_addr(0x44)
+    addr_dst2 = _bech32_addr(0x55)
+    addr_chg2 = _bech32_addr(0x66)
+    rows: List[Dict[str, Any]] = []
+    if True:
         r1 = AsymmetricIntentApprover.generate("p6-rec-1", algorithm=IntentApprovalAlgorithm.SECP256K1_ECDSA)
         r2 = AsymmetricIntentApprover.generate("p6-rec-2", algorithm=IntentApprovalAlgorithm.SECP256K1_ECDSA)
         auth_sec = b"p6t-auth-secret-32-bytes-padding"
         int_key = b"p6t-int-key-32-bytes-padding-001"
         state_dir = tmp_dir / "doma_state"
-        qw = QuorumContinuityWitness((wd1.client(), wd2.client(), wd3.client()), min_quorum=2)
+        qw = QuorumContinuityWitness(witness_clients, min_quorum=2)
         gov = create_phase5c_governor(
             state_dir,
             wallet_id="p6t-wallet",
@@ -330,8 +372,7 @@ def run_trace() -> Dict[str, Any]:
         )
 
         # 2. 1-of-3 witness daemon terminated; 2-of-3 still executes nominal tx #2
-        wd3.proc.terminate()
-        wd3.proc.wait(timeout=5)
+        stop_witness3_fn()
         ins2 = (TxInputSpec("bb" * 32, 0, 4_000_000, ScriptType.P2WPKH_UNEXPOSED, sig_c2.pubkey_hex, addr_in2),)
         outs2 = (
             TxOutputSpec(addr_dst2, 50_000, is_change=False),

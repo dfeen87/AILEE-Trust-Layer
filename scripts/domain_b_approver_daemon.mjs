@@ -11,6 +11,7 @@
 
 import crypto from "node:crypto";
 import net from "node:net";
+import tls from "node:tls";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -946,6 +947,11 @@ function parseArgs(argv) {
     else if (argv[i] === "--batch") args.batch = true;
     else if (argv[i] === "--daemon") args.daemon = true;
     else if (argv[i] === "--socket") args.socket = argv[++i];
+    else if (argv[i] === "--tcp-host") args.tcpHost = argv[++i];
+    else if (argv[i] === "--tcp-port") args.tcpPort = Number(argv[++i]);
+    else if (argv[i] === "--tls-cert") args.tlsCert = argv[++i];
+    else if (argv[i] === "--tls-key") args.tlsKey = argv[++i];
+    else if (argv[i] === "--tls-ca") args.tlsCa = argv[++i];
     else if (argv[i] === "--state-dir") args.stateDir = argv[++i];
     else if (argv[i] === "--config") args.configPath = argv[++i];
   }
@@ -1275,10 +1281,52 @@ function runDaemon(args) {
     return { ok: false, reason: `UNKNOWN_OP:${msg.op}` };
   }
 
-  if (fs.existsSync(args.socket)) {
+  const isTcp = Boolean(args.tcpHost || args.tcpPort !== undefined);
+  let authTokenBuf = null;
+  let lastAuthSeq = 0;
+
+  if (isTcp) {
+    const tokenHex = String(process.env.AILEE_IPC_AUTH_TOKEN_HEX || "").trim();
+    if (!/^[0-9a-fA-F]{64}$/.test(tokenHex)) {
+      throw new Error("AILEE_IPC_AUTH_TOKEN_HEX (32-byte hex) is required for TCP/TLS daemon mode");
+    }
+    if (!args.tlsCert || !args.tlsKey || !args.tlsCa) {
+      throw new Error("--tls-cert, --tls-key, and --tls-ca are required for TCP/TLS daemon mode");
+    }
+    authTokenBuf = Buffer.from(tokenHex, "hex");
+  } else if (args.socket && fs.existsSync(args.socket)) {
     fs.unlinkSync(args.socket);
   }
-  const server = net.createServer((conn) => {
+
+  function decodeRpcLine(line) {
+    if (!isTcp) {
+      return JSON.parse(line);
+    }
+    const env = JSON.parse(line);
+    if (
+      !env ||
+      typeof env.payload_json !== "string" ||
+      !Number.isSafeInteger(env.auth_seq) ||
+      env.auth_seq <= lastAuthSeq ||
+      typeof env.auth_mac !== "string" ||
+      !/^[0-9a-fA-F]{64}$/.test(env.auth_mac)
+    ) {
+      throw new Error("IPC_AUTH_FAILED");
+    }
+    const expected = crypto
+      .createHmac("sha256", authTokenBuf)
+      .update(`${env.auth_seq}:${env.payload_json}`, "utf8")
+      .digest();
+    const provided = Buffer.from(env.auth_mac, "hex");
+    if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
+      throw new Error("IPC_AUTH_FAILED");
+    }
+    lastAuthSeq = env.auth_seq;
+    return JSON.parse(env.payload_json);
+  }
+
+  let server;
+  function onConnection(conn) {
     let buf = "";
     conn.on("data", (chunk) => {
       buf += chunk.toString("utf8");
@@ -1291,7 +1339,7 @@ function runDaemon(args) {
         let resp;
         let shouldShutdown = false;
         try {
-          const req = JSON.parse(line);
+          const req = decodeRpcLine(line);
           resp = handleRpc(req);
           shouldShutdown = req.op === "shutdown";
         } catch (err) {
@@ -1301,18 +1349,47 @@ function runDaemon(args) {
         if (shouldShutdown) {
           conn.end();
           server.close(() => {
-            if (fs.existsSync(args.socket)) fs.unlinkSync(args.socket);
+            if (!isTcp && args.socket && fs.existsSync(args.socket)) fs.unlinkSync(args.socket);
             process.exit(0);
           });
         }
       }
     });
-  });
+  }
 
-  server.listen(args.socket, () => {
-    fs.chmodSync(args.socket, 0o600);
-    process.stdout.write(JSON.stringify({ ready: true, socket: args.socket, pid: process.pid }) + "\n");
-  });
+  if (isTcp) {
+    const listenHost = args.tcpHost || "127.0.0.1";
+    const listenPort = Number.isSafeInteger(args.tcpPort) ? args.tcpPort : 0;
+    server = tls.createServer(
+      {
+        cert: fs.readFileSync(args.tlsCert),
+        key: fs.readFileSync(args.tlsKey),
+        ca: fs.readFileSync(args.tlsCa),
+        requestCert: true,
+        rejectUnauthorized: true,
+        minVersion: "TLSv1.2",
+      },
+      onConnection
+    );
+    server.listen(listenPort, listenHost, () => {
+      const addr = server.address();
+      process.stdout.write(
+        JSON.stringify({
+          ready: true,
+          transport: "tls+hmac",
+          host: addr.address,
+          port: addr.port,
+          pid: process.pid,
+        }) + "\n"
+      );
+    });
+  } else {
+    server = net.createServer(onConnection);
+    server.listen(args.socket, () => {
+      fs.chmodSync(args.socket, 0o600);
+      process.stdout.write(JSON.stringify({ ready: true, transport: "af_unix", socket: args.socket, pid: process.pid }) + "\n");
+    });
+  }
 }
 
 const args = parseArgs(process.argv);

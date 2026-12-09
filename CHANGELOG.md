@@ -1,5 +1,26 @@
 # Changelog
 
+### **v10.7.0 — MODELED DEPLOYMENT-GATE HYPERGRAPH & Z3 INFRASTRUCTURE VERIFICATION**
+
+**Type:** Formal deployment-gate verification and release alignment (`10.6.2` → `10.7.0`).
+
+- **Extended Deployment-Gate Dependency Hypergraph (`scripts/phase6_hypergraph_cut.py`):**
+  - Adds `BAD_SETS_DEPLOY` (incorporating out-of-protocol L1 dual-key extraction `{c_sign_A, c_I}` alongside dual-domain spend, policy rotation, and watermark resets) and `build_deployment_gate_topologies()` / `run_deployment_analysis()`.
+  - Solves `deploy_separated_isolated` (`15` roots across separate physical hosts, HSM/TEE custody vertices `d_hsm_A/B/R`, and independent organizational admins → `minimum_cut_kappa = 2`, `18` minimal size-2 cuts) and four single-root common-mode diagnostic collapses (`deploy_diagnostic_shared_cloud_iam`, `deploy_diagnostic_shared_supply_chain`, `deploy_diagnostic_shared_admin`, `deploy_diagnostic_shared_hsm_vendor` → `minimum_cut_kappa = 1`).
+- **Z3 Target-Deployment Infrastructure SMT Model (`verification/phase6_deploy_architecture.smt2`, `scripts/phase6_deploy_verify.py`):**
+  - Maps explicit infrastructure failure vertices (`fail_host_*`, `fail_hsm_*`, `fail_admin_*`, `fail_cloud_IAM`, `fail_supply_chain`, `fail_shared_admin`, `fail_shared_hsm_vendor`) and HSM enforcement flags (`hsm_enforced_A/B/R`) into domain compromise and raw L1 key extraction predicates (`L1_unauth_direct_spend`).
+  - Verifies `3/3` safety obligations (`unsat`: single-root fault safety $\kappa_{\mathrm{deploy}} \ge 2$ under separation axioms, watermark preservation on `T=1`, and raw L1 key non-extraction across enforced HSMs under dual host compromise) and `7/7` witness/collapse checks (`sat`: 1-witness-host liveness, 2-host collusion tight upper bound $\kappa_{\mathrm{deploy}} = 2$, non-enforced-HSM key extraction, and all 4 size-1 common-mode collapses), archiving `benchmarks/phase6_deployment_modeled_results.json`.
+  - All $\kappa_{\mathrm{deploy}} \ge 2$ results are **Modeled** (conditional on stated physical, HSM, and administrative separation axioms); physical production realization and third-party security auditing remain open external gates.
+- **Authenticated mTLS + HMAC Network Channels & Cross-VM Verification (`ailee/domains/wallet_governance/domain_separation_ipc.py`, `scripts/domain_b_approver_daemon.mjs`, `scripts/phase6_cross_host_verify.py`):**
+  - Extends `ProcessWitnessDaemon`, `ProcessWitnessClient`, `ProcessIsolatedSigner`, and `DomainBProcessHandle` / Node.js Domain B from localhost `AF_UNIX` only to mutually authenticated TLS (`TLSv1.2+`, `CERT_REQUIRED`) with per-request monotonic `HMAC-SHA256` authentication and anti-replay sequence guards (`--tcp-host`, `--tcp-port`, `--tls-cert`, `--tls-key`, `--tls-ca`, `AILEE_IPC_AUTH_TOKEN_HEX`).
+  - Executes both `loopback-tls` and cross-OS `--mode cross-vm` (`Darwin-arm64` host Domain A + 2 witnesses ↔ `Linux aarch64` Ubuntu VM containers running Node.js Domain B and Witness 3 over mTLS TCP), verifying missing-cert/forged-HMAC/replayed-sequence rejection (`3/3`), `7/7` live SMT trace conformance, `20` valid + `10` spoofed network Domain B checks, and `60/10` cross-runtime fuzz parity (`benchmarks/phase6_cross_host_network_results.json`). Explicitly notes that single-workstation VMs share one hypervisor/operator and therefore observe cross-host protocol operation without establishing production $\kappa_{\mathrm{deploy}} \ge 2$.
+- **Device-Local Apple Silicon Secure Enclave `SignerAdapterProtocol` Implementation (`scripts/phase6_secure_enclave_signer.swift`, `SecureEnclaveP256Signer`):**
+  - Wraps real non-exportable `SecureEnclave.P256.Signing.PrivateKey` digest signing on Apple Silicon hosts and verifies returned DER P-256 ECDSA signatures (`hardware_rooted=True`), while explicitly reporting NIST P-256 curve mismatch against Bitcoin `secp256k1` / Phase 5C PQ algorithms and absence of remote CA manufacturer attestation (`remote_hardware_attestation_verified=False`).
+- **Tests, Reproducibility, Docs & Cross-Runtime Sync (`10.7.0`):**
+  - Adds `test_deployment_gate_hypergraph_and_z3_modeled` and `test_authenticated_tls_network_channels_and_enclave_adapter` in `tests/test_v10_6_1_empirical_validation.py`, integrates `scripts/phase6_deploy_verify.py` and `scripts/phase6_cross_host_verify.py --mode loopback-tls` into `scripts/reproduce_empirical.py` (`12/12` parity checks) and `.github/workflows/ci.yml`, updates [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md) (§6 items 2–3 moved to `Proposed / Modeled (partly Observed)` with explicit limits), and synchronizes Python, Rust, C++, TypeScript, `CITATION.cff`, `Dockerfile`, `README.md`, `docs/VERSIONING.md`, and metadata tests to `10.7.0`.
+
+---
+
 ### **v10.6.2 — EMPIRICAL REPRODUCIBILITY & OFFLINE CONTAINER VERIFICATION**
 
 **Type:** Reproducibility and release alignment (`10.6.1` → `10.6.2`).

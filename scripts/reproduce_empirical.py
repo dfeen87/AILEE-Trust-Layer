@@ -1,4 +1,4 @@
-"""One-command empirical reproducibility runner for AILEE Trust Layer v10.6.2.
+"""One-command empirical reproducibility runner for AILEE Trust Layer v10.7.0.
 
 Executes Rust, Node.js, C++, Z3 formal models, dependency-hypergraph cut
 enumeration, Phase 5E/5F/6 observed-trace conformance, cross-runtime Python /
@@ -282,6 +282,24 @@ def run_reproduction(
         parity_checks["hypergraph_cut_solver"] = True
         steps.append(shyp)
 
+        dep_out = tmpdir / "phase6_deployment_modeled.json"
+        sdep = _run_step(
+            "deployment_architecture_modeled",
+            [python_exe, "scripts/phase6_deploy_verify.py", "--json-out", str(dep_out)],
+            json_artifact=dep_out,
+        )
+        ddep = sdep.pop("artifact_data")
+        adep = _load_json(BENCHMARKS_DIR / "phase6_deployment_modeled_results.json")
+        _assert_equal("deploy.all_passed", ddep["all_passed"], True)
+        _assert_equal("deploy.checks", ddep["checks"], adep["checks"])
+        _assert_equal(
+            "deploy.hypergraph_summary",
+            ddep["hypergraph_deployment"]["summary_cuts"],
+            adep["hypergraph_deployment"]["summary_cuts"],
+        )
+        parity_checks["deployment_architecture_modeled"] = True
+        steps.append(sdep)
+
         # 7. Observed implementation traces (Phase 5E, 5F, 6)
         t5e_out = tmpdir / "trace5e.json"
         st5e = _run_step(
@@ -327,6 +345,30 @@ def run_reproduction(
         _assert_equal("trace6.rows", dt6["rows"], at6["rows"])
         parity_checks["trace_phase6"] = True
         steps.append(st6)
+
+        net_out = tmpdir / "phase6_cross_host_network.json"
+        snet = _run_step(
+            "authenticated_tls_network_and_enclave",
+            [
+                python_exe,
+                "scripts/phase6_cross_host_verify.py",
+                "--mode",
+                "loopback-tls",
+                "--json-out",
+                str(net_out),
+            ],
+            json_artifact=net_out,
+        )
+        dnet = snet.pop("artifact_data")
+        anet = _load_json(BENCHMARKS_DIR / "phase6_cross_host_network_results.json")
+        _assert_equal("net.all_passed", dnet["all_passed"], True)
+        _assert_equal("net.auth_negative_probes", dnet["auth_negative_probes"], anet["auth_negative_probes"])
+        _assert_equal("net.trace_steps_verified", dnet["trace_steps_verified"], anet["trace_steps_verified"])
+        _assert_equal("net.trace_all_matched", dnet["trace_all_matched"], True)
+        _assert_equal("net.live_tls_network_fuzz", dnet["live_tls_network_fuzz"], anet["live_tls_network_fuzz"])
+        _assert_equal("net.rows", dnet["rows"], anet["rows"])
+        parity_checks["authenticated_tls_network_and_enclave"] = True
+        steps.append(snet)
 
         # 8. Cross-runtime differential fuzzing
         fuzz_out = tmpdir / "fuzz.json"
@@ -445,7 +487,7 @@ def run_reproduction(
             )
 
     return {
-        "protocol": "ailee-v10.6.2-empirical-reproduction/v1",
+        "protocol": "ailee-v10.7.0-empirical-reproduction/v1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "toolchain": toolchain,
         "fuzz_config": {
