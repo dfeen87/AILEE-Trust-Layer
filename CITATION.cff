@@ -9,7 +9,7 @@ authors:
     given-names: "Don Michael"
     name-suffix: "Jr."
 
-version: "10.6.2"
+version: "10.7.0"
 
 repository-code: "https://github.com/dfeen87/AILEE-Trust-Layer"
 
@@ -43,6 +43,6 @@ preferred-citation:
       given-names: "Don Michael"
       name-suffix: "Jr."
   title: "AILEE Trust Layer"
-  version: "10.6.2"
+  version: "10.7.0"
   year: 2026
   repository-code: "https://github.com/dfeen87/AILEE-Trust-Layer"

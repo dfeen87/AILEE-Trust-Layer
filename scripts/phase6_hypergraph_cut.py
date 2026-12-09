@@ -50,6 +50,10 @@ BAD_SETS_V10_6: Tuple[Tuple[str, FrozenSet[str]], ...] = (
     ("dual_domain_watermark_reset", frozenset({"c_led_A", "c_led_B"})),
 )
 
+BAD_SETS_DEPLOY: Tuple[Tuple[str, FrozenSet[str]], ...] = BAD_SETS_V10_6 + (
+    ("l1_dual_key_extraction", frozenset({"c_sign_A", "c_I"})),
+)
+
 
 @dataclass(frozen=True)
 class TopologySpec:
@@ -199,6 +203,101 @@ def build_reference_topologies() -> Sequence[TopologySpec]:
         TopologySpec("target_separated_deployment", target_deploy_map, BAD_SETS_V10_6),
         TopologySpec("diagnostic_shared_cloud_iam_collapse", shared_cloud_iam_map, BAD_SETS_V10_6),
     )
+
+
+def build_deployment_gate_topologies() -> Sequence[TopologySpec]:
+    """Model Section 6 target-deployment architectures and common-mode collapse controls."""
+    separated = {
+        "c_sign_A": frozenset({"d_host_A", "d_hsm_A", "d_admin_A"}),
+        "c_pq": frozenset({"d_host_A", "d_hsm_A", "d_admin_A"}),
+        "c_gov": frozenset({"d_host_A", "d_admin_A"}),
+        "c_led_A": frozenset({"d_host_A", "d_admin_A"}),
+        "c_I": frozenset({"d_host_B", "d_hsm_B", "d_admin_B"}),
+        "c_parser_B": frozenset({"d_host_B", "d_admin_B"}),
+        "c_led_B": frozenset({"d_host_B", "d_admin_B"}),
+        "c_W1": frozenset({"d_host_W1", "d_hmac_1"}),
+        "c_W2": frozenset({"d_host_W2", "d_hmac_2"}),
+        "c_W3": frozenset({"d_host_W3", "d_hmac_3"}),
+        "c_R": frozenset({"d_host_R", "d_hsm_R", "d_admin_R"}),
+    }
+
+    shared_cloud_iam = {
+        k: (v | frozenset({"d_cloud_IAM"})) if k in ("c_gov", "c_I", "c_led_A", "c_led_B") else v
+        for k, v in separated.items()
+    }
+
+    software_runtime_components = {
+        "c_sign_A",
+        "c_pq",
+        "c_gov",
+        "c_led_A",
+        "c_I",
+        "c_parser_B",
+        "c_led_B",
+        "c_W1",
+        "c_W2",
+        "c_W3",
+    }
+    shared_supply_chain = {
+        k: (v | frozenset({"d_supply_chain"})) if k in software_runtime_components else v
+        for k, v in separated.items()
+    }
+
+    domain_ab_components = {
+        "c_sign_A",
+        "c_pq",
+        "c_gov",
+        "c_led_A",
+        "c_I",
+        "c_parser_B",
+        "c_led_B",
+    }
+    shared_admin = {
+        k: (
+            (v - frozenset({"d_admin_A", "d_admin_B"})) | frozenset({"d_admin_shared"})
+            if k in domain_ab_components
+            else v
+        )
+        for k, v in separated.items()
+    }
+
+    hsm_components = {"c_sign_A", "c_pq", "c_I", "c_R"}
+    shared_hsm_vendor = {
+        k: (
+            (v - frozenset({"d_hsm_A", "d_hsm_B", "d_hsm_R"})) | frozenset({"d_hsm_shared"})
+            if k in hsm_components
+            else v
+        )
+        for k, v in separated.items()
+    }
+
+    return (
+        TopologySpec("deploy_separated_isolated", separated, BAD_SETS_DEPLOY),
+        TopologySpec("deploy_diagnostic_shared_cloud_iam", shared_cloud_iam, BAD_SETS_DEPLOY),
+        TopologySpec("deploy_diagnostic_shared_supply_chain", shared_supply_chain, BAD_SETS_DEPLOY),
+        TopologySpec("deploy_diagnostic_shared_admin", shared_admin, BAD_SETS_DEPLOY),
+        TopologySpec("deploy_diagnostic_shared_hsm_vendor", shared_hsm_vendor, BAD_SETS_DEPLOY),
+    )
+
+
+def run_deployment_analysis() -> Dict[str, object]:
+    """Solve exact minimal cuts for Section 6 target-deployment architectures."""
+    topologies = [solve_topology_cut(spec) for spec in build_deployment_gate_topologies()]
+    summary = {t["name"]: t["minimum_cut_kappa"] for t in topologies}
+    expected = {
+        "deploy_separated_isolated": 2,
+        "deploy_diagnostic_shared_cloud_iam": 1,
+        "deploy_diagnostic_shared_supply_chain": 1,
+        "deploy_diagnostic_shared_admin": 1,
+        "deploy_diagnostic_shared_hsm_vendor": 1,
+    }
+    return {
+        "protocol": "phase6-deployment-hypergraph-cut/v1",
+        "scope": "modeled under stated physical/HSM/administrative separation axioms",
+        "all_expected_cuts_matched": summary == expected,
+        "summary_cuts": summary,
+        "topologies": topologies,
+    }
 
 
 def run_analysis() -> Dict[str, object]:

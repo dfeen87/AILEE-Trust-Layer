@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.6.2-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.7.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1900,10 +1900,18 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.6.2 (Empirical reproducibility & offline container verification)
+### Current: v10.7.0 (Modeled §6 deployment gates, mTLS+HMAC cross-host channels & Enclave P-256 adapter)
+
+This minor release extends `v10.6.2` (`3b0866c`) with formal §6 deployment-gate modeling, mutually authenticated cross-host/cross-VM network IPC, and a device-local Apple Silicon Secure Enclave `SignerAdapterProtocol` implementation:
+- **Deployment-Gate Hypergraph & Z3 Infrastructure Verification (`scripts/phase6_deploy_verify.py`, `verification/phase6_deploy_architecture.smt2`):** Extends `scripts/phase6_hypergraph_cut.py` and Z3 `QF_LIA` modeling with explicit physical host (`host_A/B/R/W1..3`), HSM/TEE (`hsm_A/B/R`), independent admin (`admin_A/B/R`), and common-mode collapse vertices (`cloud_IAM`, `supply_chain`, `shared_admin`, `shared_hsm_vendor`), verifying `3/3` safety `unsat`, `7/7` witness/collapse `sat`, and `5/5` deployment hypergraph cuts (`deploy_separated_isolated = 2` vs. size-`1` common-mode collapses) in `benchmarks/phase6_deployment_modeled_results.json`.
+- **Authenticated mTLS + HMAC Network IPC & Cross-VM Verification (`scripts/phase6_cross_host_verify.py`, `domain_separation_ipc.py`, `domain_b_approver_daemon.mjs`):** Adds mutually authenticated TLS + monotonic `HMAC-SHA256` network transport alongside `AF_UNIX` across witnesses, Domain B, and `ProcessIsolatedSigner`, verified in both `loopback-tls` and cross-OS `--mode cross-vm` (`Darwin-arm64` host ↔ `Linux aarch64` container VM) (`benchmarks/phase6_cross_host_network_results.json`), while noting single-workstation VM co-tenancy does not prove production $\kappa_{\mathrm{deploy}} \ge 2$.
+- **Device-Local Secure Enclave P-256 Adapter (`scripts/phase6_secure_enclave_signer.swift`, `SecureEnclaveP256Signer`):** Demonstrates non-exportable Apple Silicon P-256 hardware signing across the `SignerAdapterProtocol` boundary (`hardware_rooted=True`), explicitly noting NIST P-256 curve mismatch against `secp256k1`/FIPS 204/205 and lack of remote manufacturer CA attestation (`remote_hardware_attestation_verified=False`).
+- **Reproducibility & Container Integration:** Wires `scripts/phase6_deploy_verify.py` and `scripts/phase6_cross_host_verify.py --mode loopback-tls` into `scripts/reproduce_empirical.sh`, `tests/test_v10_6_1_empirical_validation.py`, and `.github/workflows/ci.yml` (`ailee-repro:v10.7.0`), updating [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
+
+### v10.6.2 (Empirical reproducibility & offline container verification)
 
 This release builds on `v10.6.1` and adds a standardized reproduction harness for its archived empirical results.
-- **One-Command & Pinned-Container Reproducibility (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`):** Runs the entire Rust/Node/Python/C++/Z3/hypergraph/trace/1,000-case fuzzer/offline-regtest pipeline and checks exact parity against `benchmarks/*.json`; the pinned multi-arch `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) is built with `docker build -t ailee-repro:v10.6.2 .` and then runs offline via `docker run --rm --network=none ailee-repro:v10.6.2`.
+- **One-Command & Pinned-Container Reproducibility (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`):** Runs the entire Rust/Node/Python/C++/Z3/hypergraph/trace/1,000-case fuzzer/offline-regtest pipeline and checks exact parity against `benchmarks/*.json`; the pinned multi-arch `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) is built cleanly and runs offline via `docker run --rm --network=none`.
 - **CI & runtime compatibility:** Adds the network-disabled container verification job and extends OpenSSL binary discovery. Independent security auditing and physically separated deployment validation remain outstanding.
 
 ### v10.6.1 (Dependency-hypergraph cut solver, cross-runtime differential fuzzing & Phase 6 trace conformance)
@@ -2077,7 +2085,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.6.2},
+  version = {10.7.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2122,7 +2130,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.6.2**
+**AILEE Trust Layer v10.7.0**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

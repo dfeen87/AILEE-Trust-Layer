@@ -177,3 +177,54 @@ def test_phase6_kappa2_observed_trace_conformance():
     rep = phase6_implementation_trace.run_trace()
     assert rep["all_matched"] is True
     assert rep["steps_verified"] == 7
+
+
+@pytest.mark.skipif(
+    not _has_z3(),
+    reason="Requires z3 binary",
+)
+def test_deployment_gate_hypergraph_and_z3_modeled():
+    from scripts import phase6_deploy_verify, phase6_hypergraph_cut
+
+    hyp = phase6_hypergraph_cut.run_deployment_analysis()
+    assert hyp["all_expected_cuts_matched"] is True
+    assert hyp["summary_cuts"] == {
+        "deploy_separated_isolated": 2,
+        "deploy_diagnostic_shared_cloud_iam": 1,
+        "deploy_diagnostic_shared_supply_chain": 1,
+        "deploy_diagnostic_shared_admin": 1,
+        "deploy_diagnostic_shared_hsm_vendor": 1,
+    }
+
+    dep = phase6_deploy_verify.run_verification()
+    assert dep["all_passed"] is True
+    assert dep["smt_passed"] is True
+    assert dep["safety_unsat_count"] == 3 and dep["safety_total"] == 3
+    assert dep["witness_sat_count"] == 7 and dep["witness_total"] == 7
+    assert dep["checks"]["deploy_single_infra_fault_cannot_unauth_exec_or_rotate"] == "unsat"
+    assert dep["checks"]["deploy_dual_host_fault_blocked_from_raw_l1_key_extraction"] == "unsat"
+    assert dep["checks"]["deploy_collapse_shared_cloud_iam_cut_1"] == "sat"
+    assert dep["checks"]["deploy_collapse_shared_supply_chain_cut_1"] == "sat"
+    assert dep["checks"]["deploy_collapse_shared_admin_cut_1"] == "sat"
+    assert dep["checks"]["deploy_collapse_shared_hsm_vendor_cut_1"] == "sat"
+
+
+@pytest.mark.skipif(
+    not (_has_z3() and _has_node_and_rust() and shutil.which("openssl") is not None),
+    reason="Requires z3, node, Rust verifier binary, and openssl",
+)
+def test_authenticated_tls_network_channels_and_enclave_adapter():
+    from scripts import phase6_cross_host_verify
+
+    rep = phase6_cross_host_verify.run_verification(mode="loopback-tls")
+    assert rep["all_passed"] is True
+    assert rep["proves_kappa_deploy_ge_2"] is False
+    assert rep["auth_negative_probes"] == {
+        "rejected_missing_client_cert": True,
+        "rejected_forged_hmac": True,
+        "rejected_replayed_seq": True,
+    }
+    assert rep["trace_steps_verified"] == 7
+    assert rep["trace_all_matched"] is True
+    assert rep["live_tls_network_fuzz"]["passed"] is True
+    assert rep["cross_runtime_fuzz_passed"] is True
