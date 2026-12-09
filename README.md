@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.7.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-10.8.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1900,7 +1900,11 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.7.0 (Modeled §6 deployment gates, mTLS+HMAC cross-host channels & Enclave P-256 adapter)
+### Current: v10.8.0 (Comparative trust-domain analysis & formal verification hardening)
+
+This additive research release extends `v10.7.0` with comparative solver infrastructure, adversarial verification and a separately versioned correction of the Equation (10) symbolic specification. The original ten structural thresholds were reproduced; the expanded original SMT matrix returned 48 UNSAT and two SAT, and the corrected matrix returned 50 UNSAT, with a direct Equation (10) counterexample query UNSAT and all ten fault configurations SAT for non-vacuity. The corrected results are conditional on the encoded authorization, cryptographic soundness and isolation assumptions; they do not establish production deployment independence, full implementation refinement or Bitcoin Layer-1 post-quantum security. See [Phase III audit](docs/COMPARATIVE_TRUST_DOMAIN_PHASE3_AUDIT.md), [formal correction report](docs/PHASE6_FORMAL_CORRECTION_REPORT.md) and [manuscript evidence supplement](docs/PHASE4_MANUSCRIPT_EVIDENCE_SUPPLEMENT.md). Historical specifications and archived results remain unchanged.
+
+### v10.7.0 (Modeled §6 deployment gates, mTLS+HMAC cross-host channels & Enclave P-256 adapter)
 
 This minor release extends `v10.6.2` (`3b0866c`) with formal §6 deployment-gate modeling, mutually authenticated cross-host/cross-VM network IPC, and a device-local Apple Silicon Secure Enclave `SignerAdapterProtocol` implementation:
 - **Deployment-Gate Hypergraph & Z3 Infrastructure Verification (`scripts/phase6_deploy_verify.py`, `verification/phase6_deploy_architecture.smt2`):** Extends `scripts/phase6_hypergraph_cut.py` and Z3 `QF_LIA` modeling with explicit physical host (`host_A/B/R/W1..3`), HSM/TEE (`hsm_A/B/R`), independent admin (`admin_A/B/R`), and common-mode collapse vertices (`cloud_IAM`, `supply_chain`, `shared_admin`, `shared_hsm_vendor`), verifying `3/3` safety `unsat`, `7/7` witness/collapse `sat`, and `5/5` deployment hypergraph cuts (`deploy_separated_isolated = 2` vs. size-`1` common-mode collapses) in `benchmarks/phase6_deployment_modeled_results.json`.
@@ -2085,7 +2089,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.7.0},
+  version = {10.8.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2130,7 +2134,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.7.0**
+**AILEE Trust Layer v10.8.0**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

@@ -1,8 +1,8 @@
 # Pinned, multi-architecture (linux/amd64, linux/arm64) replication container
-# for AILEE Trust Layer v10.7.0 empirical verification.
+# for AILEE Trust Layer v10.8.0 empirical verification.
 #
-# Build: docker build -t ailee-repro:v10.7.0 .
-# Run offline: docker run --rm --network=none ailee-repro:v10.7.0
+# Build: docker build -t ailee-repro:v10.8.0 .
+# Run offline: docker run --rm --network=none ailee-repro:v10.8.0
 
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
@@ -86,11 +86,12 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- \
 
 # 6. Pinned Python environment
 COPY requirements-repro.txt /tmp/requirements-repro.txt
+COPY requirements-research.txt /tmp/requirements-research.txt
 RUN python3 -m venv "${VIRTUAL_ENV}" \
     && python3 -m pip install --no-cache-dir --upgrade "pip>=24.0" \
-    && python3 -m pip install --no-cache-dir -r /tmp/requirements-repro.txt \
+    && python3 -m pip install --no-cache-dir -r /tmp/requirements-repro.txt -r /tmp/requirements-research.txt \
     && python3 -m pip check \
-    && rm -f /tmp/requirements-repro.txt
+    && rm -f /tmp/requirements-repro.txt /tmp/requirements-research.txt
 
 # 7. Pinned OpenSSL 3.5.0 CLI (FIPS 204 ML-DSA / FIPS 205 SLH-DSA; isolated prefix)
 RUN set -eux; \
@@ -108,6 +109,9 @@ RUN set -eux; \
 ENV OPENSSL_BIN=/usr/local/openssl-3.5/bin/openssl
 
 # 8. Unprivileged execution user and staged offline workspace
+# Git history stays excluded; optionally record the exact source revision at build time.
+ARG AILEE_SOURCE_COMMIT=""
+ENV AILEE_SOURCE_COMMIT=${AILEE_SOURCE_COMMIT}
 RUN useradd -m -s /bin/bash ailee \
     && chown -R ailee:ailee /usr/local/cargo /usr/local/rustup /opt/venv
 

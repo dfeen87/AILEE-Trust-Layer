@@ -8,7 +8,7 @@ import ailee
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_VERSION = "10.7.0"
+EXPECTED_VERSION = "10.8.0"
 
 
 def _text(path: str) -> str:

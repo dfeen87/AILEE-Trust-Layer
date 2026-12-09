@@ -70,8 +70,12 @@ def _run_step(
     )
     elapsed = round(time.perf_counter() - started, 3)
     if proc.returncode != 0:
-        tail = "\n".join((proc.stdout + "\n" + proc.stderr).strip().splitlines()[-30:])
-        raise RuntimeError(f"Step '{name}' failed (exit {proc.returncode}):\n{tail}")
+        # Keep pytest failure tracebacks as well as the final summary; a long
+        # warnings section otherwise hides the actual cause in CI logs.
+        output = (proc.stdout + "\n" + proc.stderr).strip().splitlines()
+        failure_start = next((i for i, line in enumerate(output) if "=== FAILURES ===" in line or "=== ERRORS ===" in line), None)
+        diagnostics = output[failure_start:failure_start + 180] + output[-30:] if failure_start is not None else output[-100:]
+        raise RuntimeError(f"Step '{name}' failed (exit {proc.returncode}):\n" + "\n".join(diagnostics))
     payload: Dict[str, Any] = {
         "name": name,
         "command": " ".join(cmd),
