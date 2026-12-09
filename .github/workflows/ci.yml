@@ -70,6 +70,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
+            requirements-research.txt
             setup.py
 
       - name: Install project and test dependencies
@@ -77,6 +78,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          python -m pip install -r requirements-research.txt
+
+      - name: Install Z3 for research verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -version
 
       - name: Verify dependency integrity
         run: python -m pip check

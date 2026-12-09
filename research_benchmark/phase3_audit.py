@@ -36,6 +36,10 @@ from .solvers_phase2 import (
 # 1. Separately Derived Independent Exhaustive Oracle (Bitmask Truth Table)
 # ---------------------------------------------------------------------------
 
+# int.bit_count was introduced in Python 3.10; retain exact popcount on 3.9.
+_popcount = getattr(int, "bit_count", lambda value: bin(value).count("1"))
+
+
 class IndependentExhaustiveOracle:
     """Separately derived exhaustive truth-table oracle over 2^n bitmasks.
 
@@ -81,7 +85,7 @@ class IndependentExhaustiveOracle:
         for mask in range(1 << n):
             if fn(mask):
                 sat_masks.append(mask)
-                w = mask.bit_count()
+                w = _popcount(mask)
                 assignment = tuple(vars_sorted[i] for i in range(n) if (mask & (1 << i)))
                 if min_w is None or w < min_w:
                     min_w = w
@@ -93,13 +97,13 @@ class IndependentExhaustiveOracle:
         exists_at_k = False
         none_below_k = True
         if min_w is not None:
-            exists_at_k = any(m.bit_count() == min_w for m in sat_masks)
-            none_below_k = not any(m.bit_count() < min_w for m in sat_masks)
+            exists_at_k = any(_popcount(m) == min_w for m in sat_masks)
+            none_below_k = not any(_popcount(m) < min_w for m in sat_masks)
 
         # Compute inclusion-minimal positive subsets (for monotone models, exact MCS)
         inclusion_minimal: List[Tuple[str, ...]] = []
         if top.is_monotone():
-            sat_sorted = sorted(sat_masks, key=lambda m: (m.bit_count(), m))
+            sat_sorted = sorted(sat_masks, key=lambda m: (_popcount(m), m))
             minimal_masks: List[int] = []
             for m in sat_sorted:
                 if not any((mm & m) == mm for mm in minimal_masks):

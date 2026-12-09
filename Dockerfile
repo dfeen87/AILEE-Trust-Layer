@@ -86,11 +86,12 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- \
 
 # 6. Pinned Python environment
 COPY requirements-repro.txt /tmp/requirements-repro.txt
+COPY requirements-research.txt /tmp/requirements-research.txt
 RUN python3 -m venv "${VIRTUAL_ENV}" \
     && python3 -m pip install --no-cache-dir --upgrade "pip>=24.0" \
-    && python3 -m pip install --no-cache-dir -r /tmp/requirements-repro.txt \
+    && python3 -m pip install --no-cache-dir -r /tmp/requirements-repro.txt -r /tmp/requirements-research.txt \
     && python3 -m pip check \
-    && rm -f /tmp/requirements-repro.txt
+    && rm -f /tmp/requirements-repro.txt /tmp/requirements-research.txt
 
 # 7. Pinned OpenSSL 3.5.0 CLI (FIPS 204 ML-DSA / FIPS 205 SLH-DSA; isolated prefix)
 RUN set -eux; \
