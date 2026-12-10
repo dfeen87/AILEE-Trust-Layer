@@ -223,7 +223,9 @@ class BufReader {
     this.pos = 0;
   }
   readBytes(n) {
-    if (this.pos + n > this.buf.length) throw new Error("Unexpected EOF");
+    if (!Number.isSafeInteger(n) || n < 0 || n > this.buf.length - this.pos) {
+      throw new Error("Unexpected EOF or invalid length");
+    }
     const s = this.buf.subarray(this.pos, this.pos + n);
     this.pos += n;
     return s;
@@ -251,13 +253,13 @@ class BufReader {
   readVarInt() {
     const prefix = this.readU8();
     if (prefix < 0xfd) return prefix;
-    if (prefix === 0xfd) {
-      const v = this.buf.readUInt16LE(this.pos);
-      this.pos += 2;
-      return v;
-    }
-    if (prefix === 0xfe) return this.readU32LE();
-    return this.readU64LE();
+    let value;
+    if (prefix === 0xfd) value = this.readBytes(2).readUInt16LE(0);
+    else if (prefix === 0xfe) value = this.readU32LE();
+    else value = this.readU64LE();
+    const minimum = prefix === 0xfd ? 253 : prefix === 0xfe ? 65536 : 4294967296;
+    if (value < minimum) throw new Error("Noncanonical CompactSize");
+    return value;
   }
 }
 
@@ -265,8 +267,8 @@ function parseRawBitcoinTx(hexStr, network) {
   if (typeof hexStr !== "string") {
     throw new Error("Raw transaction hex must be a string");
   }
-  const cleanHex = hexStr.trim();
-  if (!cleanHex || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
+  const cleanHex = hexStr;
+  if (!cleanHex || cleanHex.length > 2000000 || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
     throw new Error("Invalid hex encoding in raw transaction");
   }
   const buf = Buffer.from(cleanHex, "hex");
@@ -281,7 +283,7 @@ function parseRawBitcoinTx(hexStr, network) {
     bodyStart = r.pos;
     vinCount = r.readVarInt();
   }
-  if (vinCount <= 0) {
+  if (vinCount <= 0 || vinCount > Math.floor(buf.length / 41)) {
     throw new Error("Raw transaction must have >= 1 input");
   }
   const inputs = [];
@@ -295,7 +297,7 @@ function parseRawBitcoinTx(hexStr, network) {
     inputs.push({ txid, vout, scriptSigHex: scriptSig.toString("hex"), sequence });
   }
   const voutCount = r.readVarInt();
-  if (voutCount <= 0) {
+  if (voutCount <= 0 || voutCount > Math.floor(buf.length / 9)) {
     throw new Error("Raw transaction must have >= 1 output");
   }
   const outputs = [];
@@ -311,13 +313,16 @@ function parseRawBitcoinTx(hexStr, network) {
   }
   const bodyEnd = r.pos;
   if (segwit) {
+    let anyWitness = false;
     for (let i = 0; i < vinCount; i++) {
       const nItems = r.readVarInt();
+      if (nItems > buf.length - r.pos) throw new Error("Invalid witness count");
+      anyWitness ||= nItems > 0;
       for (let j = 0; j < nItems; j++) {
-        const itemLen = r.readVarInt();
-        r.readBytes(itemLen);
+        r.readBytes(r.readVarInt());
       }
     }
+    if (!anyWitness) throw new Error("Superfluous witness marker");
   }
   const locktime = r.readU32LE();
   if (r.pos !== buf.length) {
@@ -333,63 +338,66 @@ function parseRawBitcoinTx(hexStr, network) {
 }
 
 function parsePsbtBase64(b64Str, network) {
-  if (typeof b64Str !== "string") {
-    throw new Error("PSBT must be a base64 string");
+  if (typeof b64Str !== "string" || !b64Str || b64Str.length > 100000 ||
+      b64Str.length % 4 !== 0 || !/^[A-Za-z0-9+/=]+$/.test(b64Str)) {
+    throw new Error("Invalid PSBT base64");
   }
-  const cleanB64 = b64Str.trim();
-  if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64) || cleanB64.length % 4 !== 0) {
-    throw new Error("Invalid base64 encoding in PSBT");
-  }
-  const buf = Buffer.from(cleanB64, "base64");
+  const buf = Buffer.from(b64Str, "base64");
+  if (buf.toString("base64") !== b64Str) throw new Error("Noncanonical PSBT base64");
   const r = new BufReader(buf);
-  const magic = r.readBytes(5);
-  if (!magic.equals(Buffer.from([0x70, 0x73, 0x62, 0x74, 0xff]))) {
+  if (!r.readBytes(5).equals(Buffer.from([0x70, 0x73, 0x62, 0x74, 0xff]))) {
     throw new Error("Invalid PSBT magic header");
   }
-  let unsignedTxHex = null;
-  const globalKeys = new Set();
-  while (true) {
-    const keyLen = r.readVarInt();
-    if (keyLen === 0) break;
-    const key = r.readBytes(keyLen);
-    const valLen = r.readVarInt();
-    const val = r.readBytes(valLen);
-    const keyHex = key.toString("hex");
-    if (globalKeys.has(keyHex)) throw new Error("Duplicate PSBT global key");
-    globalKeys.add(keyHex);
-    if (key[0] === 0x00) {
-      if (key.length !== 1) throw new Error("Invalid unsigned transaction key");
-      unsignedTxHex = val.toString("hex");
-    }
-    if (key[0] === 0xfb && (key.length !== 1 || !val.equals(Buffer.alloc(4)))) {
-      throw new Error("Unsupported PSBT version");
+  function readMap(kind) {
+    const entries = new Map();
+    const prohibited = {global: [2,3,4,5,6], input: [14,15,16,17,18], output: [3,4]}[kind];
+    const singletons = {global: [0,251], input: [0,1,3,4,5,7,8,9,19,23,24], output: [0,1,5,6]}[kind];
+    while (true) {
+      const size = r.readVarInt();
+      if (size === 0) return entries;
+      const key = r.readBytes(size);
+      const keyHex = key.toString("hex");
+      if (entries.has(keyHex)) throw new Error("Duplicate PSBT map key");
+      const kr = new BufReader(key);
+      const typ = kr.readVarInt();
+      if (prohibited.includes(typ)) throw new Error("PSBT v2 field forbidden");
+      if (singletons.includes(typ) && kr.pos !== key.length) throw new Error("Invalid singleton key");
+      const val = r.readBytes(r.readVarInt());
+      entries.set(keyHex, val);
+      if (kind === "input" && typ === 1) {
+        const ur = new BufReader(val);
+        if (ur.readU64LE() > 2100000000000000) throw new Error("Invalid witness UTXO amount");
+        ur.readBytes(ur.readVarInt());
+        if (ur.pos !== val.length) throw new Error("Trailing witness UTXO bytes");
+      }
+      if (kind === "input" && typ === 3 && val.length !== 4) {
+        throw new Error("Invalid sighash length");
+      }
+      if (kind === "input" && typ === 8) {
+        const wr = new BufReader(val);
+        const count = wr.readVarInt();
+        if (count > val.length) throw new Error("Invalid final witness count");
+        for (let i = 0; i < count; i++) wr.readBytes(wr.readVarInt());
+        if (wr.pos !== val.length) throw new Error("Trailing final witness bytes");
+      }
     }
   }
-  if (!unsignedTxHex) throw new Error("PSBT missing global unsigned tx");
-  const parsedTx = parseRawBitcoinTx(unsignedTxHex, network);
+  const globals = readMap("global");
+  const unsigned = globals.get("00");
+  if (!unsigned) throw new Error("PSBT missing global unsigned tx");
+  if (globals.has("fb") && !globals.get("fb").equals(Buffer.alloc(4))) {
+    throw new Error("Unsupported PSBT version");
+  }
+  const parsedTx = parseRawBitcoinTx(unsigned.toString("hex"), network);
   if (parsedTx.segwit || parsedTx.inputs.some(i => i.scriptSigHex !== "")) {
     throw new Error("Invalid PSBT unsigned serialization");
   }
-  const inputUtxoAmounts = [];
-  for (let i = 0; i < parsedTx.inputs.length; i++) {
-    let witnessAmount = null;
-    while (true) {
-      const keyLen = r.readVarInt();
-      if (keyLen === 0) break;
-      const key = r.readBytes(keyLen);
-      const valLen = r.readVarInt();
-      const val = r.readBytes(valLen);
-      if (key[0] === 0x01 && key.length === 1 && val.length >= 8) {
-        const lowAmount = val.readBigUInt64LE(0);
-        const nVal = Number(lowAmount);
-        if (!Number.isSafeInteger(nVal)) {
-          throw new Error("PSBT witness_utxo satoshi overflow");
-        }
-        witnessAmount = nVal;
-      }
-    }
-    inputUtxoAmounts.push(witnessAmount);
-  }
+  const inputUtxoAmounts = parsedTx.inputs.map(() => {
+    const val = readMap("input").get("01");
+    return val ? Number(val.readBigUInt64LE(0)) : null;
+  });
+  for (const _ of parsedTx.outputs) readMap("output");
+  if (r.pos !== buf.length) throw new Error("Trailing PSBT bytes");
   return { ...parsedTx, inputUtxoAmounts };
 }
 

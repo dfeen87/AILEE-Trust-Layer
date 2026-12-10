@@ -134,59 +134,104 @@ def _is_hex_64(value: object) -> bool:
 
 
 def _unsigned_psbt_txid(psbt: str) -> str:
-    """Hash the BIP-174 v0 global unsigned transaction, not an RPC assertion.
+    """Validate the v0 PSBT map envelope and hash its unsigned transaction.
 
-    This is a bounded global-map reader, not a complete PSBT validator.
-    Bitcoin Core and the other verification layers still validate the PSBT.
+    Unknown keys are opaque, as permitted by BIP-174; Bitcoin Core remains
+    responsible for the semantics of PSBT fields and consensus validation.
     """
-    if type(psbt) is not str or not 0 < len(psbt) <= MAX_PSBT_BASE64_LENGTH:
-        raise PSBTValidationError("invalid_psbt_length_or_type")
+    _require(type(psbt) is str and 0 < len(psbt) <= MAX_PSBT_BASE64_LENGTH,
+             "invalid_psbt_length_or_type")
     try:
         raw = base64.b64decode(psbt, validate=True)
     except (ValueError, TypeError) as exc:
         raise PSBTValidationError("invalid_psbt_base64") from exc
+    _require(base64.b64encode(raw).decode("ascii") == psbt,
+             "noncanonical_psbt_base64")
     _require(raw.startswith(b"psbt\xff"), "invalid_psbt_magic")
-    pos = 5
 
-    def read(n: int) -> bytes:
-        nonlocal pos
-        _require(n <= len(raw) - pos, "truncated_psbt_global_map")
-        data = raw[pos:pos + n]
-        pos += n
-        return data
+    def reader(data: bytes):
+        pos = 0
 
-    def compact_size() -> int:
-        prefix = read(1)[0]
-        if prefix < 253:
-            return prefix
-        width = {253: 2, 254: 4, 255: 8}[prefix]
-        value = int.from_bytes(read(width), "little")
-        _require(value >= {2: 253, 4: 65536, 8: 4294967296}[width],
-                 "noncanonical_psbt_compact_size")
-        return value
+        def read(n: int) -> bytes:
+            nonlocal pos
+            _require(0 <= n <= len(data) - pos, "truncated_psbt_structure")
+            value = data[pos:pos + n]
+            pos += n
+            return value
 
-    seen = set()
-    unsigned = None
-    while True:
-        size = compact_size()
-        if size == 0:
-            break
-        key = read(size)
-        _require(key not in seen, "duplicate_psbt_global_key")
-        seen.add(key)
-        value = read(compact_size())
-        if key[0] == 0:
-            _require(key == b"\x00", "invalid_psbt_unsigned_tx_key")
-            unsigned = value
-        elif key[0] == 0xfb:
-            _require(key == b"\xfb" and value == b"\x00" * 4,
-                     "unsupported_psbt_version")
+        def compact() -> int:
+            prefix = read(1)[0]
+            if prefix < 253:
+                return prefix
+            width = {253: 2, 254: 4, 255: 8}[prefix]
+            value = int.from_bytes(read(width), "little")
+            _require(value >= {2: 253, 4: 65536, 8: 4294967296}[width],
+                     "noncanonical_psbt_compact_size")
+            return value
+
+        return read, compact, lambda: pos == len(data)
+
+    read, compact, at_end = reader(raw[5:])
+
+    def read_map(kind: str):
+        entries = {}
+        prohibited = {"global": {2, 3, 4, 5, 6},
+                      "input": {14, 15, 16, 17, 18},
+                      "output": {3, 4}}[kind]
+        singletons = {"global": {0, 251},
+                      "input": {0, 1, 3, 4, 5, 7, 8, 9, 19, 23, 24},
+                      "output": {0, 1, 5, 6}}[kind]
+        while True:
+            size = compact()
+            if size == 0:
+                return entries
+            key = read(size)
+            _require(key not in entries, "duplicate_psbt_map_key")
+            _, key_type, key_end = reader(key)
+            typ = key_type()
+            _require(typ not in prohibited, "psbt_v2_field_forbidden")
+            if typ in singletons:
+                _require(key_end(), "invalid_psbt_singleton_key")
+            value = read(compact())
+            entries[key] = value
+            if kind == "input" and typ == 1:
+                read_utxo, compact_utxo, utxo_end = reader(value)
+                amount = int.from_bytes(read_utxo(8), "little")
+                _require(amount <= MAX_SATOSHIS, "invalid_psbt_witness_utxo_amount")
+                read_utxo(compact_utxo())
+                _require(utxo_end(), "trailing_psbt_witness_utxo_bytes")
+            if kind == "input" and typ == 3:
+                _require(len(value) == 4, "invalid_psbt_sighash_length")
+            if kind == "input" and typ == 8:
+                read_final, compact_final, final_end = reader(value)
+                count = compact_final()
+                _require(count <= len(value), "invalid_psbt_final_witness_count")
+                for _ in range(count):
+                    read_final(compact_final())
+                _require(final_end(), "trailing_psbt_final_witness_bytes")
+
+    globals_map = read_map("global")
+    unsigned = globals_map.get(b"\x00")
+    _require(globals_map.get(b"\xfb", bytes(4)) == bytes(4), "unsupported_psbt_version")
     _require(unsigned is not None and len(unsigned) >= 10,
              "missing_or_invalid_psbt_unsigned_tx")
     assert unsigned is not None
-    # PSBT v0 requires the unsigned transaction in non-witness serialization.
     _require(unsigned[4] != 0, "invalid_psbt_unsigned_tx_serialization")
-    return hashlib.sha256(hashlib.sha256(unsigned).digest()).digest()[::-1].hex()
+    txid, _ = _finalized_tx_evidence(unsigned.hex())
+    tx_read, tx_compact, _ = reader(unsigned)
+    tx_read(4)
+    inputs = tx_compact()
+    for _ in range(inputs):
+        tx_read(36)
+        tx_read(tx_compact())
+        tx_read(4)
+    outputs = tx_compact()
+    for _ in range(inputs):
+        read_map("input")
+    for _ in range(outputs):
+        read_map("output")
+    _require(at_end(), "trailing_psbt_bytes")
+    return txid
 
 
 def psbt_request_id(psbt: str) -> str:

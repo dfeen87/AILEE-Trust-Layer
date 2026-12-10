@@ -572,3 +572,98 @@ def test_a05_valid_response_and_unique_request_ids(monkeypatch):
     assert client("getblockchaininfo")["value"] == Decimal("0.00000001")
     assert client("getnetworkinfo")["value"] == Decimal("0.00000001")
     assert len(set(ids)) == 2
+
+# A-06: complete map-envelope parsing, including nested lengths.
+def _psbt_map_entry(key, value):
+    return bytes((len(key),)) + key + bytes((len(value),)) + value
+
+
+def _a06_malformed_psbts():
+    raw = _unsigned_tx()
+    prefix = b"psbt\xff" + _psbt_map_entry(b"\x00", raw)
+    opaque = _psbt_map_entry(b"\x50", b"x")
+    return [
+        prefix + b"\x00",  # missing input/output maps
+        prefix + b"\x00\x00",  # missing output map
+        prefix + b"\x00\x00\x00\x00",  # extra map
+        prefix + b"\x00" + opaque * 2 + b"\x00\x00",  # duplicate input
+        prefix + b"\x00\x00" + opaque * 2 + b"\x00",  # duplicate output
+        prefix + b"\x00\xfd\x00\x00\x00",  # noncanonical map terminator
+        prefix + b"\x00\x01\x50\x05x",  # truncated value
+        prefix + _psbt_map_entry(b"\xfb", b"\x02\x00\x00\x00") + b"\x00\x00\x00",
+        prefix + _psbt_map_entry(b"\x02", b"\x02\x00\x00\x00") + b"\x00\x00\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\x0e", bytes(32)) + b"\x00\x00",
+        prefix + b"\x00\x00" + _psbt_map_entry(b"\x03", bytes(8)) + b"\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\x01\x01", b"") + b"\x00\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\x01", bytes(8) + b"\x01") + b"\x00\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\x03", b"\x01") + b"\x00\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\x08", b"\x01\x01") + b"\x00\x00",
+        prefix + b"\x00" + _psbt_map_entry(b"\xfd\x50\x00", b"x") + b"\x00\x00",
+    ]
+
+
+@pytest.mark.parametrize("raw_psbt", _a06_malformed_psbts())
+def test_a06_rejects_malformed_map_envelopes(raw_psbt):
+    with pytest.raises(PSBTValidationError):
+        psbt_request_id(base64.b64encode(raw_psbt).decode("ascii"))
+
+
+def test_a06_allows_distinct_unknown_keys_and_empty_maps():
+    raw = _unsigned_tx()
+    prefix = b"psbt\xff" + _psbt_map_entry(b"\x00", raw) + b"\x00"
+    entry = _psbt_map_entry(b"\x50", b"opaque")
+    psbt = base64.b64encode(prefix + entry + b"\x00" + entry + b"\x00").decode("ascii")
+    assert psbt_request_id(psbt) == psbt_request_id(_psbt(raw))
+
+
+def test_a06_rejects_noncanonical_base64():
+    with pytest.raises(PSBTValidationError):
+        psbt_request_id(_psbt(_unsigned_tx()) + "=")
+
+
+def test_a06_real_runtime_parser_matrix():
+    import json
+    import os
+    import shutil
+    import subprocess
+    from ailee.domains.wallet_governance import domain_separation_ipc as ipc
+
+    rust = ipc.find_rust_verifier_binary()
+    node = shutil.which("node")
+    script = ipc.find_node_daemon_script()
+    if not (rust and node and script):
+        if os.environ.get("AILEE_REQUIRE_PSBT_RUNTIMES") == "1":
+            pytest.fail("Required Rust/Node parser runtime missing")
+        pytest.skip("Rust/Node integration runtimes not installed")
+    tx, auth, psbt, final = _a03_candidate()
+    base = {
+        "tx": ipc._tx_to_json(tx),
+        "intent_envelope": {
+            "intent_id": auth.intent_id, "wallet_id": auth.wallet_id,
+            "issued_at_ms": auth.issued_at_ms, "expires_at_ms": auth.expires_at_ms,
+            "policy_epoch": auth.policy_epoch, "intent": vars(auth.intent),
+        },
+        "raw_tx_hex": final.hex(),
+        "require_psbt_evidence": True,
+    }
+    original = base64.b64decode(psbt)
+    for args, rust_mode in [([str(rust), "--batch"], True),
+                            ([node, str(script), "--verify-only", "--batch"], False)]:
+        requests = []
+        for malformed in [original, *_a06_malformed_psbts()]:
+            request = dict(base)
+            if rust_mode:
+                request.update(psbt_hex=original.hex(), signed_psbt_hex=malformed.hex())
+            else:
+                request.update(psbt_base64=psbt,
+                    signed_psbt_base64=base64.b64encode(malformed).decode("ascii"))
+            requests.append(json.dumps(request))
+        proc = subprocess.run(args, input="\n".join(requests) + "\n",
+                              text=True, capture_output=True, timeout=45)
+        assert proc.returncode == 0, proc.stderr
+        responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+        assert len(responses) == len(requests)
+        assert responses[0]["ok"] is True, responses[0]
+        for response in responses[1:]:
+            assert response["ok"] is False, response
+            assert any("psbt_artifact_binding_failed" in v for v in response["violations"])

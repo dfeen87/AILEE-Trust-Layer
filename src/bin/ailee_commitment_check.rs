@@ -318,6 +318,69 @@ fn artifact_hex(hex: &str, max: usize) -> Result<Vec<u8>, &'static str> {
     decode_hex(hex).map_err(|_| "invalid artifact hex")
 }
 
+fn read_psbt_map<'a>(
+    reader: &mut ArtifactReader<'a>,
+    kind: u8,
+) -> Result<BTreeMap<&'a [u8], &'a [u8]>, &'static str> {
+    let mut entries = BTreeMap::new();
+    loop {
+        let size = reader.compact()?;
+        if size == 0 {
+            return Ok(entries);
+        }
+        let key = reader.take(size)?;
+        let mut kr = ArtifactReader { bytes: key, pos: 0 };
+        let typ = kr.compact()?;
+        let prohibited = match kind {
+            0 => matches!(typ, 2..=6),
+            1 => matches!(typ, 14..=18),
+            _ => matches!(typ, 3 | 4),
+        };
+        let singleton = match kind {
+            0 => matches!(typ, 0 | 251),
+            1 => matches!(typ, 0 | 1 | 3 | 4 | 5 | 7 | 8 | 9 | 19 | 23 | 24),
+            _ => matches!(typ, 0 | 1 | 5 | 6),
+        };
+        if prohibited || (singleton && kr.pos != key.len()) {
+            return Err("invalid PSBT key for v0 map");
+        }
+        let len = reader.compact()?;
+        let val = reader.take(len)?;
+        if entries.insert(key, val).is_some() {
+            return Err("duplicate PSBT map key");
+        }
+        if kind == 1 && typ == 1 {
+            let mut ur = ArtifactReader { bytes: val, pos: 0 };
+            let amount = u64::from_le_bytes(ur.take(8)?.try_into().unwrap());
+            if amount > 2_100_000_000_000_000 {
+                return Err("invalid witness UTXO amount");
+            }
+            let size = ur.compact()?;
+            ur.take(size)?;
+            if ur.pos != val.len() {
+                return Err("trailing witness UTXO bytes");
+            }
+        }
+        if kind == 1 && typ == 3 && val.len() != 4 {
+            return Err("invalid sighash length");
+        }
+        if kind == 1 && typ == 8 {
+            let mut wr = ArtifactReader { bytes: val, pos: 0 };
+            let count = wr.compact()?;
+            if count > val.len() {
+                return Err("invalid final witness count");
+            }
+            for _ in 0..count {
+                let size = wr.compact()?;
+                wr.take(size)?;
+            }
+            if wr.pos != val.len() {
+                return Err("trailing final witness bytes");
+            }
+        }
+    }
+}
+
 fn unsigned_psbt_txid(hex: &str) -> Result<String, &'static str> {
     let bytes = artifact_hex(hex, 150_000)?;
     let mut reader = ArtifactReader {
@@ -327,37 +390,36 @@ fn unsigned_psbt_txid(hex: &str) -> Result<String, &'static str> {
     if reader.take(5)? != b"psbt\xff" {
         return Err("invalid PSBT magic");
     }
-    let mut seen = HashSet::new();
-    let mut unsigned = None;
-    loop {
-        let size = reader.compact()?;
-        if size == 0 {
-            break;
-        }
-        let key = reader.take(size)?;
-        if !seen.insert(key) {
-            return Err("duplicate PSBT global key");
-        }
-        let len = reader.compact()?;
-        let value = reader.take(len)?;
-        match key[0] {
-            0 => {
-                if key != [0] {
-                    return Err("invalid unsigned transaction key");
-                }
-                unsigned = Some(value);
-            }
-            0xfb if key != [0xfb] || value != [0; 4] => {
-                return Err("unsupported PSBT version");
-            }
-            _ => {}
+    let globals = read_psbt_map(&mut reader, 0)?;
+    if let Some(version) = globals.get(&[0xfb][..]) {
+        if *version != [0; 4] {
+            return Err("unsupported PSBT version");
         }
     }
-    let tx = unsigned.ok_or("missing unsigned transaction")?;
+    let tx = globals.get(&[0][..]).ok_or("missing unsigned transaction")?;
     if tx.len() < 10 || tx[4] == 0 {
         return Err("invalid unsigned transaction serialization");
     }
     let (id, _) = finalized_evidence(tx)?;
+    let mut tr = ArtifactReader { bytes: tx, pos: 0 };
+    tr.take(4)?;
+    let inputs = tr.compact()?;
+    for _ in 0..inputs {
+        tr.take(36)?;
+        let size = tr.compact()?;
+        tr.take(size)?;
+        tr.take(4)?;
+    }
+    let outputs = tr.compact()?;
+    for _ in 0..inputs {
+        read_psbt_map(&mut reader, 1)?;
+    }
+    for _ in 0..outputs {
+        read_psbt_map(&mut reader, 2)?;
+    }
+    if reader.pos != bytes.len() {
+        return Err("trailing PSBT bytes");
+    }
     Ok(id)
 }
 
