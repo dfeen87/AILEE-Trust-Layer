@@ -395,3 +395,51 @@ def test_a04_expiration_during_reservation_denies_local_commit(monkeypatch):
     assert not result.accepted
     assert result.reason == f"governor_rejected:{Phase5DenialReason.INTENT_EXPIRED.value}"
     assert seen == [2_001]
+
+def test_a04_real_domain_b_pq_receipt_and_restart():
+    import shutil
+    import tempfile
+    import time
+    from pathlib import Path
+    from ailee.domains.wallet_governance import (
+        DomainBProcessHandle, compute_inputs_commitment_hex,
+        compute_outputs_commitment_hex,
+    )
+    from ailee.domains.wallet_governance.pqc_hybrid import _find_pqc_openssl
+
+    if not shutil.which("node") or _find_pqc_openssl() is None:
+        pytest.skip("Real Domain B test requires Node.js and PQ-capable OpenSSL")
+
+    tx, auth, psbt, raw = _a03_candidate()
+    # This fixture tests the Domain B authorization ledger and actual PQ
+    # receipt signatures, not consensus validity or the Domain A signature gate.
+    with tempfile.TemporaryDirectory(prefix="ailee-b-") as tmp:
+        root = Path(tmp)
+        opts = dict(
+            socket_path=root / "b.sock", state_dir=root / "state",
+            wallet_id=auth.wallet_id, psbt_execution_only=True,
+        )
+        with DomainBProcessHandle.start(**opts) as domain_b:
+            now = time.time_ns() // 1_000_000
+            tx = replace(tx, created_at_ms=now)
+            auth = replace(auth, issued_at_ms=now, expires_at_ms=now + 60_000,
+                intent=replace(auth.intent, current_time_ms=now,
+                    expected_inputs_digest=compute_inputs_commitment_hex(tx.inputs),
+                    expected_outputs_digest=compute_outputs_commitment_hex(tx.outputs)))
+            adapter = object.__new__(PSBTGovernanceAdapter)
+            adapter._domain_b = domain_b
+            pins = domain_b.registered_approvers()
+            adapter._domain_b_approvers = {a.approver_id: a for a in pins}
+            adapter._domain_b_min_quorum = 2
+            digest = adapter._reserve_domain_b(tx, auth, psbt, psbt, raw.hex())
+            assert len(digest) == 64
+            assert domain_b.status()["last_nonce"] == tx.nonce
+            assert domain_b.status()["psbt_execution_only"] is True
+            with pytest.raises(PSBTValidationError, match="domain_b_reservation_denied"):
+                adapter._reserve_domain_b(tx, auth, psbt, psbt, raw.hex())
+            assert domain_b.set_containment(True)["ok"] is True
+            assert domain_b.set_containment(False)["ok"] is False
+        with DomainBProcessHandle.start(**opts) as reopened:
+            assert reopened.status()["last_nonce"] == tx.nonce
+            assert reopened.status()["containment_active"] is True
+            assert reopened.registered_approvers() == pins
