@@ -322,6 +322,8 @@ jobs:
         run: python -m compileall -q ailee tests scripts
 
       - name: Run Phase 5-6 wallet governance & kappa>=2 suites
+        env:
+          AILEE_REQUIRE_PSBT_RUNTIMES: '1'
         run: >-
           PYTHONPATH=. python -m pytest -v
           tests/test_kappa2_multidomain_prototype.py
@@ -329,6 +331,7 @@ jobs:
           tests/test_v10_5_cfr_remediation.py
           tests/test_wallet_persistent_containment_phase5c.py
           tests/test_wallet_trust_separation_phase5b.py
+          tests/test_wallet_psbt_transaction_binding.py
           tests/test_phase5d_implementation_conformance.py
           tests/test_phase5e_implementation_trace.py
           tests/test_release_metadata.py

@@ -285,9 +285,18 @@ impl<'a> ArtifactReader<'a> {
         let prefix = self.take(1)?[0];
         let (value, minimum) = match prefix {
             0..=252 => (u64::from(prefix), 0),
-            253 => (u64::from(u16::from_le_bytes(self.take(2)?.try_into().unwrap())), 253),
-            254 => (u64::from(u32::from_le_bytes(self.take(4)?.try_into().unwrap())), 65536),
-            _ => (u64::from_le_bytes(self.take(8)?.try_into().unwrap()), 4294967296),
+            253 => (
+                u64::from(u16::from_le_bytes(self.take(2)?.try_into().unwrap())),
+                253,
+            ),
+            254 => (
+                u64::from(u32::from_le_bytes(self.take(4)?.try_into().unwrap())),
+                65536,
+            ),
+            _ => (
+                u64::from_le_bytes(self.take(8)?.try_into().unwrap()),
+                4294967296,
+            ),
         };
         if value < minimum {
             return Err("noncanonical compact size");
@@ -311,7 +320,10 @@ fn artifact_hex(hex: &str, max: usize) -> Result<Vec<u8>, &'static str> {
 
 fn unsigned_psbt_txid(hex: &str) -> Result<String, &'static str> {
     let bytes = artifact_hex(hex, 150_000)?;
-    let mut reader = ArtifactReader { bytes: &bytes, pos: 0 };
+    let mut reader = ArtifactReader {
+        bytes: &bytes,
+        pos: 0,
+    };
     if reader.take(5)? != b"psbt\xff" {
         return Err("invalid PSBT magic");
     }
@@ -408,11 +420,15 @@ fn finalized_evidence(bytes: &[u8]) -> Result<(String, String), &'static str> {
 fn verify_psbt_evidence(req: &CheckRequest) -> Result<(String, String), &'static str> {
     let unsigned = unsigned_psbt_txid(req.psbt_hex.as_deref().ok_or("missing PSBT")?)?;
     let signed = unsigned_psbt_txid(req.signed_psbt_hex.as_deref().ok_or("missing signed PSBT")?)?;
-    let raw = artifact_hex(req.raw_tx_hex.as_deref().ok_or("missing raw transaction")?, 2_000_000)?;
+    let raw = artifact_hex(
+        req.raw_tx_hex.as_deref().ok_or("missing raw transaction")?,
+        2_000_000,
+    )?;
     let (txid, digest) = finalized_evidence(&raw)?;
     let bound = format!("ailee-psbt/v1:{txid}");
     let intent = &req.intent_envelope.as_ref().ok_or("missing intent")?.intent;
-    if unsigned != txid || signed != txid || req.tx.request_id != bound || intent.request_id != bound {
+    if unsigned != txid || signed != txid || req.tx.request_id != bound || intent.request_id != bound
+    {
         return Err("PSBT artifact binding mismatch");
     }
     Ok((txid, digest))

@@ -271,3 +271,87 @@ def test_a03_finalized_evidence_binds_witness_and_unsigned_transaction():
 def test_a03_finalized_evidence_rejects_trailing_bytes():
     with pytest.raises(PSBTValidationError):
         adapter_module._finalized_tx_evidence((_unsigned_tx() + bytes((0,))).hex())
+
+def _a03_candidate():
+    from ailee.domains.wallet_governance import TxInputSpec, TxOutputSpec, ScriptType
+    raw = _unsigned_tx()
+    psbt = _psbt(raw)
+    tx, auth = _records(psbt_request_id(psbt))
+    address = "bcrt1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zs4w3j0"
+    tx = replace(tx, inputs=(TxInputSpec(
+        txid="11" * 32, vout=0, amount_sats=1100,
+        script_type=ScriptType.P2WSH, pubkey_hex="", address=address,
+    ),), outputs=(TxOutputSpec(address=address, amount_sats=1000),),
+        fee_sats=100)
+    auth = replace(auth, intent=replace(
+        auth.intent, expected_recipient_address=address, max_fee_sats=100
+    ))
+    witnessed = raw[:4] + bytes((0, 1)) + raw[4:-4] + bytes((1, 1, 42)) + raw[-4:]
+    return tx, auth, psbt, witnessed
+
+
+def test_a03_legacy_runtime_success_without_evidence_is_rejected(monkeypatch):
+    from pathlib import Path
+    from ailee.domains.wallet_governance import domain_separation_ipc as ipc
+
+    tx, auth, psbt, raw = _a03_candidate()
+    verifier = object.__new__(ipc.CrossRuntimeVerifier)
+    verifier._rust_bin = Path("fake-rust")
+    verifier._node_bin = "fake-node"
+    verifier._node_script = Path(__file__)
+    monkeypatch.setattr(ipc.subprocess, "run", lambda *a, **kw: SimpleNamespace(
+        returncode=0, stdout='{"ok": true, "violations": []}'
+    ))
+    result = verifier.verify_unanimous(
+        tx=tx, auth_intent=auth, psbt_base64=psbt,
+        signed_psbt_base64=psbt, raw_tx_hex=raw.hex(), require_psbt_evidence=True
+    )
+    assert result.python_ok
+    assert not result.agreed
+    assert not result.rust_ok and not result.node_ok
+    assert "rust:missing_or_mismatched_artifact_evidence" in result.violations
+    assert "node:missing_or_mismatched_artifact_evidence" in result.violations
+
+
+def test_a03_real_runtimes_independently_reject_changed_final_transaction(monkeypatch):
+    import json
+    import os
+    import shutil
+    from ailee.domains.wallet_governance import domain_separation_ipc as ipc
+
+    rust_bin = ipc.find_rust_verifier_binary()
+    node_bin = shutil.which("node")
+    node_script = ipc.find_node_daemon_script()
+    if not (rust_bin and node_bin and node_script):
+        if os.environ.get("AILEE_REQUIRE_PSBT_RUNTIMES") == "1":
+            pytest.fail("Required Rust/Node PSBT runtime missing")
+        pytest.skip("Rust/Node integration runtimes not installed")
+
+    tx, auth, psbt, raw = _a03_candidate()
+    verifier = object.__new__(ipc.CrossRuntimeVerifier)
+    verifier._rust_bin = rust_bin
+    verifier._node_bin = node_bin
+    verifier._node_script = node_script
+    run = ipc.subprocess.run
+    captured = []
+
+    def capture(args, **kwargs):
+        captured.append((args, dict(kwargs)))
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(ipc.subprocess, "run", capture)
+    result = verifier.verify_unanimous(
+        tx=tx, auth_intent=auth, psbt_base64=psbt,
+        signed_psbt_base64=psbt, raw_tx_hex=raw.hex(), require_psbt_evidence=True
+    )
+    assert result.agreed, result.violations
+    assert len(captured) == 2
+    for args, kwargs in captured:
+        request = json.loads(kwargs["input"])
+        # Keep original PSBT and signed ID, change only finalized locktime.
+        request["raw_tx_hex"] = (raw[:-4] + struct.pack("<I", 1)).hex()
+        kwargs["input"] = json.dumps(request)
+        response = run(args, **kwargs)
+        body = json.loads(response.stdout)
+        assert body["ok"] is False
+        assert any("psbt_artifact_binding_failed" in v for v in body["violations"])
