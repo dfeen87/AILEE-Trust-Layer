@@ -10,6 +10,7 @@ on:
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
+      - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
@@ -31,6 +32,7 @@ on:
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
+      - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
@@ -50,33 +52,56 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.100.1'
           components: rustfmt, clippy
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
-      - name: Resolve candidate lockfile (not the root runtime)
+      - name: Verify committed lock and fetch exact dependencies
         working-directory: rust/domain-c-pq-preview
         run: |
-          if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
-          cargo metadata --locked --format-version 1 > dependency-metadata.json
-      - name: Preserve resolved dependency evidence
-        uses: actions/upload-artifact@v4
+          test -f Cargo.lock
+          sha256sum --check Cargo.lock.sha256
+          cargo fetch --locked
+          cargo metadata --frozen --format-version 1 > dependency-metadata.json
+          cargo tree --frozen --edges normal,build,dev > dependency-tree.txt
+      - name: Compile and lint without dependency resolution or network
+        working-directory: rust/domain-c-pq-preview
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          cargo clippy --frozen --all-targets -- -D warnings
+          cargo build --frozen
+          sha256sum --check Cargo.lock.sha256
+      - name: Generate dependency inventory and build provenance
+        run: python scripts/domain_c_dependency_provenance.py rust/domain-c-pq-preview
+      - name: Install pinned RustSec audit tool
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Audit locked dependencies
+        working-directory: rust/domain-c-pq-preview
+        run: |
+          cargo audit --file Cargo.lock --json --deny warnings > rustsec-audit.json
+      - name: Preserve dependency and build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: domain-c-pq-candidate-lock
+          name: domain-c-pq-provenance
           path: |
             rust/domain-c-pq-preview/Cargo.lock
+            rust/domain-c-pq-preview/Cargo.lock.sha256
             rust/domain-c-pq-preview/dependency-metadata.json
+            rust/domain-c-pq-preview/dependency-tree.txt
+            rust/domain-c-pq-preview/dependency-inventory.json
+            rust/domain-c-pq-preview/build-provenance.json
+            rust/domain-c-pq-preview/rustsec-audit.json
           if-no-files-found: error
-      - name: Compile and lint the isolated verifier
-        working-directory: rust/domain-c-pq-preview
-        run: |
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo build --locked
       - name: Install independent Python ML-DSA backend
         run: python -m pip install "cryptography>=47.0.0" pytest ecdsa "coincurve==21.0.0"
       - name: Verify real ML-DSA signatures and adversarial controls
