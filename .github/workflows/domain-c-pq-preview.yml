@@ -5,6 +5,12 @@ on:
     paths:
       - 'rust/domain-c-pq-preview/**'
       - 'src/domain_c_receipt.rs'
+      - 'src/domain_c_boundary.rs'
+      - 'src/domain_c_psbt.rs'
+      - 'scripts/domain_c_schnorr_check.py'
+      - 'tests/test_domain_c_rust_psbt.py'
+      - 'tests/test_domain_c_rust_boundary.py'
+      - 'tests/test_domain_c_descriptor.py'
       - 'scripts/domain_c_pq_preview_check.py'
       - 'scripts/domain_c_rust_state_check.py'
       - 'ailee/domains/wallet_governance/domain_c_receipt.py'
@@ -14,6 +20,12 @@ on:
     paths:
       - 'rust/domain-c-pq-preview/**'
       - 'src/domain_c_receipt.rs'
+      - 'src/domain_c_boundary.rs'
+      - 'src/domain_c_psbt.rs'
+      - 'scripts/domain_c_schnorr_check.py'
+      - 'tests/test_domain_c_rust_psbt.py'
+      - 'tests/test_domain_c_rust_boundary.py'
+      - 'tests/test_domain_c_descriptor.py'
       - 'scripts/domain_c_pq_preview_check.py'
       - 'scripts/domain_c_rust_state_check.py'
       - 'ailee/domains/wallet_governance/domain_c_receipt.py'
@@ -54,8 +66,10 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo build --locked
       - name: Install independent Python ML-DSA backend
-        run: python -m pip install "cryptography>=47.0.0" pytest
+        run: python -m pip install "cryptography>=47.0.0" pytest ecdsa "coincurve==21.0.0"
       - name: Verify real ML-DSA signatures and adversarial controls
         run: PYTHONPATH=. python scripts/domain_c_pq_preview_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
       - name: Verify persistent Rust state and containment
         run: PYTHONPATH=. python scripts/domain_c_rust_state_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+      - name: Verify independent operator Schnorr signatures
+        run: PYTHONPATH=. python scripts/domain_c_schnorr_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
