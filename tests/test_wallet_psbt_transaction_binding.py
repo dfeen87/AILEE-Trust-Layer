@@ -4,8 +4,15 @@ import base64
 from dataclasses import replace
 import hashlib
 import struct
+from contextlib import nullcontext
+from types import SimpleNamespace
 
 import pytest
+
+from ailee.domains.wallet_governance import psbt_adapter as adapter_module
+from ailee.domains.wallet_governance.execution_governor import (
+    IndependentExecutionGovernor, IntentVerificationOutcome, Phase5DenialReason,
+)
 
 from ailee.domains.wallet_governance import (
     IntentRecord, NetworkMode, PSBTGovernanceAdapter, PSBTValidationError,
@@ -111,3 +118,138 @@ def test_duplicate_unsigned_transaction_key_rejected():
     entry = b"\x01\x00" + bytes([len(raw)]) + raw
     with pytest.raises(PSBTValidationError):
         psbt_request_id(base64.b64encode(b"psbt\xff" + entry + entry + b"\x00").decode("ascii"))
+
+# A-02: isolate the time boundary with mocked RPC/crypto and the actual
+# governor freshness predicate. These are not end-to-end authorization tests.
+
+def _clock_boundary_fixture(monkeypatch, *, high_water_ms=0, explicit_time=True):
+    psbt = _psbt(_unsigned_tx())
+    tx, auth = _records(psbt_request_id(psbt))
+    tx = replace(tx, created_at_ms=1_000)
+    auth = replace(auth, issued_at_ms=1_000, expires_at_ms=2_000)
+    state = SimpleNamespace(
+        initialized=True, containment_active=False, integrity_compromised=False,
+        policy_epoch=1, last_tx_nonce=0, rolling_spent_sats=0, state_seq=1,
+    )
+    policy = SimpleNamespace(
+        require_pq_hybrid=True, require_hybrid_binding=True,
+        require_explicit_eval_time=explicit_time, max_age_ms=1_000,
+    )
+    gov = SimpleNamespace(
+        _lock=nullcontext(),
+        _consumed_intent_ids=set(),
+        _monotonic_eval_time_ms=high_water_ms,
+        simulator=SimpleNamespace(
+            _lock_context=nullcontext, policy=policy,
+            ledger=SimpleNamespace(seen_request_ids=set(), last_nonce=0),
+        ),
+        status=lambda: state,
+    )
+    seen_times = []
+
+    def evaluate(candidate, token, *, current_time_ms):
+        seen_times.append(current_time_ms)
+        outcome = IntentVerificationOutcome(
+            verified=True, reason=Phase5DenialReason.NONE,
+            trigger_containment=False, authenticated=True,
+            intent_id=token.intent_id, issued_at_ms=token.issued_at_ms,
+            expires_at_ms=token.expires_at_ms, intent=token.intent,
+        )
+        ok, reason = IndependentExecutionGovernor._evaluate_freshness_predicate(
+            gov, candidate, outcome, current_time_ms
+        )
+        if ok:
+            state.last_tx_nonce = candidate.nonce
+            state.state_seq += 1
+        return SimpleNamespace(execution_authorized=ok, reason=reason)
+
+    gov.evaluate = evaluate
+    adapter = object.__new__(PSBTGovernanceAdapter)
+    adapter._max_psbt_base64_length = 100_000
+    adapter._governor = gov
+    adapter._verifier = SimpleNamespace(
+        verify_unanimous=lambda **kw: SimpleNamespace(agreed=True, violations=())
+    )
+    adapter.check_runtime_dependencies = lambda: (True, ())
+    adapter._assert_isolated_regtest_node = lambda: None
+    adapter._validate_psbt_and_utxos = lambda *args: (tx.request_id.split(":")[-1], "00")
+    monkeypatch.setattr(adapter_module, "compute_governed_signing_message",
+                        lambda *args, **kwargs: b"fixture")
+    return adapter, tx, auth, psbt, seen_times
+
+
+def test_a02_caller_cannot_override_evaluation_time(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    with pytest.raises(TypeError):
+        adapter.authorize(tx, auth, psbt, psbt, current_time_ms=1_500)
+    assert seen == []
+
+
+@pytest.mark.parametrize("now_ms,high_water,accepted,reason", [
+    (1_500, 0, True, None),
+    (2_001, 0, False, Phase5DenialReason.INTENT_EXPIRED),
+    (999, 0, False, Phase5DenialReason.INTENT_EXPIRED),
+    (1_500, 1_501, False, Phase5DenialReason.TX_REPLAY_OR_STALE),
+])
+def test_a02_host_clock_drives_real_freshness_predicate(
+    monkeypatch, now_ms, high_water, accepted, reason
+):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(
+        monkeypatch, high_water_ms=high_water
+    )
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: now_ms * 1_000_000)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert seen == [now_ms]
+    assert result.accepted is accepted
+    assert result.broadcast is False
+    if reason is not None:
+        assert result.reason == f"governor_rejected:{reason.value}"
+
+
+def test_a02_rejects_policy_without_persisted_time_enforcement(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(
+        monkeypatch, explicit_time=False
+    )
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert not result.accepted
+    assert result.reason == "policy_requires_explicit_eval_time"
+    assert seen == []
+
+
+@pytest.mark.parametrize("bad_clock", [0, -1, None, True])
+def test_a02_invalid_clock_denies_before_governor_commit(monkeypatch, bad_clock):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: bad_clock)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert not result.accepted
+    assert result.reason == "evaluation_clock_invalid"
+    assert seen == []
+
+
+def test_a02_unavailable_clock_denies_before_governor_commit(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+
+    def unavailable():
+        raise OSError("fixture clock failure")
+
+    monkeypatch.setattr(adapter_module.time, "time_ns", unavailable)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert not result.accepted
+    assert result.reason == "evaluation_clock_unavailable"
+    assert seen == []
+
+
+def test_a02_clock_sample_occurs_after_verification(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    clock = [1_500]
+
+    def verify(**kw):
+        clock[0] = 2_001
+        return SimpleNamespace(agreed=True, violations=())
+
+    adapter._verifier.verify_unanimous = verify
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: clock[0] * 1_000_000)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert seen == [2_001]
+    assert not result.accepted
+    assert result.reason == f"governor_rejected:{Phase5DenialReason.INTENT_EXPIRED.value}"

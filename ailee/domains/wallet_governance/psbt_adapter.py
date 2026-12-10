@@ -185,6 +185,17 @@ def psbt_request_id(psbt: str) -> str:
     return "ailee-psbt/v1:" + _unsigned_psbt_txid(psbt)
 
 
+def _read_host_time_ms() -> int:
+    """Read the deployment host clock; never accept a request-supplied time."""
+    try:
+        now_ns = time.time_ns()
+    except (OSError, OverflowError, ValueError) as exc:
+        raise PSBTValidationError("evaluation_clock_unavailable") from exc
+    _require(type(now_ns) is int and now_ns >= 1_000_000,
+             "evaluation_clock_invalid")
+    return now_ns // 1_000_000
+
+
 def _sats(value: object) -> int:
     if isinstance(value, bool) or value is None:
         raise PSBTValidationError("invalid_satoshi_amount")
@@ -584,10 +595,12 @@ class PSBTGovernanceAdapter:
         auth: QuorumAuthenticatedIntent,
         psbt: str,
         signed_psbt: str,
-        *,
-        current_time_ms: Optional[int] = None,
     ) -> PSBTAuthorizationResult:
-        """Validate and authorize a PSBT transaction without broadcasting."""
+        """Authorize without broadcast, using only the deployment host clock.
+
+        The host OS and process are trusted for time acquisition. The hardened
+        governor enforces expiry, age and its persisted time high-water mark.
+        """
         try:
             _require(isinstance(tx, WalletCandidateTx), "invalid_tx_type")
             _require(isinstance(auth, QuorumAuthenticatedIntent), "invalid_auth_type")
@@ -622,6 +635,8 @@ class PSBTGovernanceAdapter:
                 _require(state.integrity_compromised is False, "integrity_compromised")
                 _require(bool(policy.require_pq_hybrid), "policy_requires_pq_hybrid")
                 _require(bool(policy.require_hybrid_binding), "policy_requires_hybrid_binding")
+                _require(policy.require_explicit_eval_time is True,
+                         "policy_requires_explicit_eval_time")
                 _require(
                     tx.policy_version_claimed == state.policy_epoch
                     and auth.policy_epoch == state.policy_epoch,
@@ -661,11 +676,9 @@ class PSBTGovernanceAdapter:
                 )
                 self._assert_isolated_regtest_node()
 
-                eval_time_ms = (
-                    current_time_ms
-                    if current_time_ms is not None
-                    else time.time_ns() // 1_000_000
-                )
+                # Sample after slow RPC and cross-runtime verification, so
+                # verification time counts against the signed validity window.
+                eval_time_ms = _read_host_time_ms()
                 decision = self._governor.evaluate(
                     tx, auth, current_time_ms=eval_time_ms
                 )

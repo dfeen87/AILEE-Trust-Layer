@@ -18,6 +18,7 @@ import hashlib
 import json
 import struct
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Dict, Sequence, Tuple
 
@@ -144,7 +145,6 @@ def _build_psbt_and_raw(
 
 def run_quickstart_mock() -> Dict[str, Any]:
     """Run a self-contained PSBT governance authorization against a mock regtest RPC."""
-    now_ms = 1_750_000_000_000
     txid_in = "11" * 32
 
     input_addr = _encode_segwit_address("bcrt", 0, hashlib.sha256(b"demo-p2wsh").digest())
@@ -216,6 +216,8 @@ def run_quickstart_mock() -> Dict[str, Any]:
         )
         psbt_b64, raw_hex, txid_out = _build_psbt_and_raw((inp,), (out,))
 
+        # Issue fresh approvals after key generation and setup, not a fixed clock.
+        now_ms = time.time_ns() // 1_000_000
         bound_request_id = psbt_request_id(psbt_b64)
         draft = WalletCandidateTx(
             request_id=bound_request_id,
@@ -313,7 +315,7 @@ def run_quickstart_mock() -> Dict[str, Any]:
 
         adapter = PSBTGovernanceAdapter(gov, mock_rpc, verifier=CrossRuntimeVerifier())
         result = adapter.authorize(
-            signed_tx, auth, psbt_b64, psbt_b64, current_time_ms=now_ms
+            signed_tx, auth, psbt_b64, psbt_b64
         )
         return result.to_dict()
 
