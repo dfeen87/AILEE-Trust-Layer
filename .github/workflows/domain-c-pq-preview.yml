@@ -9,6 +9,8 @@ on:
       - 'src/domain_c_psbt.rs'
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
+      - 'scripts/domain_c_evidence_fixture.py'
+      - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
       - 'tests/test_domain_c_rust_boundary.py'
       - 'tests/test_domain_c_descriptor.py'
@@ -25,6 +27,8 @@ on:
       - 'src/domain_c_psbt.rs'
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
+      - 'scripts/domain_c_evidence_fixture.py'
+      - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
       - 'tests/test_domain_c_rust_boundary.py'
       - 'tests/test_domain_c_descriptor.py'
@@ -76,4 +80,4 @@ jobs:
       - name: Verify independent operator Schnorr signatures
         run: PYTHONPATH=. python scripts/domain_c_schnorr_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
       - name: Verify integrated synthetic co-signature release
-        run: PYTHONPATH=. python scripts/domain_c_integrated_fixture_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+        run: PYTHONPATH=. python scripts/domain_c_integrated_fixture_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview

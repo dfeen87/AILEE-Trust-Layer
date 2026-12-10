@@ -12,8 +12,10 @@ import time
 
 from coincurve import PublicKeyXOnly
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, NoEncryption
 
-from ailee.domains.wallet_governance.domain_c_authorization import evidence_message
+from ailee.domains.wallet_governance.domain_c_evidence_producer import local_commitment, GENESIS
+from tests.test_domain_c_rust_boundary import _fixture
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from scripts.domain_c_schnorr_check import signed_fixture
 from tests.test_domain_c_descriptor import KEYS
@@ -52,8 +54,18 @@ def parse_maps(raw):
 
 def main():
     exe = sys.argv[1]
-    base, glob, ins, outs, commitments, tx, _ = signed_fixture()
+    verifier = Path(sys.argv[2]).resolve()
+    base, glob, ins, outs, commitments, tx, script = signed_fixture()
     base["receipt"]["domain_c_key_id"] = hashlib.sha256(bytes.fromhex(KEYS[0])).hexdigest()
+    now = time.time_ns() // 1_000_000
+    intent = {"wallet_id": base["receipt"]["wallet_id"], "not_before_ms": now - 1000,
+              "expires_at_ms": now + 300_000,
+              "outputs": [{"amount_sats": 150_000, "script_pubkey_hex": "5120" + "33" * 32},
+                          {"amount_sats": 59_000, "script_pubkey_hex": "0014" + "44" * 20}]}
+    policy = {"wallet_id": intent["wallet_id"], "epoch": base["receipt"]["policy_epoch"],
+              "max_fee_sats": 1000, "max_total_output_sats": 209_000}
+    base["receipt"]["intent_commitment_sha256"] = local_commitment("intent", intent)
+    base["receipt"]["policy_commitment_sha256"] = local_commitment("policy", policy)
     leaf = bytes.fromhex(base["receipt"]["operational_tapleaf_hash"])
     psbt = _assemble(glob, ins, outs)
     keys = [MLDSA65PrivateKey.generate() for _ in range(5)]
@@ -75,6 +87,41 @@ def main():
         enrollment.write_text(json.dumps(pins), encoding="utf-8")
         state = root / "state"
         state.mkdir(mode=0o700)
+        source = _fixture()[0]["prevouts"]
+        unspent = [{**row, "script_pubkey_hex": script.hex()} for row in source]
+        role_files = {}
+        role_names = ("policy", "chain", "runtime")
+        for i, role in enumerate(role_names, 2):
+            keyfile = root / (role + ".pem")
+            keyfile.write_bytes(keys[i].private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
+            keyfile.chmod(0o600)
+            configfile = root / (role + ".json")
+            role_files[role] = (configfile, keyfile)
+
+        def config_for(role, observed):
+            local = {
+                "policy": {"intent": intent, "policy": policy, "contained": False},
+                "chain": {"source": "synthetic_fixture_only", "network_genesis_hash": GENESIS,
+                          "observed_at_ms": observed, "unspent": unspent},
+                "runtime": {"verifier_path": str(verifier),
+                            "verifier_sha256": hashlib.sha256(verifier.read_bytes()).hexdigest(),
+                            "offline_fixture_only": True},
+            }[role]
+            return {"fixture_only": True, "pins": {k: pins[k] for k in (
+                "wallet_id", "descriptor_sha256", "operational_tapleaf_hash",
+                "domain_c_key_id", "policy_commitment_sha256", "policy_epoch")},
+                "enrollment": {k: pins[k] for k in (
+                    "quorum", "reservation_keys", "policy_key", "chain_key", "runtime_key")},
+                "local": local}
+
+        def produce(role, config, request, key_override=None):
+            configfile, keyfile = role_files[role]
+            configfile.write_text(json.dumps(config), encoding="utf-8")
+            configfile.chmod(0o600)
+            return subprocess.run([sys.executable, "scripts/domain_c_evidence_fixture.py",
+                                   role, str(configfile), str(key_override or keyfile)],
+                                  input=json.dumps(request), text=True, capture_output=True,
+                                  timeout=20)
 
         def invoke(op, payload=None):
             return subprocess.run([exe, str(enrollment), str(state), op],
@@ -95,14 +142,41 @@ def main():
                        "domain_c_challenge": challenge, "issued_at_ms": str(now),
                        "expires_at_ms": str(now + 60_000)}
             msg = encode_presign_receipt(payload)
-            auth = {"receipt": payload, "approvals": [approval(i, msg) for i in range(2)],
-                    "evidence": [{"role": role, "observed_at_ms": now,
-                                  "approval": approval(i, evidence_message(msg, role, now))}
-                                 for i, role in enumerate(("policy", "chain", "runtime"), 2)]}
+            auth = {"receipt": payload, "approvals": [approval(i, msg) for i in range(2)]}
+            candidate = {**auth, "psbt_hex": psbt.hex()}
+            auth["evidence"] = [positive(produce(role, config_for(role, now), candidate))
+                                for role in role_names]
             return {"authorization": auth, "psbt_hex": psbt.hex()}
 
         positive(invoke("provision"))
         req = request(1)
+        candidate = {"receipt": req["authorization"]["receipt"],
+                     "approvals": req["authorization"]["approvals"], "psbt_hex": req["psbt_hex"]}
+        observed = int(candidate["receipt"]["issued_at_ms"])
+        for role, field, value in [
+            ("policy", "contained", True),
+            ("policy", "intent", {**intent, "outputs": []}),
+            ("policy", "policy", {**policy, "max_fee_sats": 0}),
+            ("chain", "unspent", [{**unspent[0], "amount_sats": 120_001}, unspent[1]]),
+            ("chain", "observed_at_ms", observed - 1),
+            ("chain", "source", "live"),
+            ("runtime", "verifier_sha256", "ff" * 32),
+            ("runtime", "offline_fixture_only", False),
+        ]:
+            config = config_for(role, observed)
+            config["local"][field] = value
+            denied(produce(role, config, candidate))
+        denied(produce("policy", config_for("policy", observed), candidate,
+                       key_override=role_files["chain"][1]))
+        bad_candidate = copy.deepcopy(candidate)
+        bad_candidate["approvals"] = bad_candidate["approvals"][:1]
+        denied(produce("policy", config_for("policy", observed), bad_candidate))
+        bad_candidate = copy.deepcopy(candidate)
+        bad_candidate["receipt"]["intent_commitment_sha256"] = "ff" * 32
+        new_message = encode_presign_receipt(bad_candidate["receipt"])
+        bad_candidate["approvals"] = [approval(i, new_message) for i in range(2)]
+        denied(produce("policy", config_for("policy", observed), bad_candidate))
+        print("independent fixture producers: wrong role, containment, local policy/intent, chain and runtime controls passed")
         bad = copy.deepcopy(req)
         bad["authorization"]["approvals"][0]["signature_hex"] = "00" * 3309
         denied(invoke("fixture_cosign", bad))
