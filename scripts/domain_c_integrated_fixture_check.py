@@ -20,6 +20,7 @@ from ailee.domains.wallet_governance.domain_c_evidence_producer import local_com
 from tests.test_domain_c_rust_boundary import _fixture
 from ailee.domains.wallet_governance.domain_c_evidence_source import canonical
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
+from ailee.domains.wallet_governance.domain_c_authorization import evidence_message
 from scripts.domain_c_schnorr_check import signed_fixture
 from scripts.domain_c_ipc_client_fixture import exchange as ipc_exchange
 from scripts.domain_c_falsification import run_campaign, record
@@ -391,7 +392,7 @@ def main():
         (state / "state.json").write_bytes(current_state)
         print("restored pre-release snapshot cannot re-release fixture signatures")
         verify_release_report(report)
-        print("fixed fixture release: both signatures independently verified; PSBT unchanged otherwise")
+        print("enrolled fixture release: both signatures independently verified; PSBT unchanged otherwise")
         denied(invoke("fixture_cosign", req))
         req2 = request(2)
         with ThreadPoolExecutor(max_workers=8) as pool:
@@ -422,6 +423,134 @@ def main():
         record(report_path, {"class": "process_death_before_authenticated_request",
                              "expected": "deny_without_mutation", "passed": True})
         verify_release(invoke("fixture_cosign", req3))
+
+        # Test actual custody and transport predicates with fresh valid
+        # authorizations. No real coins, no live-chain RPC and no fault
+        # injection hooks in the Rust service.
+        def reject_record(label, result, before, reason):
+            denied(result)
+            assert reason in result.stderr, (label, result.stderr)
+            assert snapshot() == before, label
+            record(report_path, {"class": label, "expected": "deny_without_mutation",
+                                 "reason": reason, "passed": True})
+
+        # A second, fully valid native custody enrollment under the same
+        # configuration must not substitute for the enrolled key.
+        alternate = root / "alternate-custody"
+        alternate.mkdir(mode=0o700)
+        second = positive(subprocess.run(
+            [str(custody_exe), str(custody_config), str(alternate), "provision"],
+            text=True, capture_output=True, timeout=20))
+        assert second["domain_c_key_id"] != pins["domain_c_key_id"]
+        req5 = request(5)
+        before = snapshot()
+        parked = root / "parked-custody"
+        custody_dir.rename(parked)
+        alternate.rename(custody_dir)
+        try:
+            reject_record("valid_alternate_custody_substitution",
+                          invoke("fixture_cosign", req5), before, "custody_enrollment_mismatch")
+        finally:
+            custody_dir.rename(alternate)
+            parked.rename(custody_dir)
+        with (custody_dir / "custody.lock").open("r+b") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            reject_record("held_custody_lock", invoke("fixture_cosign", req5), before, "custody_busy")
+        raw_config = custody_config.read_bytes()
+        try:
+            custody_config.write_bytes(raw_config + b" ")
+            reject_record("custody_config_byte_substitution", invoke("fixture_cosign", req5),
+                          before, "custody_binding_mismatch")
+        finally:
+            custody_config.write_bytes(raw_config)
+        key_path = custody_dir / "enforcer.key"
+        linked = custody_dir / "extra-link"
+        try:
+            linked.hardlink_to(key_path)
+            reject_record("custody_hardlink", invoke("fixture_cosign", req5), before,
+                          "insecure_custody_file")
+        finally:
+            linked.unlink(missing_ok=True)
+        verify_release(invoke("fixture_cosign", req5))
+        record(report_path, {"class": "custody_restoration_positive_control", "passed": True})
+
+        # Bypass source producers in this deliberately privileged test:
+        # all ephemeral reservation/evidence authorities sign a structurally
+        # valid transaction with the enrolled operator and descriptor, but
+        # outside the allowed synthetic outpoint profile. The independent
+        # native boundary itself must reject at its outpoint gate.
+        req6 = request(6)
+        before = snapshot()
+        other, other_glob, other_ins, other_outs, _, _, _ = signed_fixture(
+            roles, False, operator_key)
+        forged = copy.deepcopy(req6)
+        receipt = forged["authorization"]["receipt"]
+        for field in ("unsigned_txid", "sha_prevouts", "sha_amounts",
+                      "sha_scriptpubkeys", "sha_sequences", "sha_outputs"):
+            receipt[field] = other["receipt"][field]
+        msg = encode_presign_receipt(receipt)
+        forged["authorization"]["approvals"] = [approval(i, msg) for i in range(2)]
+        observed = int(receipt["issued_at_ms"])
+        forged["authorization"]["evidence"] = [
+            {"role": role, "observed_at_ms": observed,
+             "approval": approval(i, evidence_message(msg, role, observed))}
+            for i, role in enumerate(role_names, 2)]
+        forged["psbt_hex"] = _assemble(other_glob, other_ins, other_outs).hex()
+        reject_record("fully_resigned_non_enrolled_synthetic_outpoints",
+                      invoke("fixture_cosign", forged), before, "not_enrollment_synthetic_outpoint")
+        verify_release(invoke("fixture_cosign", req6))
+        record(report_path, {"class": "outpoint_profile_positive_control", "passed": True})
+
+        # Test pre-bind server seed validation directly; a missing socket is
+        # not sufficient evidence of the intended key-policy rejection.
+        with tempfile.TemporaryDirectory(prefix="aipc-neg-") as endpoint:
+            sock = Path(endpoint) / "sock"
+            def startup(key_path):
+                result = subprocess.run(
+                    [exe, str(enrollment), str(state), "ipc-once", str(anchor),
+                     str(sock), str(key_path)], capture_output=True, text=True, timeout=20)
+                assert not sock.exists()
+                return result
+            wrong_seed = server_dir / "wrong.seed"
+            positive(subprocess.run([exe, "--ipc-key-init", str(wrong_seed)],
+                                    text=True, capture_output=True, timeout=20))
+            before = snapshot()
+            reject_record("ipc_valid_wrong_server_seed", startup(wrong_seed), before,
+                          "ipc_server_key_mismatch")
+            try:
+                server_key_path.chmod(0o644)
+                reject_record("ipc_insecure_seed_mode", startup(server_key_path), before,
+                              "insecure_ipc_key")
+            finally:
+                server_key_path.chmod(0o600)
+
+        # Client-side corruption happens AFTER successful server consumption.
+        # No receipt refund on failed authentication or replay of a response.
+        captured_frames = []
+        req7 = request(7)
+        before = snapshot()
+        result, _ = exchange(exe, enrollment, state, anchor, client_key, "fixture_cosign", req7,
+                             capture_frame=captured_frames,
+                             response_mutator=lambda frame: frame[:-1] + bytes([frame[-1] ^ 1]))
+        denied(result)
+        assert result.stderr == "response_authentication_failed"
+        assert len(captured_frames) == 1 and snapshot() != before
+        durable = snapshot()
+        denied(invoke("fixture_cosign", req7))
+        assert snapshot() == durable
+        record(report_path, {"class": "corrupted_response_nonce_burned", "passed": True})
+        req8 = request(8)
+        before = snapshot()
+        result, _ = exchange(exe, enrollment, state, anchor, client_key, "fixture_cosign", req8,
+                             response_mutator=lambda _: captured_frames[0])
+        denied(result)
+        assert result.stderr == "response_authentication_failed" and snapshot() != before
+        durable = snapshot()
+        denied(invoke("fixture_cosign", req8))
+        assert snapshot() == durable
+        record(report_path, {"class": "cross_session_response_replay_nonce_burned", "passed": True})
+        verify_release(invoke("fixture_cosign", request(9)))
+        record(report_path, {"class": "response_integrity_positive_control", "passed": True})
 
         req4 = request(4)
         # Synchronized release/containment race. Either linearization is

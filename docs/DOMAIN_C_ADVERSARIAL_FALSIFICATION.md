@@ -45,3 +45,31 @@ Limitations: no exhaustive state-space exploration, actual power failure,
 postcommit network delivery failure, independent host isolation, external
 clock/anchor, live UTXO truth, or mainnet use. Counts are planned test
 cases until CI reports results. Unexpected acceptance fails qualification.
+
+## Enrolled signer and mutual IPC adversarial extension
+
+Twelve additional recorded experiments target the revised architecture:
+a fully valid alternate native custody enrollment substituted at the
+original path; held custody lock; exact configuration byte substitution;
+hard-linked private key; a valid release after restoration; fully
+re-signed transaction with non-enrolled synthetic outpoints; valid
+release after outpoint denial; valid wrong server seed; insecure server
+seed mode; corrupted authenticated response; cross-session response
+replay; fresh valid response. Expected total: 67 JSONL records including
+the previous 55. Each precommit denial requires the intended diagnostic,
+no output, and unchanged state and checkpoint. The foreign-outpoint
+experiment deliberately uses all ephemeral reservation and evidence
+private keys to sign a structurally valid synthetic transaction, without
+using the producers, to reach the native outpoint restriction itself.
+No real chain data, real wallets, or funded outpoints are involved.
+
+Response faults are injected at the Python receiving test endpoint after
+the real server has sent a successful signed frame. The receiver must
+reject invalid authentication, and the consumed reservation must stay
+consumed. Cross-session replay uses a captured genuine signed response,
+not a fabricated signature. A fresh positive control verifies continued
+service. These experiments do not model actual packet loss, process death
+between fsync and release, or a compromised endpoint that ignores
+signature verification. Same-UID/root custody, upstream producer trust,
+and simultaneous rollback of both stores remain assumptions. The new
+tests are planned qualification, not passed results until CI completes.

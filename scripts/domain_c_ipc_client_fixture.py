@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
 DOMAIN = b"ailee-domain-c-ipc-request/v2\x00"
 HELLO = b"ailee-domain-c-ipc-server/v2\x00"
@@ -17,7 +18,8 @@ RESPONSE = b"ailee-domain-c-ipc-response/v2\x00"
 
 def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
              *, signature_override=None, mutate=None, trailing=b"", body_override=None,
-             abort_after_challenge=False, server_key_path=None, expected_server=None):
+             abort_after_challenge=False, server_key_path=None, expected_server=None,
+             capture_frame=None, response_mutator=None):
     assert server_key_path is not None
     pinned = expected_server or json.loads(enrollment.read_bytes())["ipc_server_key"]
     server_public = MLDSA65PublicKey.from_public_bytes(bytes.fromhex(pinned))
@@ -87,13 +89,16 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
             out, err = process.communicate(timeout=15)
             assert not out, "server must not release results on stdout"
             if process.returncode == 0:
-                assert len(response) >= 4 + 3309
-                size = struct.unpack(">I", response[:4])[0]
-                assert 0 < size <= 500_000 and len(response) == 4 + size + 3309
-                payload_bytes = response[4:4 + size]
-                server_public.verify(response[-3309:], RESPONSE + session +
-                                     hashlib.sha256(message).digest() + response[:4] + payload_bytes)
-                response = payload_bytes
+                # Capture or alter only at the receiving test endpoint. The
+                # service itself does not contain an injection mechanism.
+                if capture_frame is not None:
+                    capture_frame.append(response)
+                if response_mutator is not None:
+                    response = response_mutator(response)
+                try:
+                    response = verify_response(server_public, session, message, response)
+                except (ValueError, InvalidSignature):
+                    return subprocess.CompletedProcess([], 1, "", "response_authentication_failed"), signed
             else:
                 assert not response, "unexpected response bytes on rejected operation"
             return subprocess.CompletedProcess([], process.returncode, response.decode(), err), signed
@@ -101,3 +106,15 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
             if process.poll() is None:
                 process.kill()
                 process.communicate()
+
+
+def verify_response(public, session, request_message, frame):
+    if len(frame) < 4 + 3309:
+        raise ValueError("short response")
+    size = struct.unpack(">I", frame[:4])[0]
+    if not 0 < size <= 500_000 or len(frame) != 4 + size + 3309:
+        raise ValueError("response framing mismatch")
+    body = frame[4:4 + size]
+    public.verify(frame[-3309:], RESPONSE + session +
+                  hashlib.sha256(request_message).digest() + frame[:4] + body)
+    return body
