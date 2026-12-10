@@ -13,6 +13,8 @@ on:
       - 'scripts/domain_c_temporal_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
       - 'scripts/domain_c_dependency_provenance.py'
+      - 'scripts/domain_c_wheel_lock.py'
+      - 'scripts/domain_c_clean_build_check.py'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
@@ -37,6 +39,8 @@ on:
       - 'scripts/domain_c_temporal_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
       - 'scripts/domain_c_dependency_provenance.py'
+      - 'scripts/domain_c_wheel_lock.py'
+      - 'scripts/domain_c_clean_build_check.py'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'tests/test_domain_c_rust_psbt.py'
@@ -56,7 +60,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -67,7 +71,7 @@ jobs:
           components: rustfmt, clippy
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
-          python-version: '3.11'
+          python-version: '3.11.18'
       - name: Verify committed lock and fetch exact dependencies
         working-directory: rust/domain-c-pq-preview
         run: |
@@ -87,8 +91,23 @@ jobs:
           sha256sum --check Cargo.lock.sha256
       - name: Generate dependency inventory and build provenance
         run: python scripts/domain_c_dependency_provenance.py rust/domain-c-pq-preview
-      - name: Install independent Python ML-DSA backend
-        run: python -m pip install "cryptography>=47.0.0" pytest ecdsa "coincurve==21.0.0"
+      - name: Resolve exact previously qualified Python wheels
+        run: |
+          mkdir -p "$RUNNER_TEMP/domain-c-wheels"
+          python -m pip --isolated download --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
+            --dest "$RUNNER_TEMP/domain-c-wheels" -r rust/domain-c-pq-preview/qualification-requirements.txt
+          python scripts/domain_c_wheel_lock.py rust/domain-c-pq-preview "$RUNNER_TEMP/domain-c-wheels"
+      - name: Install hash-checked wheels into clean qualification environment
+        run: |
+          python -m venv "$RUNNER_TEMP/domain-c-venv"
+          "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip --isolated install --no-index \
+            --find-links "$RUNNER_TEMP/domain-c-wheels" --require-hashes \
+            -r rust/domain-c-pq-preview/qualification-wheel-candidate.lock
+          "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip freeze --all > rust/domain-c-pq-preview/python-installed.txt
+          echo "$RUNNER_TEMP/domain-c-venv/bin" >> "$GITHUB_PATH"
+      - name: Compare two independent clean release build invocations
+        run: python scripts/domain_c_clean_build_check.py rust/domain-c-pq-preview
       - name: Verify real ML-DSA signatures and adversarial controls
         run: PYTHONPATH=. python scripts/domain_c_pq_preview_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
       - name: Verify persistent Rust state and containment
@@ -125,4 +144,8 @@ jobs:
             rust/domain-c-pq-preview/build-provenance.json
             rust/domain-c-pq-preview/rustsec-audit.json
             rust/domain-c-pq-preview/falsification.jsonl
+            rust/domain-c-pq-preview/qualification-wheel-candidate.lock
+            rust/domain-c-pq-preview/qualification-wheel-inventory.json
+            rust/domain-c-pq-preview/python-installed.txt
+            rust/domain-c-pq-preview/clean-build-comparison.json
           if-no-files-found: error

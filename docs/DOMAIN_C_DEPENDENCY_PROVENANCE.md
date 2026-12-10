@@ -69,3 +69,28 @@ The temporary resolution job is removed after committing its exact output;
 normal frozen qualification and mandatory RustSec scanning remain.
 Root Cargo.lock and production deployment remain outside this candidate
 remediation.
+
+## Reproducibility closure candidate
+
+At 1f118e0117c1f2dbb837c5e688beb15f8dd4f78b all four workflows
+passed including RustSec with warnings denied. Qualification run
+48460768783 logged CPython 3.11.18 and eleven resolved Python distributions.
+This change pins those exact versions, the interpreter patch release and
+the binary-only Linux x86_64 wheel resolution profile. CI validates wheel
+metadata, generates a candidate SHA-256 lock and installs into a fresh
+venv offline with --require-hashes and pip check. The candidate lock and
+wheel inventory are preserved for independent review and commitment.
+Until that lock is committed, wheel hashes are resolved per run and
+do NOT establish persistent wheel reproducibility. Once committed under
+qualification-wheels.lock, the script rejects any hash drift.
+
+Two fresh release builds use the same runner, same source, same target
+pathname (deleted between builds), frozen Cargo dependencies, disabled
+incremental compilation, SOURCE_DATE_EPOCH from the commit and remapped
+Rust paths. The three executable SHA-256 digests must agree. The comparison
+report records source/lock identity, rustc, Cargo, C compiler, linker,
+Python and runner image version. A mismatch fails CI, with the comparison
+artifact retained. This is a same-host reproducibility experiment, not a
+cross-host or independently reproduced build. The runner image, system
+compiler and auditor dependency environment are still not fully locked;
+provenance is unsigned. No real signer deployment is enabled.

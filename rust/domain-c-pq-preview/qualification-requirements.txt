@@ -1,0 +1,13 @@
+# Exact versions from successful qualification run 48460768783.
+# Linux x86_64, CPython 3.11.18 only. Wheel hashes are resolved separately.
+cffi==2.1.1
+coincurve==21.0.0
+cryptography==51.0.1
+ecdsa==0.19.2
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pycparser==3.12
+pygments==2.21.0
+pytest==9.2.0
+six==1.17.0
