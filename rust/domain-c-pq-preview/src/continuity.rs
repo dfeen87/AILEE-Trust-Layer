@@ -166,6 +166,15 @@ impl Session {
         })
     }
 
+    pub(super) fn verify_durable(&self, state: &State) -> Result<(), &'static str> {
+        let uid = private_directory(&self.dir)?;
+        let durable = read(&self.dir, uid)?;
+        if checksum(&durable)? != checksum(&self.record)? {
+            return Err("anchor_readback_mismatch");
+        }
+        self.require_match(state)
+    }
+
     pub(super) fn require_unbound(&self) -> Result<(), &'static str> {
         if self.record.checkpoint.is_some() {
             return Err("anchor_already_bound");

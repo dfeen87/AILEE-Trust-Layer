@@ -27,3 +27,32 @@ remain assumptions. Small deviations may go undetected. Long-running drift
 and reboot may halt service; no online rebase or recovery. Independent
 continuity/time sources and offline recovery remain deployment requirements.
 No real signing or live Bitcoin consensus is enabled.
+
+## Persistent transition and delivery hardening
+
+State schema 3 records boot-relative consumption time in addition to wall
+time. The validator requires exact sequence cardinality (one increment per
+challenge, consumption, or first containment), and checks historical
+challenge and consumption timestamps against the origin and latest samples.
+Existing schema 2 state is rejected; no online migration or reset. Every
+mutation re-reads the prior state under the locks, verifies its checkpoint,
+and validates a single permitted append-only transition. Existing challenge
+and consumption records and clock origin may not change or disappear.
+A contained state cannot transition again. First containment preserves the
+prior clock sample.
+
+After synchronized state and checkpoint writes, both files are re-opened
+and checked against intended committed values while the locks remain held.
+No affirmative response is released if durable read-back disagrees.
+This confirms observed filesystem bytes, not resistance to a lying storage
+device or physical power failure. A postcommit failure never refunds the
+nonce. Native unit tests exercise allowed transitions, mutation/deletion
+of old records, reopening containment and boot-time expiry. Process tests
+add sequence cardinality and impossible challenge boot time. All existing
+integrated fixture qualification remains required.
+
+This remains a same-host dual-store reference: coordinated restoration of
+both stores or a compromised trusted kernel/administrator defeats the local
+model. No external monotonic counter, remote anchor, real key signing or
+reboot recovery is introduced. Boot-relative transport deadlines remain
+a separate change; existing monotonic IPC deadlines are retained.

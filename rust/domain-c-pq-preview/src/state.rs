@@ -1,4 +1,4 @@
-//! Linux-only durable authorization research state. No Bitcoin signing.
+//! Linux-only durable authorization research state; synthetic fixture release only.
 use super::{bounded_read, clock, fingerprint, freshness, verify, Enrollment, Request};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -18,7 +18,7 @@ const LOCK: &str = "boundary.lock";
 const STATE: &str = "state.json";
 const PENDING: &str = "state.pending";
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Challenge {
     issued: u64,
@@ -27,15 +27,16 @@ struct Challenge {
     expires_boot_ms: u64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Consumption {
     challenge: String,
     receipt_digest: String,
     evaluated: u64,
+    evaluated_boot_ms: u64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct State {
     version: u8,
@@ -49,7 +50,7 @@ struct State {
     consumed: BTreeMap<String, Consumption>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Envelope {
     state: State,
@@ -107,8 +108,23 @@ fn write_state(
     state: State,
     anchor: &mut Option<continuity::Session>,
 ) -> Result<(), &'static str> {
+    validate(&state, &state.enrollment_digest)?;
+    let uid = private_directory(dir)?;
+    if state.sequence == 0 {
+        if !absent(&dir.join(STATE))? || state.contained {
+            return Err("invalid_initial_state");
+        }
+    } else {
+        let previous = read_state(dir, uid, &state.enrollment_digest)?;
+        if let Some(a) = anchor.as_ref() {
+            a.require_match(&previous)?;
+        }
+        validate_transition(&previous, &state)?;
+    }
     let next = anchor.as_ref().map(|a| a.next(&state)).transpose()?;
     let checksum = digest(&state)?;
+    let expected_digest = checksum.clone();
+    let pins = state.enrollment_digest.clone();
     let bytes = serde_json::to_vec(&Envelope { state, checksum })
         .map_err(|_| "state_encoding_failure")?;
     if bytes.len() > MAX_STATE_BYTES {
@@ -122,14 +138,21 @@ fn write_state(
     drop(file);
     fs::rename(&pending, dir.join(STATE)).map_err(|_| "state_rename_failure")?;
     sync_directory(dir)?;
-    if let (Some(anchor), Some(next)) = (anchor, next) {
+    if let (Some(anchor), Some(next)) = (anchor.as_mut(), next) {
         anchor.commit(next)?;
+    }
+    let durable = read_state(dir, uid, &pins)?;
+    if digest(&durable)? != expected_digest {
+        return Err("state_readback_mismatch");
+    }
+    if let Some(a) = anchor.as_ref() {
+        a.verify_durable(&durable)?;
     }
     Ok(())
 }
 
 fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
-    if state.version != 2
+    if state.version != 3
         || state.enrollment_digest != pins
         || state.high_water == 0
         || state.challenges.len() > MAX_CHALLENGES
@@ -139,10 +162,15 @@ fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
     }
     clock::progress(&state.clock_origin, &state.clock_latest)?;
     if state.high_water != state.clock_latest.wall_ms { return Err("clock_watermark_mismatch"); }
+    let expected_sequence = u64::try_from(state.challenges.len() + state.consumed.len())
+        .map_err(|_| "sequence_overflow")? + u64::from(state.contained);
+    if state.sequence != expected_sequence {
+        return Err("state_sequence_cardinality_mismatch");
+    }
     let mut used = HashSet::new();
     for (challenge, record) in &state.challenges {
         super::decode_hex(challenge, 32)?;
-        if record.issued == 0
+        if record.issued < state.clock_origin.wall_ms
             || record.issued > state.high_water
             || record.issued.checked_add(CHALLENGE_TTL_MS) != Some(record.expires)
             || record.issued_boot_ms < state.clock_origin.boot_ms
@@ -151,6 +179,13 @@ fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
         {
             return Err("invalid_challenge_state");
         }
+        let issued = clock::Sample {
+            boot_id: state.clock_origin.boot_id.clone(),
+            boot_ms: record.issued_boot_ms,
+            wall_ms: record.issued,
+        };
+        clock::progress(&state.clock_origin, &issued)?;
+        clock::progress(&issued, &state.clock_latest)?;
     }
     for (nonce, record) in &state.consumed {
         let parsed: u64 = nonce.parse().map_err(|_| "invalid_nonce_state")?;
@@ -165,9 +200,58 @@ fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
             || record.evaluated < challenge.issued
             || record.evaluated >= challenge.expires
             || record.evaluated > state.high_water
+            || record.evaluated_boot_ms < challenge.issued_boot_ms
+            || record.evaluated_boot_ms >= challenge.expires_boot_ms
+            || record.evaluated_boot_ms > state.clock_latest.boot_ms
         {
             return Err("invalid_consumption_state");
         }
+        let evaluated = clock::Sample {
+            boot_id: state.clock_origin.boot_id.clone(),
+            boot_ms: record.evaluated_boot_ms,
+            wall_ms: record.evaluated,
+        };
+        clock::progress(&state.clock_origin, &evaluated)?;
+        clock::progress(&evaluated, &state.clock_latest)?;
+    }
+    Ok(())
+}
+
+// Exactly one new challenge, one new consumption, or one-way containment.
+fn validate_transition(old: &State, new: &State) -> Result<(), &'static str> {
+    if old.contained || old.version != new.version
+        || old.enrollment_digest != new.enrollment_digest
+        || old.clock_origin != new.clock_origin
+        || old.sequence.checked_add(1) != Some(new.sequence)
+        || old.challenges.iter().any(|(k, v)| new.challenges.get(k) != Some(v))
+        || old.consumed.iter().any(|(k, v)| new.consumed.get(k) != Some(v))
+    {
+        return Err("invalid_state_transition");
+    }
+    clock::progress(&old.clock_latest, &new.clock_latest)?;
+    let delta = (
+        new.challenges.len() - old.challenges.len(),
+        new.consumed.len() - old.consumed.len(),
+        new.contained,
+    );
+    match delta {
+        (1, 0, false) => {
+            let added = new.challenges.iter().find(|(k, _)| !old.challenges.contains_key(*k))
+                .map(|(_, v)| v).ok_or("missing_new_challenge")?;
+            if added.issued != new.high_water || added.issued_boot_ms != new.clock_latest.boot_ms {
+                return Err("challenge_transition_time_mismatch");
+            }
+        }
+        (0, 1, false) => {
+            let added = new.consumed.iter().find(|(k, _)| !old.consumed.contains_key(*k))
+                .map(|(_, v)| v).ok_or("missing_new_consumption")?;
+            if added.evaluated != new.high_water || added.evaluated_boot_ms != new.clock_latest.boot_ms
+                || !old.challenges.contains_key(&added.challenge) {
+                return Err("consumption_transition_time_mismatch");
+            }
+        }
+        (0, 0, true) if old.clock_latest == new.clock_latest => {}
+        _ => return Err("invalid_transition_cardinality"),
     }
     Ok(())
 }
@@ -265,7 +349,7 @@ pub(super) fn run(
         write_state(
             dir,
             State {
-                version: 2,
+                version: 3,
                 enrollment_digest: pins,
                 sequence: 0,
                 high_water: now.wall_ms,
@@ -393,6 +477,7 @@ pub(super) fn run(
                     challenge: r.domain_c_challenge.clone(),
                     receipt_digest: fingerprint(&message),
                     evaluated: end.wall_ms,
+                    evaluated_boot_ms: end.boot_ms,
                 },
             );
             state.high_water = end.wall_ms;
@@ -423,4 +508,68 @@ pub(super) fn run(
     }
     output.flush().map_err(|_| "release_flush_failure")?;
     Ok(())
+}
+
+
+#[cfg(test)]
+mod transition_tests {
+    use super::*;
+
+    fn base() -> State {
+        let mark = clock::Sample {
+            boot_id: "12345678-1234-1234-1234-123456789abc".into(),
+            boot_ms: 10_000,
+            wall_ms: 100_000,
+        };
+        State {
+            version: 3, enrollment_digest: "11".repeat(32), sequence: 0,
+            high_water: mark.wall_ms, clock_origin: mark.clone(), clock_latest: mark,
+            contained: false, challenges: BTreeMap::new(), consumed: BTreeMap::new(),
+        }
+    }
+
+    fn copy(s: &State) -> State {
+        serde_json::from_slice(&serde_json::to_vec(s).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn append_only_transitions() {
+        let a = base();
+        let mut b = copy(&a);
+        let id = "22".repeat(32);
+        b.challenges.insert(id.clone(), Challenge {
+            issued: 100_000, expires: 160_000,
+            issued_boot_ms: 10_000, expires_boot_ms: 70_000,
+        });
+        b.sequence = 1;
+        assert!(validate(&b, &b.enrollment_digest).is_ok());
+        assert!(validate_transition(&a, &b).is_ok());
+        let mut c = copy(&b);
+        c.sequence = 2;
+        c.consumed.insert("1".into(), Consumption {
+            challenge: id.clone(), receipt_digest: "33".repeat(32),
+            evaluated: 100_000, evaluated_boot_ms: 10_000,
+        });
+        assert!(validate(&c, &c.enrollment_digest).is_ok());
+        assert!(validate_transition(&b, &c).is_ok());
+        let mut rewritten = copy(&c);
+        rewritten.sequence = 3;
+        rewritten.consumed.get_mut("1").unwrap().receipt_digest = "44".repeat(32);
+        assert!(validate_transition(&c, &rewritten).is_err());
+        let mut deleted = copy(&c);
+        deleted.sequence = 3;
+        deleted.consumed.clear();
+        assert!(validate_transition(&c, &deleted).is_err());
+        let mut contained = copy(&c);
+        contained.sequence = 3;
+        contained.contained = true;
+        assert!(validate_transition(&c, &contained).is_ok());
+        let mut reopened = copy(&contained);
+        reopened.sequence = 4;
+        reopened.contained = false;
+        assert!(validate_transition(&contained, &reopened).is_err());
+        let mut bad_time = copy(&c);
+        bad_time.consumed.get_mut("1").unwrap().evaluated_boot_ms = 70_000;
+        assert!(validate(&bad_time, &bad_time.enrollment_digest).is_err());
+    }
 }

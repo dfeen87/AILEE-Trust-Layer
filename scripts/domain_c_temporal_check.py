@@ -61,6 +61,16 @@ def main():
 
         inject(new_boot)
         deny("challenge", "boot_identity_changed")
+        inject(lambda s: s.update(sequence=s["sequence"] + 1))
+        deny("challenge", "state_sequence_cardinality_mismatch")
+
+        def invalid_challenge_boot(s):
+            challenge = next(iter(s["challenges"].values()))
+            challenge["issued_boot_ms"] = s["clock_latest"]["boot_ms"] + 1
+            challenge["expires_boot_ms"] = challenge["issued_boot_ms"] + 60_000
+
+        inject(invalid_challenge_boot)
+        deny("challenge", "invalid_challenge_state")
 
         def shift_wall(s, delta):
             for name in ("clock_origin", "clock_latest"):
