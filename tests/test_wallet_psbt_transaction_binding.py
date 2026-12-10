@@ -143,7 +143,7 @@ def _clock_boundary_fixture(monkeypatch, *, high_water_ms=0, explicit_time=True)
             _lock_context=nullcontext, policy=policy,
             ledger=SimpleNamespace(seen_request_ids=set(), last_nonce=0),
         ),
-        status=lambda: state,
+        status=lambda: SimpleNamespace(**vars(state)),
     )
     seen_times = []
 
