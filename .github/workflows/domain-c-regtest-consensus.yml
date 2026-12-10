@@ -1,0 +1,48 @@
+name: Domain C isolated Bitcoin Core consensus qualification
+on:
+  push:
+    paths:
+      - 'scripts/domain_c_regtest_consensus.py'
+      - 'ailee/domains/wallet_governance/domain_c_descriptor.py'
+      - 'rust/domain-c-pq-preview/qualification-requirements.txt'
+      - '.github/workflows/domain-c-regtest-consensus.yml'
+  pull_request:
+    paths:
+      - 'scripts/domain_c_regtest_consensus.py'
+      - 'ailee/domains/wallet_governance/domain_c_descriptor.py'
+      - 'rust/domain-c-pq-preview/qualification-requirements.txt'
+      - '.github/workflows/domain-c-regtest-consensus.yml'
+permissions:
+  contents: read
+jobs:
+  consensus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11.18'
+      - name: Fetch exact Bitcoin Core 28.1 research binary
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' https://bitcoincore.org/bin/bitcoin-core-28.1/bitcoin-28.1-x86_64-linux-gnu.tar.gz -o bitcoin-28.1-x86_64-linux-gnu.tar.gz
+          echo '07f77afd326639145b9ba9562912b2ad2ccec47b8a305bd075b4f4cb127b7ed7  bitcoin-28.1-x86_64-linux-gnu.tar.gz' | sha256sum --check
+          tar -xzf bitcoin-28.1-x86_64-linux-gnu.tar.gz
+      - name: Install exact research test dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/core-venv"
+          "$RUNNER_TEMP/core-venv/bin/python" -m pip --isolated install --only-binary=:all: --no-deps -r rust/domain-c-pq-preview/qualification-requirements.txt
+          "$RUNNER_TEMP/core-venv/bin/python" -m pip check
+      - name: Verify Taproot descriptor against actual isolated chain
+        run: |
+          PYTHONPATH=. "$RUNNER_TEMP/core-venv/bin/python" scripts/domain_c_regtest_consensus.py "$RUNNER_TEMP/bitcoin-28.1/bin/bitcoind" "$RUNNER_TEMP/bitcoin-28.1/bin/bitcoin-cli" "$RUNNER_TEMP/domain-c-regtest-consensus.json"
+      - name: Preserve experiment outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: domain-c-regtest-consensus
+          path: ${{ runner.temp }}/domain-c-regtest-consensus.json
+          if-no-files-found: error
