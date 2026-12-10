@@ -1,0 +1,638 @@
+# Copyright (c) Don Michael Feeney Jr.
+# Licensed under the MIT License.
+"""Hardened BIP-174 PSBT governance adapter for Bitcoin Core regtest.
+
+Bridges external Bitcoin Core PSBT workflows to AILEE's Phase 5/6
+post-quantum hybrid governance, cross-runtime verification (Python, Rust,
+Node.js), continuity enforcement, and fail-closed containment.
+
+Security boundaries:
+- Restricted to network-disabled Bitcoin Core regtest environments.
+- Never broadcasts transactions (`broadcast` is always False; broadcast RPCs blocked).
+- Never accepts, generates, stores, or logs private keys.
+- Requires authenticated, timeout-bounded Bitcoin Core RPC communication.
+- Serializes authorization against policy transitions and governor state via
+  the governor and simulator reentrant locks to prevent TOCTOU races.
+"""
+
+from __future__ import annotations
+
+import base64
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+import hashlib
+import hmac
+import ipaddress
+import json
+from pathlib import Path
+import time
+from typing import Any, Callable, Dict, FrozenSet, Mapping, Optional, Protocol, Sequence, Tuple, Union
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from ailee.domains.wallet_governance.contracts import (
+    MAX_SATOSHIS,
+    NetworkMode,
+    ScriptType,
+    WalletCandidateTx,
+    is_simulated_test_address,
+)
+from ailee.domains.wallet_governance.domain_separation_ipc import (
+    CrossRuntimeVerifier,
+    find_node_daemon_script,
+    find_rust_verifier_binary,
+)
+from ailee.domains.wallet_governance.execution_governor import (
+    IndependentExecutionGovernor,
+    compute_governed_signing_message,
+)
+from ailee.domains.wallet_governance.trust_separation import (
+    QuorumAuthenticatedIntent,
+)
+
+MAX_PSBT_BASE64_LENGTH = 100_000
+DEFAULT_RPC_TIMEOUT_SECONDS = 5.0
+MAX_RPC_TIMEOUT_SECONDS = 30.0
+DEFAULT_MAX_RPC_RESPONSE_BYTES = 2 * 1024 * 1024
+
+FORBIDDEN_RPC_METHODS: FrozenSet[str] = frozenset(
+    {
+        "sendrawtransaction",
+        "submitpackage",
+        "sendmsgtopeer",
+        "sendall",
+        "send",
+        "sendtoaddress",
+        "sendmany",
+        "bumpfee",
+        "psbtbumpfee",
+    }
+)
+
+SCRIPT_TYPE_TO_BITCOIN_CORE: Dict[ScriptType, str] = {
+    ScriptType.P2WSH: "witness_v0_scripthash",
+    ScriptType.P2WPKH_UNEXPOSED: "witness_v0_keyhash",
+}
+
+DEFAULT_ALLOWED_INPUT_SCRIPT_TYPES: FrozenSet[ScriptType] = frozenset(
+    {ScriptType.P2WSH}
+)
+
+
+class PSBTValidationError(ValueError):
+    """Raised internally when a PSBT governance invariant fails."""
+
+    def __init__(self, reason: str, violations: Sequence[str] = ()) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.violations = tuple(violations) if violations else (reason,)
+
+
+class BitcoinCoreRPCError(RuntimeError):
+    """Raised on Bitcoin Core RPC configuration, transport, or protocol errors."""
+
+
+class BitcoinCoreRPCProtocol(Protocol):
+    """Callable protocol for Bitcoin Core JSON-RPC invocation."""
+
+    def __call__(self, method: str, *params: Any) -> Any:
+        ...
+
+
+def _require(ok: bool, reason: str, violations: Sequence[str] = ()) -> None:
+    if not ok:
+        raise PSBTValidationError(reason, violations)
+
+
+def _is_strict_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_hex_64(value: object) -> bool:
+    if type(value) is not str or len(value) != 64:
+        return False
+    try:
+        bytes.fromhex(value)
+    except ValueError:
+        return False
+    return value == value.lower()
+
+
+def _sats(value: object) -> int:
+    if isinstance(value, bool) or value is None:
+        raise PSBTValidationError("invalid_satoshi_amount")
+    try:
+        dec = Decimal(str(value))
+    except (InvalidOperation, ValueError) as exc:
+        raise PSBTValidationError("invalid_satoshi_amount") from exc
+    if not dec.is_finite():
+        raise PSBTValidationError("invalid_satoshi_amount")
+    scaled = dec * 100_000_000
+    if scaled != int(scaled):
+        raise PSBTValidationError("non_integer_satoshi_amount")
+    amount = int(scaled)
+    if amount < 0 or amount > MAX_SATOSHIS:
+        raise PSBTValidationError("satoshi_amount_out_of_range")
+    return amount
+
+
+def _is_loopback_host(host: Optional[str]) -> bool:
+    if not host:
+        return False
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@dataclass(frozen=True)
+class BitcoinCoreRPCConfig:
+    """Authenticated, timeout-bounded Bitcoin Core JSON-RPC configuration."""
+
+    url: str
+    rpc_user: Optional[str] = None
+    rpc_password: Optional[str] = None
+    cookie_file: Optional[Path] = None
+    timeout_seconds: float = DEFAULT_RPC_TIMEOUT_SECONDS
+    max_response_bytes: int = DEFAULT_MAX_RPC_RESPONSE_BYTES
+    allow_non_loopback: bool = False
+
+    def __post_init__(self) -> None:
+        if type(self.url) is not str or not self.url:
+            raise BitcoinCoreRPCError("RPC url must be a non-empty string")
+        parsed = urllib.parse.urlparse(self.url)
+        if parsed.scheme not in ("http", "https"):
+            raise BitcoinCoreRPCError("RPC url must use http or https")
+        if not self.allow_non_loopback and not _is_loopback_host(parsed.hostname):
+            raise BitcoinCoreRPCError(
+                "RPC url must target a loopback host for regtest isolation"
+            )
+        if (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or self.timeout_seconds <= 0
+            or self.timeout_seconds > MAX_RPC_TIMEOUT_SECONDS
+        ):
+            raise BitcoinCoreRPCError(
+                f"timeout_seconds must be in (0, {MAX_RPC_TIMEOUT_SECONDS}]"
+            )
+        if not _is_strict_int(self.max_response_bytes) or self.max_response_bytes < 1024:
+            raise BitcoinCoreRPCError("max_response_bytes must be an integer >= 1024")
+        has_userpass = (
+            type(self.rpc_user) is str
+            and len(self.rpc_user) > 0
+            and type(self.rpc_password) is str
+            and len(self.rpc_password) > 0
+        )
+        has_cookie = self.cookie_file is not None
+        if not has_userpass and not has_cookie:
+            raise BitcoinCoreRPCError(
+                "Authenticated RPC requires either (rpc_user, rpc_password) or cookie_file"
+            )
+
+
+class BitcoinCoreRPCClient:
+    """Authenticated, timeout-bounded, non-broadcasting Bitcoin Core JSON-RPC client."""
+
+    def __init__(self, config: BitcoinCoreRPCConfig) -> None:
+        if not isinstance(config, BitcoinCoreRPCConfig):
+            raise TypeError("config must be a BitcoinCoreRPCConfig")
+        self._config = config
+        self._request_seq = 0
+
+    def _auth_header(self) -> str:
+        if self._config.cookie_file is not None:
+            try:
+                raw_cookie = Path(self._config.cookie_file).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                raise BitcoinCoreRPCError(f"Failed to read RPC cookie file: {exc}") from exc
+            if ":" not in raw_cookie:
+                raise BitcoinCoreRPCError("Malformed RPC cookie file")
+            creds = raw_cookie.encode("utf-8")
+        else:
+            creds = f"{self._config.rpc_user}:{self._config.rpc_password}".encode("utf-8")
+        token = base64.b64encode(creds).decode("ascii")
+        return f"Basic {token}"
+
+    def __call__(self, method: str, *params: Any) -> Any:
+        if type(method) is not str or not method:
+            raise BitcoinCoreRPCError("RPC method must be a non-empty string")
+        if method.lower() in FORBIDDEN_RPC_METHODS:
+            raise BitcoinCoreRPCError(
+                f"RPC method {method!r} is prohibited by PSBTGovernanceAdapter"
+            )
+        self._request_seq += 1
+        payload = json.dumps(
+            {
+                "jsonrpc": "1.0",
+                "id": f"ailee-psbt-{self._request_seq}",
+                "method": method,
+                "params": list(params),
+            },
+            allow_nan=False,
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            self._config.url,
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": self._auth_header(),
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self._config.timeout_seconds) as resp:
+                raw_bytes = resp.read(self._config.max_response_bytes + 1)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read(4096).decode("utf-8", errors="replace")
+            raise BitcoinCoreRPCError(
+                f"RPC {method} HTTP {exc.code}: {detail}"
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise BitcoinCoreRPCError(f"RPC {method} transport error: {exc}") from exc
+
+        if len(raw_bytes) > self._config.max_response_bytes:
+            raise BitcoinCoreRPCError(f"RPC {method} response exceeded max_response_bytes")
+        try:
+            body = json.loads(raw_bytes.decode("utf-8"), parse_float=Decimal)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise BitcoinCoreRPCError(f"RPC {method} returned malformed JSON: {exc}") from exc
+        if not isinstance(body, dict):
+            raise BitcoinCoreRPCError(f"RPC {method} returned non-object JSON")
+        if body.get("error") is not None:
+            raise BitcoinCoreRPCError(f"RPC {method} error: {body['error']}")
+        if "result" not in body:
+            raise BitcoinCoreRPCError(f"RPC {method} response missing 'result'")
+        return body["result"]
+
+
+class _GuardedRPCProxy:
+    """Wraps a caller-supplied RPC callable to enforce non-broadcasting."""
+
+    def __init__(self, rpc: BitcoinCoreRPCProtocol) -> None:
+        self._rpc = rpc
+
+    def __call__(self, method: str, *params: Any) -> Any:
+        if type(method) is not str or not method:
+            raise BitcoinCoreRPCError("RPC method must be a non-empty string")
+        if method.lower() in FORBIDDEN_RPC_METHODS:
+            raise BitcoinCoreRPCError(
+                f"RPC method {method!r} is prohibited by PSBTGovernanceAdapter"
+            )
+        return self._rpc(method, *params)
+
+
+@dataclass(frozen=True)
+class PSBTAuthorizationResult:
+    """Fail-closed authorization result; never permits transaction broadcast."""
+
+    accepted: bool
+    broadcast: bool = False
+    sha256: Optional[str] = None
+    txid: Optional[str] = None
+    policy_epoch: Optional[int] = None
+    state_seq: Optional[int] = None
+    reason: Optional[str] = None
+    violations: Tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.broadcast is not False:
+            raise ValueError("PSBTAuthorizationResult.broadcast must always be False")
+
+    def to_dict(self) -> Dict[str, Any]:
+        data: Dict[str, Any] = {
+            "accepted": self.accepted,
+            "broadcast": False,
+        }
+        if self.sha256 is not None:
+            data["sha256"] = self.sha256
+        if self.txid is not None:
+            data["txid"] = self.txid
+        if self.policy_epoch is not None:
+            data["policy_epoch"] = self.policy_epoch
+        if self.state_seq is not None:
+            data["state_seq"] = self.state_seq
+        if self.reason is not None:
+            data["reason"] = self.reason
+        if self.violations:
+            data["violations"] = list(self.violations)
+        return data
+
+
+class PSBTGovernanceAdapter:
+    """Hardened BIP-174 PSBT adapter over AILEE Phase 5/6 wallet governance."""
+
+    def __init__(
+        self,
+        governor: IndependentExecutionGovernor,
+        rpc: Union[BitcoinCoreRPCConfig, BitcoinCoreRPCProtocol, Callable[..., Any]],
+        *,
+        verifier: Optional[CrossRuntimeVerifier] = None,
+        max_psbt_base64_length: int = MAX_PSBT_BASE64_LENGTH,
+        allowed_input_script_types: FrozenSet[ScriptType] = DEFAULT_ALLOWED_INPUT_SCRIPT_TYPES,
+    ) -> None:
+        if not isinstance(governor, IndependentExecutionGovernor):
+            raise TypeError("governor must be an IndependentExecutionGovernor")
+        if not _is_strict_int(max_psbt_base64_length) or max_psbt_base64_length <= 0:
+            raise ValueError("max_psbt_base64_length must be a positive integer")
+        if not allowed_input_script_types:
+            raise ValueError("allowed_input_script_types must be non-empty")
+        for st in allowed_input_script_types:
+            if st not in SCRIPT_TYPE_TO_BITCOIN_CORE:
+                raise ValueError(f"Unsupported PSBT input script type: {st}")
+
+        self._governor = governor
+        if isinstance(rpc, BitcoinCoreRPCConfig):
+            self._rpc: BitcoinCoreRPCProtocol = BitcoinCoreRPCClient(rpc)
+        elif callable(rpc):
+            self._rpc = _GuardedRPCProxy(rpc)
+        else:
+            raise TypeError("rpc must be a BitcoinCoreRPCConfig or callable")
+
+        self._verifier = verifier or CrossRuntimeVerifier()
+        self._max_psbt_base64_length = max_psbt_base64_length
+        self._allowed_input_script_types = frozenset(allowed_input_script_types)
+
+    def check_runtime_dependencies(self) -> Tuple[bool, Tuple[str, ...]]:
+        """Verify Rust and Node.js cross-runtime components are discoverable."""
+        missing: list[str] = []
+        rust_bin = getattr(self._verifier, "_rust_bin", None) or find_rust_verifier_binary()
+        node_bin = getattr(self._verifier, "_node_bin", None)
+        node_script = getattr(self._verifier, "_node_script", None) or find_node_daemon_script()
+        if rust_bin is None or not Path(rust_bin).is_file():
+            missing.append("rust:ailee_commitment_check_missing")
+        if node_bin is None:
+            missing.append("node:runtime_missing")
+        if node_script is None or not Path(node_script).is_file():
+            missing.append("node:domain_b_approver_daemon_missing")
+        return (len(missing) == 0, tuple(missing))
+
+    def _assert_isolated_regtest_node(self) -> None:
+        chain_info = self._rpc("getblockchaininfo")
+        _require(
+            isinstance(chain_info, dict) and chain_info.get("chain") == "regtest",
+            "node_not_regtest",
+        )
+        net_info = self._rpc("getnetworkinfo")
+        _require(
+            isinstance(net_info, dict) and net_info.get("networkactive") is False,
+            "network_active_not_disabled",
+        )
+        conn_count = self._rpc("getconnectioncount")
+        _require(
+            _is_strict_int(conn_count) and conn_count == 0,
+            "active_peer_connections_detected",
+        )
+
+    def _validate_psbt_envelope(self, psbt: object, label: str) -> None:
+        _require(
+            type(psbt) is str and 0 < len(psbt) <= self._max_psbt_base64_length,
+            f"invalid_{label}_length_or_type",
+        )
+        assert isinstance(psbt, str)
+        try:
+            raw_psbt = base64.b64decode(psbt, validate=True)
+        except Exception as exc:
+            raise PSBTValidationError(f"invalid_{label}_base64") from exc
+        _require(raw_psbt.startswith(b"psbt\xff"), f"invalid_{label}_magic")
+
+    def _validate_psbt_and_utxos(
+        self, tx: WalletCandidateTx, psbt: str, signed_psbt: str
+    ) -> Tuple[str, str]:
+        decoded_psbt = self._rpc("decodepsbt", psbt)
+        _require(
+            isinstance(decoded_psbt, dict) and isinstance(decoded_psbt.get("tx"), dict),
+            "malformed_decodepsbt_response",
+        )
+        original_txid = decoded_psbt["tx"].get("txid")
+        _require(_is_hex_64(original_txid), "invalid_psbt_txid")
+
+        decoded_signed = self._rpc("decodepsbt", signed_psbt)
+        _require(
+            isinstance(decoded_signed, dict) and isinstance(decoded_signed.get("tx"), dict),
+            "malformed_signed_decodepsbt_response",
+        )
+        _require(
+            decoded_signed["tx"].get("txid") == original_txid,
+            "signed_psbt_txid_mismatch",
+        )
+
+        final = self._rpc("finalizepsbt", signed_psbt)
+        _require(isinstance(final, dict), "malformed_finalizepsbt_response")
+        _require(final.get("complete") is True, "psbt_finalization_incomplete")
+        raw_hex = final.get("hex")
+        _require(type(raw_hex) is str and len(raw_hex) > 0, "missing_finalized_raw_hex")
+        assert isinstance(raw_hex, str)
+        try:
+            bytes.fromhex(raw_hex)
+        except ValueError as exc:
+            raise PSBTValidationError("invalid_finalized_raw_hex") from exc
+
+        decoded_raw = self._rpc("decoderawtransaction", raw_hex)
+        _require(isinstance(decoded_raw, dict), "malformed_decoderawtransaction_response")
+        _require(decoded_raw.get("txid") == original_txid, "finalized_txid_mismatch")
+        _require(
+            _is_strict_int(decoded_raw.get("vsize"))
+            and decoded_raw["vsize"] == tx.tx_vbytes,
+            "tx_vsize_mismatch",
+        )
+
+        vin = decoded_raw.get("vin")
+        vout = decoded_raw.get("vout")
+        _require(isinstance(vin, list) and len(vin) > 0, "invalid_decoded_vin")
+        _require(isinstance(vout, list) and len(vout) > 0, "invalid_decoded_vout")
+        _require(len(vin) == len(tx.inputs), "input_count_mismatch")
+        _require(len(vout) == len(tx.outputs), "output_count_mismatch")
+
+        decoded_inputs = []
+        for entry in vin:
+            _require(isinstance(entry, dict), "malformed_vin_entry")
+            _require(
+                _is_hex_64(entry.get("txid")) and _is_strict_int(entry.get("vout")),
+                "malformed_vin_outpoint",
+            )
+            decoded_inputs.append((entry["txid"], entry["vout"]))
+        expected_inputs = [(i.txid, i.vout) for i in tx.inputs]
+        _require(decoded_inputs == expected_inputs, "input_outpoints_mismatch")
+        _require(len(set(expected_inputs)) == len(expected_inputs), "duplicate_input_outpoint")
+
+        for inp in tx.inputs:
+            _require(
+                inp.script_type in self._allowed_input_script_types,
+                "disallowed_input_script_type",
+            )
+            _require(is_simulated_test_address(inp.address), "non_regtest_input_address")
+            utxo = self._rpc("gettxout", inp.txid, inp.vout, True)
+            _require(isinstance(utxo, dict), "missing_or_spent_utxo")
+            _require(_sats(utxo.get("value")) == inp.amount_sats, "utxo_amount_mismatch")
+            spk = utxo.get("scriptPubKey")
+            _require(isinstance(spk, dict), "malformed_utxo_script_pubkey")
+            expected_spk_type = SCRIPT_TYPE_TO_BITCOIN_CORE[inp.script_type]
+            _require(spk.get("type") == expected_spk_type, "utxo_script_type_mismatch")
+            _require(spk.get("address") == inp.address, "utxo_address_mismatch")
+
+        decoded_outputs = []
+        for entry in vout:
+            _require(isinstance(entry, dict), "malformed_vout_entry")
+            spk = entry.get("scriptPubKey")
+            _require(isinstance(spk, dict), "malformed_vout_script_pubkey")
+            addr = spk.get("address")
+            _require(is_simulated_test_address(addr), "non_regtest_output_address")
+            decoded_outputs.append((addr, _sats(entry.get("value"))))
+        expected_outputs = [(o.address, o.amount_sats) for o in tx.outputs]
+        _require(decoded_outputs == expected_outputs, "outputs_mismatch")
+
+        total_in = sum(i.amount_sats for i in tx.inputs)
+        total_out = sum(o.amount_sats for o in tx.outputs)
+        _require(
+            _is_strict_int(tx.fee_sats)
+            and tx.fee_sats > 0
+            and total_in - total_out == tx.fee_sats,
+            "fee_or_value_conservation_mismatch",
+        )
+
+        mempool_res = self._rpc("testmempoolaccept", [raw_hex])
+        _require(
+            isinstance(mempool_res, list)
+            and len(mempool_res) == 1
+            and isinstance(mempool_res[0], dict),
+            "malformed_testmempoolaccept_response",
+        )
+        entry = mempool_res[0]
+        _require(entry.get("allowed") is True, "mempool_accept_rejected")
+        _require(entry.get("txid") == original_txid, "mempool_accept_txid_mismatch")
+        fees = entry.get("fees")
+        _require(isinstance(fees, dict), "malformed_mempool_fees")
+        _require(_sats(fees.get("base")) == tx.fee_sats, "mempool_fee_mismatch")
+
+        return str(original_txid), raw_hex
+
+    def authorize(
+        self,
+        tx: WalletCandidateTx,
+        auth: QuorumAuthenticatedIntent,
+        psbt: str,
+        signed_psbt: str,
+        *,
+        current_time_ms: Optional[int] = None,
+    ) -> PSBTAuthorizationResult:
+        """Validate and authorize a PSBT transaction without broadcasting."""
+        try:
+            _require(isinstance(tx, WalletCandidateTx), "invalid_tx_type")
+            _require(isinstance(auth, QuorumAuthenticatedIntent), "invalid_auth_type")
+            _require(tx.network == NetworkMode.REGTEST, "mainnet_or_non_regtest_forbidden")
+
+            self._validate_psbt_envelope(psbt, "psbt")
+            self._validate_psbt_envelope(signed_psbt, "signed_psbt")
+
+            deps_ok, missing_deps = self.check_runtime_dependencies()
+            _require(deps_ok, "missing_verification_dependencies", missing_deps)
+
+            with self._governor._lock, self._governor.simulator._lock_context():
+                self._assert_isolated_regtest_node()
+                original_txid, raw_hex = self._validate_psbt_and_utxos(
+                    tx, psbt, signed_psbt
+                )
+
+                state = self._governor.status()
+                policy = self._governor.simulator.policy
+                _require(state.initialized is True, "governor_not_initialized")
+                _require(state.containment_active is False, "containment_active")
+                _require(state.integrity_compromised is False, "integrity_compromised")
+                _require(bool(policy.require_pq_hybrid), "policy_requires_pq_hybrid")
+                _require(bool(policy.require_hybrid_binding), "policy_requires_hybrid_binding")
+                _require(
+                    tx.policy_version_claimed == state.policy_epoch
+                    and auth.policy_epoch == state.policy_epoch,
+                    "policy_epoch_mismatch",
+                )
+                _require(tx.nonce > state.last_tx_nonce, "stale_or_replayed_nonce")
+
+                msg = compute_governed_signing_message(
+                    tx,
+                    auth,
+                    policy_epoch=state.policy_epoch,
+                    require_hybrid_binding=True,
+                )
+                agreement = self._verifier.verify_unanimous(
+                    tx=tx,
+                    auth_intent=auth,
+                    signing_message=msg,
+                    raw_tx_hex=raw_hex,
+                    psbt_base64=psbt,
+                    policy=policy,
+                    prev_nonce=state.last_tx_nonce,
+                    rolling_spent_sats=state.rolling_spent_sats,
+                )
+                _require(
+                    agreement.agreed is True,
+                    "cross_runtime_disagreement",
+                    agreement.violations,
+                )
+
+                # Re-verify governor state and Bitcoin Core isolation before commit.
+                _require(
+                    hmac.compare_digest(
+                        json.dumps(self._governor.status().__dict__, default=str, sort_keys=True),
+                        json.dumps(state.__dict__, default=str, sort_keys=True),
+                    ),
+                    "concurrent_state_mutation_detected",
+                )
+                self._assert_isolated_regtest_node()
+
+                eval_time_ms = (
+                    current_time_ms
+                    if current_time_ms is not None
+                    else time.time_ns() // 1_000_000
+                )
+                decision = self._governor.evaluate(
+                    tx, auth, current_time_ms=eval_time_ms
+                )
+                _require(
+                    decision.execution_authorized is True,
+                    f"governor_rejected:{decision.reason.value}",
+                    (decision.reason.value,),
+                )
+
+                after_state = self._governor.status()
+                _require(
+                    after_state.last_tx_nonce == tx.nonce
+                    and after_state.policy_epoch == state.policy_epoch
+                    and after_state.state_seq > state.state_seq,
+                    "post_evaluation_state_inconsistency",
+                )
+
+                artifact = hashlib.sha256(bytes.fromhex(raw_hex)).hexdigest()
+                return PSBTAuthorizationResult(
+                    accepted=True,
+                    broadcast=False,
+                    sha256=artifact,
+                    txid=original_txid,
+                    policy_epoch=state.policy_epoch,
+                    state_seq=after_state.state_seq,
+                )
+
+        except PSBTValidationError as exc:
+            return PSBTAuthorizationResult(
+                accepted=False,
+                broadcast=False,
+                reason=exc.reason,
+                violations=exc.violations,
+            )
+        except BitcoinCoreRPCError as exc:
+            return PSBTAuthorizationResult(
+                accepted=False,
+                broadcast=False,
+                reason="rpc_error",
+                violations=(str(exc),),
+            )
+        except Exception as exc:
+            return PSBTAuthorizationResult(
+                accepted=False,
+                broadcast=False,
+                reason="internal_validation_error",
+                violations=(type(exc).__name__,),
+            )

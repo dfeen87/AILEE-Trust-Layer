@@ -62,17 +62,54 @@ from ailee.domains.wallet_governance.trust_separation import (
     quorum_intent_commitment_bytes,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-NODE_DAEMON_SCRIPT = REPO_ROOT / "scripts" / "domain_b_approver_daemon.mjs"
+PACKAGE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = PACKAGE_DIR.parents[2]
+_PACKAGED_NODE_DAEMON_SCRIPT = PACKAGE_DIR / "domain_b_approver_daemon.mjs"
+_REPO_NODE_DAEMON_SCRIPT = REPO_ROOT / "scripts" / "domain_b_approver_daemon.mjs"
+NODE_DAEMON_SCRIPT = (
+    _PACKAGED_NODE_DAEMON_SCRIPT
+    if _PACKAGED_NODE_DAEMON_SCRIPT.is_file()
+    else _REPO_NODE_DAEMON_SCRIPT
+)
 SECURE_ENCLAVE_SIGNER_SCRIPT = REPO_ROOT / "scripts" / "phase6_secure_enclave_signer.swift"
 AUTH_TOKEN_ENV_VAR = "AILEE_IPC_AUTH_TOKEN_HEX"
+RUST_VERIFIER_BIN_ENV_VAR = "AILEE_RUST_VERIFIER_BIN"
+NODE_DAEMON_SCRIPT_ENV_VAR = "AILEE_NODE_DAEMON_SCRIPT"
+
+
+def find_node_daemon_script() -> Optional[Path]:
+    """Locate the Domain B Node.js verifier script from env, package, or repo."""
+    env_override = os.environ.get(NODE_DAEMON_SCRIPT_ENV_VAR)
+    candidates: List[Path] = []
+    if env_override:
+        candidates.append(Path(env_override).expanduser())
+    candidates.extend([_PACKAGED_NODE_DAEMON_SCRIPT, _REPO_NODE_DAEMON_SCRIPT])
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def find_rust_verifier_binary() -> Optional[Path]:
-    for candidate in (
-        REPO_ROOT / "target" / "release" / "ailee_commitment_check",
-        REPO_ROOT / "target" / "debug" / "ailee_commitment_check",
-    ):
+    """Locate the compiled Rust `ailee_commitment_check` binary."""
+    exe_suffix = ".exe" if os.name == "nt" else ""
+    bin_name = f"ailee_commitment_check{exe_suffix}"
+    candidates: List[Path] = []
+    env_override = os.environ.get(RUST_VERIFIER_BIN_ENV_VAR)
+    if env_override:
+        candidates.append(Path(env_override).expanduser())
+    which_hit = shutil.which("ailee_commitment_check")
+    if which_hit:
+        candidates.append(Path(which_hit))
+    candidates.extend(
+        [
+            Path(sys.prefix) / "bin" / bin_name,
+            PACKAGE_DIR / "bin" / bin_name,
+            REPO_ROOT / "target" / "release" / bin_name,
+            REPO_ROOT / "target" / "debug" / bin_name,
+        ]
+    )
+    for candidate in candidates:
         if candidate.is_file() and os.access(str(candidate), os.X_OK):
             return candidate
     return None
@@ -1375,9 +1412,11 @@ class CrossRuntimeVerifier:
         *,
         rust_bin: Optional[Path] = None,
         node_bin: Optional[str] = None,
+        node_script: Optional[Path] = None,
     ) -> None:
         self._rust_bin = rust_bin or find_rust_verifier_binary()
         self._node_bin = node_bin or shutil.which("node")
+        self._node_script = node_script or find_node_daemon_script()
         self._classical_verifier = Secp256k1EcdsaVerifier()
         self._pq_verifier = StandardsPQVerifier()
 
@@ -1556,7 +1595,7 @@ class CrossRuntimeVerifier:
 
         # 3. Node.js verifier
         node_ok = False
-        if self._node_bin is None or not NODE_DAEMON_SCRIPT.is_file():
+        if self._node_bin is None or self._node_script is None or not self._node_script.is_file():
             violations.append("node:runtime_or_script_missing")
         else:
             node_req = {
@@ -1573,7 +1612,7 @@ class CrossRuntimeVerifier:
                 "expected": expected_digests,
             }
             proc = subprocess.run(
-                [self._node_bin, str(NODE_DAEMON_SCRIPT), "--verify-only"],
+                [self._node_bin, str(self._node_script), "--verify-only"],
                 input=json.dumps(node_req),
                 text=True,
                 capture_output=True,

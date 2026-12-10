@@ -1,0 +1,6 @@
+include LICENSE
+include README.md
+include Cargo.toml
+include Cargo.lock
+include ailee/domains/wallet_governance/domain_b_approver_daemon.mjs
+recursive-include src *.rs
