@@ -1,7 +1,7 @@
 //! Restricted Domain C prototype: public transaction binding, no signing.
 //! No key loading, IPC listener, arbitrary digest signing or signing permit.
 #[path = "domain_c_receipt.rs"]
-mod receipt;
+pub(crate) mod receipt;
 
 #[path = "domain_c_psbt.rs"]
 mod psbt;
@@ -43,7 +43,7 @@ struct Prevout {
 }
 
 #[derive(Serialize)]
-struct Commitments {
+pub(crate) struct Commitments {
     unsigned_txid: String,
     sha_prevouts: String,
     sha_amounts: String,
@@ -250,6 +250,14 @@ fn inspect(tx: &str, prevouts: &[Prevout], claim: &Receipt) -> Result<Commitment
     Ok(c)
 }
 
+pub(crate) fn inspect_psbt(
+    psbt_hex: &str,
+    role_keys: &[String; 5],
+    receipt: &Receipt,
+) -> Result<Commitments, &'static str> {
+    psbt::inspect_psbt(psbt_hex, role_keys, receipt)
+}
+
 pub(crate) type PsbtCryptoCheck = fn(&str, &[String; 5]) -> Result<(), &'static str>;
 
 pub(crate) fn run(crypto_check: Option<PsbtCryptoCheck>) -> Result<(), &'static str> {
@@ -269,7 +277,7 @@ pub(crate) fn run(crypto_check: Option<PsbtCryptoCheck>) -> Result<(), &'static 
             role_keys,
             receipt,
         } => {
-            let commitments = psbt::inspect_psbt(&psbt_hex, &role_keys, &receipt)?;
+            let commitments = inspect_psbt(&psbt_hex, &role_keys, &receipt)?;
             let status = if let Some(check) = crypto_check {
                 check(&psbt_hex, &role_keys)?;
                 "operator_signatures_verified_only"

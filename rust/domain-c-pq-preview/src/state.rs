@@ -271,10 +271,24 @@ pub(super) fn run(
             write_state(dir, state)?;
             println!("{{\"challenge\":\"{challenge}\",\"signing_enabled\":false}}");
         }
-        "consume" => {
-            let request: Request =
-                serde_json::from_slice(&bounded_read(io::stdin(), super::MAX_REQUEST)?)
-                    .map_err(|_| "invalid_request")?;
+        "consume" | "fixture_cosign" => {
+            let (request, psbt_hex) = if operation == "fixture_cosign" {
+                if !enrollment.fixture_cosign {
+                    return Err("fixture_cosign_not_enrolled");
+                }
+                let candidate: super::fixture::FixtureRequest =
+                    serde_json::from_slice(&bounded_read(io::stdin(), 400_000)?)
+                        .map_err(|_| "invalid_fixture_request")?;
+                (candidate.authorization, Some(candidate.psbt_hex))
+            } else {
+                if enrollment.fixture_cosign {
+                    return Err("fixture_requires_integrated_path");
+                }
+                let request: Request =
+                    serde_json::from_slice(&bounded_read(io::stdin(), super::MAX_REQUEST)?)
+                        .map_err(|_| "invalid_request")?;
+                (request, None)
+            };
             let now = current(&state)?;
             let r = &request.receipt;
             let message = super::receipt::encode(r)?;
@@ -293,11 +307,18 @@ pub(super) fn run(
                 return Err("challenge_not_current");
             }
             verify(enrollment, &request)?;
+            // Only the fixed synthetic fixture can produce co-signature bytes.
+            // Keep them private until durable consumption and final freshness.
+            let signed_psbt = psbt_hex
+                .as_deref()
+                .map(|hex| super::fixture::cosign(hex, r))
+                .transpose()?;
             let end = current(&state)?;
             if end < now || end >= challenge.expires {
                 return Err("challenge_not_current");
             }
             freshness(r, &request.evidence, end)?;
+            let challenge_expiry = challenge.expires;
             state.consumed.insert(
                 r.reservation_nonce.clone(),
                 Consumption {
@@ -309,8 +330,27 @@ pub(super) fn run(
             state.high_water = end;
             advance(&mut state)?;
             write_state(dir, state)?;
-            // Audit only, never a transferable signing permit.
-            println!("{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}");
+            if let Some(signed) = signed_psbt {
+                let release = clock_ms()?;
+                if release < end || release >= challenge_expiry {
+                    return Err("challenge_not_current_after_commit");
+                }
+                freshness(r, &request.evidence, release)?;
+                // The lock is still held. A write failure never refunds the nonce.
+                let response = serde_json::json!({
+                    "fixture_only": true,
+                    "consumed": true,
+                    "authorization_granted": false,
+                    "signing_enabled": false,
+                    "fixture_signature_released": true,
+                    "signed_psbt_hex": signed,
+                });
+                let mut stdout = io::stdout().lock();
+                writeln!(stdout, "{response}").map_err(|_| "release_write_failure")?;
+                stdout.flush().map_err(|_| "release_flush_failure")?;
+            } else {
+                println!("{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}");
+            }
         }
         _ => return Err("unsupported_state_operation"),
     }

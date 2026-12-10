@@ -17,8 +17,7 @@ from tests.test_domain_c_rust_boundary import _fixture
 from tests.test_domain_c_rust_psbt import _assemble, _entry, _psbt_fixture, _tagged
 
 
-def main():
-    executable = sys.argv[1]
+def signed_fixture():
     descriptor = build_domain_c_descriptor(KEYS[0], KEYS[1], KEYS[2:])
     script = bytes.fromhex(descriptor.script_pubkey_hex)
     op_leaf = bytes.fromhex(descriptor.operational_tapleaf_hash)
@@ -43,6 +42,12 @@ def main():
         ins[i][2] = _entry(b"\x14" + bytes.fromhex(KEYS[1]) + op_leaf, sig)
         ins[i][3] = _entry(b"\x15" + bytes.fromhex(descriptor.operational_control_block_hex),
                           bytes.fromhex(descriptor.operational_script_hex) + b"\xc0")
+
+    return request, glob, ins, outs, commitments, raw_tx, script
+
+def main():
+    executable = sys.argv[1]
+    request, glob, ins, outs, commitments, raw_tx, script = signed_fixture()
 
     def check(label, req, g, inputs, outputs, expected):
         candidate = {**req, "psbt_hex": _assemble(g, inputs, outputs).hex()}

@@ -1,7 +1,12 @@
 //! Experimental public-data verifier. No signing key or signing permit.
 #![forbid(unsafe_code)]
-#[path = "../../../src/domain_c_receipt.rs"]
-mod receipt;
+#[path = "../../../src/domain_c_boundary.rs"]
+mod boundary;
+use boundary::receipt;
+mod operator;
+
+#[cfg(target_os = "linux")]
+mod fixture;
 
 #[cfg(target_os = "linux")]
 mod state;
@@ -36,6 +41,8 @@ struct Enrollment {
     policy_key: String,
     chain_key: String,
     runtime_key: String,
+    #[serde(default)]
+    fixture_cosign: bool,
 }
 
 #[derive(Deserialize)]
@@ -224,6 +231,12 @@ fn run() -> Result<(), &'static str> {
     // Path selected by trusted test harness; never an operator IPC field.
     let mut args = std::env::args_os().skip(1);
     let path = args.next().ok_or("missing_enrollment_path")?;
+    if path == "--inspect" {
+        if args.next().is_some() {
+            return Err("unexpected_arguments");
+        }
+        return boundary::run(Some(operator::verify_operator));
+    }
     let file = File::open(path).map_err(|_| "enrollment_unavailable")?;
     let enrollment_bytes = bounded_read(file, MAX_ENROLLMENT)?;
     let enrollment: Enrollment =
