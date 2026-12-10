@@ -12,7 +12,8 @@ DOMAIN = b"ailee-domain-c-ipc-request/v1\x00"
 
 
 def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
-             *, signature_override=None, mutate=None, trailing=b"", body_override=None):
+             *, signature_override=None, mutate=None, trailing=b"", body_override=None,
+             abort_after_challenge=False):
     # Unique private endpoint per one-shot supervisor invocation.
     with tempfile.TemporaryDirectory(prefix="aipc-") as tmp:
         path = Path(tmp) / "sock"
@@ -42,6 +43,11 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
                         result += part
                     return result
                 nonce = exact(32)
+                if abort_after_challenge:
+                    process.kill()
+                    out, err = process.communicate(timeout=15)
+                    assert not out
+                    return subprocess.CompletedProcess([], process.returncode, '', err), None
                 body = body_override if body_override is not None else json.dumps({
                     "operation": operation,
                     "payload_json": "" if payload is None else json.dumps(payload),

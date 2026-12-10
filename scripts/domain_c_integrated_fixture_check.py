@@ -1,6 +1,7 @@
 """Integrated release tests for a fixed synthetic transaction and public key."""
 from concurrent.futures import ThreadPoolExecutor
 import copy
+import fcntl
 import hashlib
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from threading import Barrier
 
 from coincurve import PublicKeyXOnly
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
@@ -19,6 +21,7 @@ from tests.test_domain_c_rust_boundary import _fixture
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from scripts.domain_c_schnorr_check import signed_fixture
 from scripts.domain_c_ipc_client_fixture import exchange
+from scripts.domain_c_falsification import run_campaign, record
 from tests.test_domain_c_descriptor import KEYS
 from tests.test_domain_c_rust_psbt import _assemble, _tagged
 
@@ -56,6 +59,8 @@ def parse_maps(raw):
 def main():
     exe = sys.argv[1]
     verifier = Path(sys.argv[2]).resolve()
+    report_path = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(tempfile.gettempdir()) / 'domain-c-falsification.jsonl'
+    report_path.write_text('', encoding='utf-8')
     base, glob, ins, outs, commitments, tx, script = signed_fixture()
     base["receipt"]["domain_c_key_id"] = hashlib.sha256(bytes.fromhex(KEYS[0])).hexdigest()
     now = time.time_ns() // 1_000_000
@@ -149,6 +154,31 @@ def main():
         def denied(result):
             assert result.returncode != 0 and not result.stdout, result.stdout
 
+        def verify_release_report(report):
+            assert report["fixture_only"] and report["fixture_signature_released"]
+            assert report["consumed"] and not report["signing_enabled"]
+            assert not report["authorization_granted"]
+            signed = parse_maps(bytes.fromhex(report["signed_psbt_hex"]))
+            original = parse_maps(psbt)
+            pub = PublicKeyXOnly(bytes.fromhex(KEYS[0]))
+            sig_key = b"\x14" + bytes.fromhex(KEYS[0]) + leaf
+            for i in range(2):
+                sig = signed[i + 1].pop(sig_key)
+                assert len(sig) == 64
+                preimage = (b"\x00\x00" + tx[:4] + tx[-4:] +
+                            b"".join(bytes.fromhex(commitments[k]) for k in (
+                                "sha_prevouts", "sha_amounts", "sha_scriptpubkeys",
+                                "sha_sequences", "sha_outputs")) +
+                            b"\x02" + struct.pack("<I", i) + leaf + b"\x00" + b"\xff" * 4)
+                assert pub.verify(sig, _tagged(b"TapSighash", preimage))
+            assert signed == original
+
+        def verify_release(result):
+            verify_release_report(positive(result))
+
+        def snapshot():
+            return ((state / "state.json").read_bytes(), (anchor / "checkpoint.json").read_bytes())
+
         def request(nonce):
             challenge = positive(invoke("challenge"))["challenge"]
             now = time.time_ns() // 1_000_000
@@ -226,23 +256,7 @@ def main():
         denied(invoke("fixture_cosign", req))
         (state / "state.json").write_bytes(current_state)
         print("restored pre-release snapshot cannot re-release fixture signatures")
-        assert report["fixture_only"] and report["fixture_signature_released"]
-        assert report["consumed"] and not report["signing_enabled"]
-        assert not report["authorization_granted"]
-        signed = parse_maps(bytes.fromhex(report["signed_psbt_hex"]))
-        original = parse_maps(psbt)
-        pub = PublicKeyXOnly(bytes.fromhex(KEYS[0]))
-        sig_key = b"\x14" + bytes.fromhex(KEYS[0]) + leaf
-        for i in range(2):
-            sig = signed[i + 1].pop(sig_key)
-            assert len(sig) == 64
-            preimage = (b"\x00\x00" + tx[:4] + tx[-4:] +
-                        b"".join(bytes.fromhex(commitments[k]) for k in (
-                            "sha_prevouts", "sha_amounts", "sha_scriptpubkeys",
-                            "sha_sequences", "sha_outputs")) +
-                        b"\x02" + struct.pack("<I", i) + leaf + b"\x00" + b"\xff" * 4)
-            assert pub.verify(sig, _tagged(b"TapSighash", preimage))
-        assert signed == original
+        verify_release_report(report)
         print("fixed fixture release: both signatures independently verified; PSBT unchanged otherwise")
         denied(invoke("fixture_cosign", req))
         req2 = request(2)
@@ -251,13 +265,62 @@ def main():
         assert sum(r.returncode == 0 for r in results) == 1
         assert all(not r.stdout for r in results if r.returncode)
         denied(invoke("fixture_cosign", req2))
+
+        # Authentic transport and all prior approvals, but one predicate
+        # mutated at a time. A fresh positive control follows every batch.
+        run_campaign(request=request, invoke=invoke, verify_release=verify_release,
+                     snapshot=snapshot, glob=glob, ins=ins, outs=outs, report=report_path)
+
         req3 = request(3)
+        before = snapshot()
+        # Deterministic contention test, independent of process scheduling.
+        with (anchor / "continuity.lock").open("r+b") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            denied(invoke("fixture_cosign", req3))
+            assert snapshot() == before
+        record(report_path, {"class": "held_anchor_lock", "expected": "deny_without_mutation",
+                             "passed": True})
+        # Kill a real server after receiving its nonce, before any request.
+        aborted = exchange(exe, enrollment, state, anchor, client_key, "fixture_cosign", req3,
+                           abort_after_challenge=True)[0]
+        denied(aborted)
+        assert snapshot() == before
+        record(report_path, {"class": "process_death_before_authenticated_request",
+                             "expected": "deny_without_mutation", "passed": True})
+        verify_release(invoke("fixture_cosign", req3))
+
+        req4 = request(4)
+        # Synchronized release/containment race. Either linearization is
+        # acceptable; never assume process completion order is lock order.
         before_contain = (state / "state.json").read_bytes()
-        positive(invoke("contain"))
+        barrier = Barrier(9)
+        def race(i):
+            barrier.wait(timeout=10)
+            return invoke("contain") if i == 8 else invoke("fixture_cosign", req4)
+        with ThreadPoolExecutor(max_workers=9) as pool:
+            results = list(pool.map(race, range(9)))
+        winners = [r for r in results[:8] if r.returncode == 0]
+        assert len(winners) <= 1
+        for r in results[:8]:
+            if r.returncode == 0:
+                verify_release(r)
+            else:
+                denied(r)
+        if results[8].returncode != 0:
+            denied(results[8])
+            positive(invoke("contain"))
+        else:
+            assert positive(results[8])["contained"] is True
+        # Once containment is acknowledged, no further release is allowed.
+        denied(invoke("fixture_cosign", req4))
+        denied(invoke("challenge"))
+        record(report_path, {"class": "containment_release_race", "release_winners": len(winners),
+                             "initial_containment_succeeded": results[8].returncode == 0,
+                             "post_containment_release_denied": True, "passed": True})
         denied(invoke("fixture_cosign", req3))
         after_contain = (state / "state.json").read_bytes()
         (state / "state.json").write_bytes(before_contain)
-        denied(invoke("fixture_cosign", req3))
+        denied(invoke("fixture_cosign", req4))
         (state / "state.json").write_bytes(after_contain)
         print("restored pre-containment snapshot cannot release fixture signatures")
         print("forgery, replay, concurrency, containment and disabled bypass controls passed")

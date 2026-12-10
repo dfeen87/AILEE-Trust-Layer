@@ -9,6 +9,8 @@ on:
       - 'src/domain_c_psbt.rs'
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
+      - 'scripts/domain_c_falsification.py'
+      - 'scripts/domain_c_temporal_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
       - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_evidence_fixture.py'
@@ -31,6 +33,8 @@ on:
       - 'src/domain_c_psbt.rs'
       - 'scripts/domain_c_schnorr_check.py'
       - 'scripts/domain_c_integrated_fixture_check.py'
+      - 'scripts/domain_c_falsification.py'
+      - 'scripts/domain_c_temporal_check.py'
       - 'scripts/domain_c_ipc_client_fixture.py'
       - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_evidence_fixture.py'
@@ -83,9 +87,27 @@ jobs:
           sha256sum --check Cargo.lock.sha256
       - name: Generate dependency inventory and build provenance
         run: python scripts/domain_c_dependency_provenance.py rust/domain-c-pq-preview
+      - name: Install independent Python ML-DSA backend
+        run: python -m pip install "cryptography>=47.0.0" pytest ecdsa "coincurve==21.0.0"
+      - name: Verify real ML-DSA signatures and adversarial controls
+        run: PYTHONPATH=. python scripts/domain_c_pq_preview_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+      - name: Verify persistent Rust state and containment
+        run: PYTHONPATH=. python scripts/domain_c_rust_state_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+      - name: Verify independent operator Schnorr signatures
+        run: PYTHONPATH=. python scripts/domain_c_schnorr_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
+      - name: Verify integrated synthetic co-signature release
+        run: PYTHONPATH=. python scripts/domain_c_integrated_fixture_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview rust/domain-c-pq-preview/falsification.jsonl
+      - name: Verify native signer enrollment and local custody
+        run: PYTHONPATH=. python scripts/domain_c_custody_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-custody-preview
+      - name: Verify dual-store continuity and rollback rejection
+        run: PYTHONPATH=. python scripts/domain_c_continuity_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+      - name: Verify persistent temporal fault rejection
+        run: PYTHONPATH=. python scripts/domain_c_temporal_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
       - name: Install pinned RustSec audit tool
+        if: always()
         run: cargo install cargo-audit --version 0.23.0 --locked
       - name: Audit locked dependencies
+        if: always()
         working-directory: rust/domain-c-pq-preview
         run: |
           cargo audit --file Cargo.lock --json --deny warnings > rustsec-audit.json
@@ -102,18 +124,37 @@ jobs:
             rust/domain-c-pq-preview/dependency-inventory.json
             rust/domain-c-pq-preview/build-provenance.json
             rust/domain-c-pq-preview/rustsec-audit.json
+            rust/domain-c-pq-preview/falsification.jsonl
           if-no-files-found: error
-      - name: Install independent Python ML-DSA backend
-        run: python -m pip install "cryptography>=47.0.0" pytest ecdsa "coincurve==21.0.0"
-      - name: Verify real ML-DSA signatures and adversarial controls
-        run: PYTHONPATH=. python scripts/domain_c_pq_preview_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
-      - name: Verify persistent Rust state and containment
-        run: PYTHONPATH=. python scripts/domain_c_rust_state_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
-      - name: Verify independent operator Schnorr signatures
-        run: PYTHONPATH=. python scripts/domain_c_schnorr_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
-      - name: Verify integrated synthetic co-signature release
-        run: PYTHONPATH=. python scripts/domain_c_integrated_fixture_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
-      - name: Verify native signer enrollment and local custody
-        run: PYTHONPATH=. python scripts/domain_c_custody_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-custody-preview
-      - name: Verify dual-store continuity and rollback rejection
-        run: PYTHONPATH=. python scripts/domain_c_continuity_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+
+  resolve-advisory-remediation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.100.1'
+          components: clippy
+      - name: Resolve candidate serde_json advisory remediation without modifying the PR
+        working-directory: rust/domain-c-pq-preview
+        run: |
+          sed -i 's/serde_json = "=1.0.145"/serde_json = "=1.0.157"/' Cargo.toml
+          grep -Fx 'serde_json = "=1.0.157"' Cargo.toml
+          cargo update -p serde_json --precise 1.0.157
+          cargo metadata --locked --format-version 1 > remediation-metadata.json
+          sha256sum Cargo.lock > Cargo.lock.sha256
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked --bin ailee-domain-c-pq-preview
+      - name: Preserve candidate lockfile for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: domain-c-serde-json-remediation-candidate
+          path: |
+            rust/domain-c-pq-preview/Cargo.toml
+            rust/domain-c-pq-preview/Cargo.lock
+            rust/domain-c-pq-preview/Cargo.lock.sha256
+            rust/domain-c-pq-preview/remediation-metadata.json
+          if-no-files-found: error
