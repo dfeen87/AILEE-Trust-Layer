@@ -148,7 +148,10 @@ fn input(
         match key[0] {
             // witness UTXO: exactly an amount and a canonical P2TR script.
             0x01 if key.len() == 1 && value.len() == 43 => {
-                let mut v = Reader { bytes: value, pos: 0 };
+                let mut v = Reader {
+                    bytes: value,
+                    pos: 0,
+                };
                 let amount = v.u64()?;
                 if v.compact(34)? != 34 {
                     return Err("invalid_witness_utxo");
