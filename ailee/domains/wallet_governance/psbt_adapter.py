@@ -131,7 +131,7 @@ def _unsigned_psbt_txid(psbt: str) -> str:
         raw = base64.b64decode(psbt, validate=True)
     except (ValueError, TypeError) as exc:
         raise PSBTValidationError("invalid_psbt_base64") from exc
-    _require(raw.startswith(b"psbt\\xff"), "invalid_psbt_magic")
+    _require(raw.startswith(b"psbt\xff"), "invalid_psbt_magic")
     pos = 5
 
     def read(n: int) -> bytes:
@@ -162,10 +162,10 @@ def _unsigned_psbt_txid(psbt: str) -> str:
         seen.add(key)
         value = read(compact_size())
         if key[0] == 0:
-            _require(key == b"\\x00", "invalid_psbt_unsigned_tx_key")
+            _require(key == b"\x00", "invalid_psbt_unsigned_tx_key")
             unsigned = value
         elif key[0] == 0xfb:
-            _require(key == b"\\xfb" and value == b"\\x00" * 4,
+            _require(key == b"\xfb" and value == b"\x00" * 4,
                      "unsupported_psbt_version")
     _require(unsigned is not None and len(unsigned) >= 10,
              "missing_or_invalid_psbt_unsigned_tx")
