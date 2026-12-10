@@ -18,6 +18,7 @@ from ailee.domains.wallet_governance.domain_c_evidence_producer import local_com
 from tests.test_domain_c_rust_boundary import _fixture
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from scripts.domain_c_schnorr_check import signed_fixture
+from scripts.domain_c_ipc_client_fixture import exchange
 from tests.test_domain_c_descriptor import KEYS
 from tests.test_domain_c_rust_psbt import _assemble, _tagged
 
@@ -70,12 +71,14 @@ def main():
     psbt = _assemble(glob, ins, outs)
     keys = [MLDSA65PrivateKey.generate() for _ in range(5)]
     pubs = [k.public_key().public_bytes_raw() for k in keys]
+    client_key = MLDSA65PrivateKey.generate()
     pins = {k: base["receipt"][k] for k in (
         "wallet_id", "descriptor_sha256", "operational_tapleaf_hash",
         "domain_c_key_id", "policy_commitment_sha256", "policy_epoch")}
     pins.update(quorum=2, reservation_keys=[p.hex() for p in pubs[:2]],
                 policy_key=pubs[2].hex(), chain_key=pubs[3].hex(),
-                runtime_key=pubs[4].hex(), fixture_cosign=True)
+                runtime_key=pubs[4].hex(), fixture_cosign=True,
+                ipc_client_key=client_key.public_key().public_bytes_raw().hex())
 
     def approval(i, msg):
         return {"key_id": hashlib.sha256(pubs[i]).hexdigest(),
@@ -129,10 +132,15 @@ def main():
                                   input=json.dumps(request), text=True, capture_output=True,
                                   timeout=20)
 
-        def invoke(op, payload=None):
+        def direct(op, payload=None):
             return subprocess.run([exe, str(enrollment), str(state), op, str(anchor)],
                                   input=json.dumps(payload) if payload is not None else "",
                                   text=True, capture_output=True, timeout=20)
+
+        def invoke(op, payload=None):
+            if op in ("provision", "contain"):
+                return direct(op, payload)
+            return exchange(exe, enrollment, state, anchor, client_key, op, payload)[0]
 
         def positive(result):
             assert result.returncode == 0, result.stderr
@@ -155,7 +163,23 @@ def main():
             return {"authorization": auth, "psbt_hex": psbt.hex()}
 
         positive(invoke("provision"))
+        denied(direct("challenge"))
         req = request(1)
+        denied(direct("fixture_cosign", req))
+        for op in ("provision", "contain", "reset", "export_key", "sign_digest"):
+            denied(exchange(exe, enrollment, state, anchor, client_key, op)[0])
+        wrong_key = MLDSA65PrivateKey.generate()
+        denied(exchange(exe, enrollment, state, anchor, wrong_key, "challenge")[0])
+        first, captured = exchange(exe, enrollment, state, anchor, client_key, "challenge")
+        positive(first)
+        denied(exchange(exe, enrollment, state, anchor, client_key, "challenge",
+                        signature_override=captured)[0])
+        denied(exchange(exe, enrollment, state, anchor, client_key, "challenge",
+                        mutate=lambda b: b.replace(b"challenge", b"fixturexx"))[0])
+        denied(exchange(exe, enrollment, state, anchor, client_key, "challenge", trailing=b"x")[0])
+        denied(exchange(exe, enrollment, state, anchor, client_key, "challenge",
+                        body_override=b'{"operation":"challenge","operation":"challenge","payload_json":""}')[0])
+        print("IPC authentication, replay, mutation, trailing bytes, duplicate fields and administrative separation passed")
         candidate = {"receipt": req["authorization"]["receipt"],
                      "approvals": req["authorization"]["approvals"], "psbt_hex": req["psbt_hex"]}
         observed = int(candidate["receipt"]["issued_at_ms"])

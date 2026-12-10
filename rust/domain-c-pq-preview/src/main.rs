@@ -11,6 +11,9 @@ mod fixture;
 #[cfg(target_os = "linux")]
 mod state;
 
+#[cfg(target_os = "linux")]
+mod ipc;
+
 use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature, VerifyingKey};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -45,6 +48,8 @@ struct Enrollment {
     fixture_cosign: bool,
     #[serde(default)]
     continuity_anchor_id: Option<String>,
+    #[serde(default)]
+    ipc_client_key: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -259,24 +264,47 @@ fn run() -> Result<(), &'static str> {
     if let Some(directory) = args.next() {
         let operation = args.next().ok_or("missing_state_operation")?;
         let anchor = args.next();
+        let socket = args.next();
         if args.next().is_some() {
             return Err("unexpected_arguments");
         }
         #[cfg(target_os = "linux")]
-        return state::run(
-            std::path::Path::new(&directory),
-            operation.to_str().ok_or("invalid_operation")?,
-            &enrollment,
-            &enrollment_bytes,
-            anchor.as_deref().map(std::path::Path::new),
-        );
+        {
+            let op = operation.to_str().ok_or("invalid_operation")?;
+            let dir = std::path::Path::new(&directory);
+            let anchor_dir = anchor.as_deref().map(std::path::Path::new);
+            if op == "ipc-once" {
+                return ipc::serve_once(
+                    dir,
+                    anchor_dir.ok_or("ipc_requires_anchor")?,
+                    std::path::Path::new(socket.as_deref().ok_or("missing_socket_path")?),
+                    &enrollment,
+                    &enrollment_bytes,
+                );
+            }
+            if socket.is_some() {
+                return Err("unexpected_socket_argument");
+            }
+            if enrollment.ipc_client_key.is_some() && !matches!(op, "provision" | "contain") {
+                return Err("ipc_enrollment_requires_authenticated_transport");
+            }
+            let input = if matches!(op, "consume" | "fixture_cosign") {
+                bounded_read(io::stdin(), 400_000)?
+            } else {
+                Vec::new()
+            };
+            return state::run(
+                dir, op, &enrollment, &enrollment_bytes, anchor_dir, &input,
+                &mut io::stdout().lock(),
+            );
+        }
         #[cfg(not(target_os = "linux"))]
         {
-            let _ = (directory, operation, anchor);
+            let _ = (directory, operation, anchor, socket);
             return Err("unsupported_state_platform");
         }
     }
-    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign {
+    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign || enrollment.ipc_client_key.is_some() {
         return Err("stateful_enrollment_requires_state");
     }
     let request: Request = serde_json::from_slice(&bounded_read(io::stdin(), MAX_REQUEST)?)

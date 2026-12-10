@@ -215,9 +215,20 @@ pub(super) fn run(
     enrollment: &Enrollment,
     enrollment_bytes: &[u8],
     anchor_dir: Option<&Path>,
+    input: &[u8],
+    output: &mut dyn Write,
 ) -> Result<(), &'static str> {
     let uid = private_directory(dir)?;
     let pins = fingerprint(enrollment_bytes);
+    if enrollment.fixture_cosign && enrollment.ipc_client_key.is_none() {
+        return Err("fixture_requires_authenticated_ipc");
+    }
+    if enrollment.ipc_client_key.is_some() {
+        super::ipc::client_key(enrollment)?;
+        if enrollment.continuity_anchor_id.is_none() {
+            return Err("ipc_requires_anchor");
+        }
+    }
     if enrollment.fixture_cosign && enrollment.continuity_anchor_id.is_none() {
         return Err("fixture_requires_continuity_anchor");
     }
@@ -252,7 +263,8 @@ pub(super) fn run(
             },
             &mut anchor,
         )?;
-        println!("{{\"provisioned\":true,\"signing_enabled\":false}}");
+        writeln!(output, "{{\"provisioned\":true,\"signing_enabled\":false}}").map_err(|_| "release_write_failure")?;
+        output.flush().map_err(|_| "release_flush_failure")?;
         return Ok(());
     }
 
@@ -276,7 +288,7 @@ pub(super) fn run(
                 advance(&mut state)?;
                 write_state(dir, state, &mut anchor)?;
             }
-            println!("{{\"contained\":true,\"signing_enabled\":false}}");
+            writeln!(output, "{{\"contained\":true,\"signing_enabled\":false}}").map_err(|_| "release_write_failure")?;
         }
         "challenge" => {
             let now = current(&state)?;
@@ -298,15 +310,18 @@ pub(super) fn run(
             state.high_water = now;
             advance(&mut state)?;
             write_state(dir, state, &mut anchor)?;
-            println!("{{\"challenge\":\"{challenge}\",\"signing_enabled\":false}}");
+            writeln!(output, "{{\"challenge\":\"{challenge}\",\"signing_enabled\":false}}").map_err(|_| "release_write_failure")?;
         }
         "consume" | "fixture_cosign" => {
+            if input.len() > if operation == "fixture_cosign" { 400_000 } else { super::MAX_REQUEST } {
+                return Err("request_too_large");
+            }
             let (request, psbt_hex) = if operation == "fixture_cosign" {
                 if !enrollment.fixture_cosign {
                     return Err("fixture_cosign_not_enrolled");
                 }
                 let candidate: super::fixture::FixtureRequest =
-                    serde_json::from_slice(&bounded_read(io::stdin(), 400_000)?)
+                    serde_json::from_slice(input)
                         .map_err(|_| "invalid_fixture_request")?;
                 (candidate.authorization, Some(candidate.psbt_hex))
             } else {
@@ -314,7 +329,7 @@ pub(super) fn run(
                     return Err("fixture_requires_integrated_path");
                 }
                 let request: Request =
-                    serde_json::from_slice(&bounded_read(io::stdin(), super::MAX_REQUEST)?)
+                    serde_json::from_slice(input)
                         .map_err(|_| "invalid_request")?;
                 (request, None)
             };
@@ -374,14 +389,13 @@ pub(super) fn run(
                     "fixture_signature_released": true,
                     "signed_psbt_hex": signed,
                 });
-                let mut stdout = io::stdout().lock();
-                writeln!(stdout, "{response}").map_err(|_| "release_write_failure")?;
-                stdout.flush().map_err(|_| "release_flush_failure")?;
+                writeln!(output, "{response}").map_err(|_| "release_write_failure")?;
             } else {
-                println!("{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}");
+                writeln!(output, "{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}").map_err(|_| "release_write_failure")?;
             }
         }
         _ => return Err("unsupported_state_operation"),
     }
+    output.flush().map_err(|_| "release_flush_failure")?;
     Ok(())
 }
