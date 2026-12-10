@@ -38,3 +38,38 @@ clock and binary immutability are assumptions. The harness creates all keys
 and local files under one account; actual OS isolation, trusted policy state,
 authenticated live chain producer, runtime provenance and IPC are separate
 requirements. No general Bitcoin signing or mainnet operation is enabled.
+
+## Authenticated source snapshots
+
+The source layer is now distinct from the final policy, chain and runtime
+evidence producers. Three additional ML-DSA-65 identities are enrolled,
+disjoint from all reservation, evidence and IPC client keys. A trusted
+local source launcher reads a private observation file, not operator stdin,
+and signs a canonical domain-separated snapshot containing role, exact
+canonical producer configuration digest, exact binary receipt digest,
+observation time and local facts. Each producer uses an explicit expected
+raw config digest supplied by its trusted supervisor, and reads the
+signed snapshot from a separate private file. Operator request schema
+remains unchanged. Every producer verifies the pinned source signature,
+role, context and age before validating the underlying fixture facts.
+
+The final existing v1 Domain C attestation carries the original source
+observation time, not a refreshed signing timestamp. The observation
+cannot predate receipt issuance; it is current for at most 30 seconds.
+Chain snapshot time must agree with the signed source time. Policy intent
+must remain valid until receipt expiry. Wall and monotonic elapsed time
+are compared during producer validation. New tests exercise tampering,
+wrong source key, role substitution, wrong configuration digest, key
+overlap, receipt replay, observation mutation and a signed snapshot
+predating the receipt, with a positive control and unchanged state.
+
+Trust boundaries: this authenticates local synthetic observations, not
+their real-world truth. The source launcher trusts its local observation
+file, config pin selection and host clock. Source and evidence keys are
+distinct but held under the same test UID. Domain C still verifies the
+existing final evidence signatures rather than independently validating
+the upstream envelope; a compromised producer can bypass its checks.
+No source attestation can establish live chain facts, independent policy
+administration, physical key isolation or real-time revocation. Runtime
+executable immutability and trusted filesystem ancestors remain
+assumptions. No general signer or live Bitcoin Core integration.

@@ -1,4 +1,6 @@
 """Trusted local fixture authority launcher. Request cannot choose role or files."""
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import sys
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 from ailee.domains.wallet_governance.domain_c_evidence_producer import produce
+from ailee.domains.wallet_governance.domain_c_evidence_source import sign_snapshot
 
 
 def unique(pairs):
@@ -42,15 +45,28 @@ def private_read(path, limit):
 
 
 def main():
-    if len(sys.argv) != 4 or sys.platform != "linux":
+    if sys.platform != "linux":
         raise ValueError("unsupported_invocation")
-    role, config_path, key_path = sys.argv[1:]
-    config = load_json(private_read(config_path, 100_000))
+    if len(sys.argv) == 5 and sys.argv[1] == "--source":
+        # Trusted administrative invocation; never read a source claim from stdin.
+        role, snapshot_path, key_path = sys.argv[2:]
+        snapshot = load_json(private_read(snapshot_path, 100_000))
+        key = load_pem_private_key(private_read(key_path, 16_384), password=None)
+        print(json.dumps(sign_snapshot(role, snapshot, key), separators=(",", ":")))
+        return
+    if len(sys.argv) != 6:
+        raise ValueError("unsupported_invocation")
+    role, config_path, key_path, snapshot_path, config_digest = sys.argv[1:]
+    config_bytes = private_read(config_path, 100_000)
+    if not hmac.compare_digest(hashlib.sha256(config_bytes).hexdigest(), config_digest):
+        raise ValueError("config_pin_mismatch")
+    config = load_json(config_bytes)
+    snapshot = load_json(private_read(snapshot_path, 120_000))
     key = load_pem_private_key(private_read(key_path, 16_384), password=None)
     raw = sys.stdin.buffer.read(400_001)
     if len(raw) > 400_000:
         raise ValueError("request_too_large")
-    result = produce(role, config, key, load_json(raw))
+    result = produce(role, config, snapshot, key, load_json(raw))
     print(json.dumps(result, separators=(",", ":")))
 
 

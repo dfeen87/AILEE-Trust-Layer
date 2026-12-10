@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
 
 from ailee.domains.wallet_governance.domain_c_evidence_producer import local_commitment, GENESIS
 from tests.test_domain_c_rust_boundary import _fixture
+from ailee.domains.wallet_governance.domain_c_evidence_source import canonical
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from scripts.domain_c_schnorr_check import signed_fixture
 from scripts.domain_c_ipc_client_fixture import exchange
@@ -105,6 +106,15 @@ def main():
         unspent = [{**row, "script_pubkey_hex": script.hex()} for row in source]
         role_files = {}
         role_names = ("policy", "chain", "runtime")
+        source_keys = {role: MLDSA65PrivateKey.generate() for role in role_names}
+        source_pubs = {role: key.public_key().public_bytes_raw().hex()
+                       for role, key in source_keys.items()}
+        source_files = {}
+        for role, key in source_keys.items():
+            file = root / (role + "-source.pem")
+            file.write_bytes(key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
+            file.chmod(0o600)
+            source_files[role] = file
         for i, role in enumerate(role_names, 2):
             keyfile = root / (role + ".pem")
             keyfile.write_bytes(keys[i].private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
@@ -121,19 +131,43 @@ def main():
                             "verifier_sha256": hashlib.sha256(verifier.read_bytes()).hexdigest(),
                             "offline_fixture_only": True},
             }[role]
-            return {"fixture_only": True, "pins": {k: pins[k] for k in (
+            return {"fixture_only": True, "role": role, "source_keys": dict(source_pubs),
+                    "ipc_client_key": pins["ipc_client_key"], "pins": {k: pins[k] for k in (
                 "wallet_id", "descriptor_sha256", "operational_tapleaf_hash",
                 "domain_c_key_id", "policy_commitment_sha256", "policy_epoch")},
                 "enrollment": {k: pins[k] for k in (
                     "quorum", "reservation_keys", "policy_key", "chain_key", "runtime_key")},
                 "local": local}
 
-        def produce(role, config, request, key_override=None):
+        def private_write(path, value):
+            path.write_bytes(canonical(value))
+            path.chmod(0o600)
+
+        def source_envelope(role, config, request, source_override=None, observed_override=None):
+            static = {k: v for k, v in config.items() if k != "local"}
+            observed = int(request["receipt"]["issued_at_ms"])
+            snapshot = {"role": role, "config_sha256": hashlib.sha256(canonical(static)).hexdigest(),
+                        "receipt_sha256": hashlib.sha256(encode_presign_receipt(request["receipt"])).hexdigest(),
+                        "observed_at_ms": observed if observed_override is None else observed_override,
+                        "local": config["local"]}
+            snapshot_file = root / (role + "-observation.json")
+            private_write(snapshot_file, snapshot)
+            return positive(subprocess.run(
+                [sys.executable, "scripts/domain_c_evidence_fixture.py", "--source", role,
+                 str(snapshot_file), str(source_override or source_files[role])],
+                input="", text=True, capture_output=True, timeout=20))
+
+        def produce(role, config, request, key_override=None, envelope=None, pin_override=None):
             configfile, keyfile = role_files[role]
-            configfile.write_text(json.dumps(config), encoding="utf-8")
-            configfile.chmod(0o600)
+            static = {k: v for k, v in config.items() if k != "local"}
+            private_write(configfile, static)
+            envelope_file = root / (role + "-envelope.json")
+            private_write(envelope_file, envelope if envelope is not None else
+                          source_envelope(role, config, request))
+            pin = hashlib.sha256(configfile.read_bytes()).hexdigest()
             return subprocess.run([sys.executable, "scripts/domain_c_evidence_fixture.py",
-                                   role, str(configfile), str(key_override or keyfile)],
+                                   role, str(configfile), str(key_override or keyfile),
+                                   str(envelope_file), pin_override or pin],
                                   input=json.dumps(request), text=True, capture_output=True,
                                   timeout=20)
 
@@ -237,6 +271,37 @@ def main():
         bad_candidate["approvals"] = [approval(i, new_message) for i in range(2)]
         denied(produce("policy", config_for("policy", observed), bad_candidate))
         print("independent fixture producers: wrong role, containment, local policy/intent, chain and runtime controls passed")
+        config = config_for("policy", observed)
+        envelope = source_envelope("policy", config, candidate)
+        before = snapshot()
+        changed = copy.deepcopy(envelope)
+        changed["snapshot"]["local"]["contained"] = True
+        denied(produce("policy", config, candidate, envelope=changed))
+        changed = copy.deepcopy(envelope)
+        changed["signature_hex"] = "00" * 3309
+        denied(produce("policy", config, candidate, envelope=changed))
+        wrong_source = source_envelope("policy", config, candidate,
+                                       source_override=source_files["chain"])
+        denied(produce("policy", config, candidate, envelope=wrong_source))
+        denied(produce("chain", config_for("chain", observed), candidate, envelope=envelope))
+        denied(produce("policy", config, candidate, envelope=envelope, pin_override="ff" * 32))
+        changed = copy.deepcopy(config)
+        changed["source_keys"]["policy"] = changed["enrollment"]["policy_key"]
+        denied(produce("policy", changed, candidate, envelope=envelope))
+        changed = copy.deepcopy(config)
+        changed["source_keys"]["policy"] = source_pubs["chain"]
+        denied(produce("policy", changed, candidate, envelope=envelope))
+        denied(produce("policy", config, bad_candidate, envelope=envelope))
+        changed = copy.deepcopy(envelope)
+        changed["snapshot"]["observed_at_ms"] += 1
+        denied(produce("policy", config, candidate, envelope=changed))
+        # A genuinely signed snapshot one millisecond before the receipt
+        # is invalid even though still within the generic source age limit.
+        old = source_envelope("policy", config, candidate, observed_override=observed - 1)
+        denied(produce("policy", config, candidate, envelope=old))
+        assert snapshot() == before
+        assert positive(produce("policy", config, candidate, envelope=envelope))["observed_at_ms"] == observed
+        print("source signature, role, pin, receipt replay, timestamp and key separation controls passed")
         bad = copy.deepcopy(req)
         bad["authorization"]["approvals"][0]["signature_hex"] = "00" * 3309
         denied(invoke("fixture_cosign", bad))

@@ -17,6 +17,7 @@ from .domain_c_authorization import (
 )
 from .domain_c_descriptor import build_domain_c_descriptor
 from .domain_c_receipt import encode_presign_receipt
+from .domain_c_evidence_source import verify_snapshot
 
 FIXTURE_TXID = "391a0e156d2f4f47c5790ecd6af74d97729f9824a7675a7114a7ed9fd37c7684"
 FIXTURE_KEYS = (
@@ -191,10 +192,11 @@ def _clock():
     return time.time_ns() // 1_000_000
 
 
-def produce(role, config, private_key, request):
+def produce(role, config, source_envelope, private_key, request):
     """Produce one affirmative fixture attestation only after local checks."""
     _require(role in ("policy", "chain", "runtime"), "unsupported_role")
-    _shape(config, "fixture_only pins enrollment local")
+    _shape(config, "fixture_only role pins enrollment source_keys ipc_client_key")
+    _require(config["role"] == role, "wrong_config_role")
     _require(config["fixture_only"] is True, "fixture_scope_required")
     _shape(request, "psbt_hex receipt approvals")
     receipt = request["receipt"]
@@ -209,6 +211,15 @@ def produce(role, config, private_key, request):
     _shape(e, "reservation_keys policy_key chain_key runtime_key quorum")
     enrollment = AuthorizationEnrollment(tuple(e["reservation_keys"]), e["policy_key"],
                                          e["chain_key"], e["runtime_key"], e["quorum"])
+    source_keys = config["source_keys"]
+    _shape(source_keys, "policy chain runtime")
+    all_keys = (*enrollment.reservation_keys, enrollment.policy_key, enrollment.chain_key,
+                enrollment.runtime_key, config["ipc_client_key"], *source_keys.values())
+    _require(len({pq_key_id(k) for k in all_keys}) == len(all_keys),
+             "overlapping_source_or_authority_key")
+    local, source_time = verify_snapshot(role, config, source_envelope, message, start)
+    _require(int(receipt["issued_at_ms"]) <= source_time <= start, "source_predates_receipt")
+    monotonic_start = time.monotonic_ns()
     from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
     _require(isinstance(private_key, MLDSA65PrivateKey), "invalid_role_key")
     public = private_key.public_key().public_bytes_raw().hex()
@@ -225,7 +236,6 @@ def produce(role, config, private_key, request):
         _require(signer not in seen, "duplicate_approval")
         seen.add(signer)
     commitments, prevouts, outputs, fee = _inspect(request["psbt_hex"], receipt)
-    local = config["local"]
     if role == "policy":
         _shape(local, "intent policy contained")
         _require(local["contained"] is False, "contained")
@@ -247,7 +257,8 @@ def produce(role, config, private_key, request):
                  sum(o["amount_sats"] for o in outputs)
                  <= _amount(policy["max_total_output_sats"]), "policy_limit_exceeded")
         _require(type(intent["not_before_ms"]) is int and type(intent["expires_at_ms"]) is int
-                 and intent["not_before_ms"] <= start < intent["expires_at_ms"], "intent_not_current")
+                 and intent["not_before_ms"] <= source_time <= start < intent["expires_at_ms"]
+                 and int(receipt["expires_at_ms"]) <= intent["expires_at_ms"], "intent_not_current")
     elif role == "chain":
         _shape(local, "source network_genesis_hash observed_at_ms unspent")
         _require(local["source"] == "synthetic_fixture_only"
@@ -255,7 +266,7 @@ def produce(role, config, private_key, request):
                  "wrong_chain_source")
         observed = local["observed_at_ms"]
         _require(type(observed) is int and int(receipt["issued_at_ms"]) <= observed <= start
-                 and start - observed <= 30_000, "stale_chain_snapshot")
+                 and start - observed <= 30_000 and observed == source_time, "stale_chain_snapshot")
         _require(type(local["unspent"]) is list and len(local["unspent"]) == len(prevouts),
                  "chain_prevouts_mismatch")
         for row in local["unspent"]:
@@ -281,18 +292,20 @@ def produce(role, config, private_key, request):
         _require(report == {"status": "operator_signatures_verified_only",
                             "commitments": commitments, "signing_enabled": False,
                             "authorization_granted": False}, "runtime_disagreement")
-    observed = _clock()
-    _check_freshness(receipt, (), observed, start)
+    checked = _clock()
+    _check_freshness(receipt, (), checked, start)
+    # All roles carry the authenticated source observation time, never a
+    # newly minted timestamp that could extend its allowed age.
+    observed = source_time
+    _require(0 <= checked - observed <= 30_000, "stale_source_snapshot")
     if role == "policy":
-        _require(observed < local["intent"]["expires_at_ms"], "intent_not_current")
-    if role == "chain":
-        # Do not refresh the actual observation merely by signing it later.
-        observed = local["observed_at_ms"]
-        _require(_clock() - observed <= 30_000, "stale_chain_snapshot")
+        _require(checked < local["intent"]["expires_at_ms"], "intent_not_current")
     signature = private_key.sign(evidence_message(message, role, observed))
     private_key.public_key().verify(signature, evidence_message(message, role, observed))
     end = _clock()
     _check_freshness(receipt, (), end, start)
+    elapsed = (time.monotonic_ns() - monotonic_start) // 1_000_000
+    _require(abs((end - start) - elapsed) <= 2_000, "source_clock_divergence")
     _require(0 <= end - observed <= 30_000, "evidence_not_current")
     if role == "policy":
         _require(end < local["intent"]["expires_at_ms"], "intent_not_current")
