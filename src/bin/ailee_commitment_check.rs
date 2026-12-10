@@ -117,6 +117,14 @@ struct ExpectedDigestsJson {
 struct CheckRequest {
     tx: CandidateTxJson,
     #[serde(default)]
+    require_psbt_evidence: bool,
+    #[serde(default)]
+    psbt_hex: Option<String>,
+    #[serde(default)]
+    signed_psbt_hex: Option<String>,
+    #[serde(default)]
+    raw_tx_hex: Option<String>,
+    #[serde(default)]
     intent_envelope: Option<IntentEnvelopeJson>,
     #[serde(default)]
     policy_bounds: PolicyBoundsJson,
@@ -127,6 +135,8 @@ struct CheckRequest {
 #[derive(Debug, Serialize)]
 struct CheckResponse {
     ok: bool,
+    bitcoin_txid: Option<String>,
+    finalized_sha256: Option<String>,
     tx_commitment_hex: String,
     inputs_digest_hex: String,
     outputs_digest_hex: String,
@@ -254,6 +264,158 @@ fn obj(pairs: Vec<(&str, Value)>) -> Value {
         m.insert(k.to_string(), v);
     }
     Value::Object(m)
+}
+
+// Independent bounded Bitcoin/PSBT byte parsing for A-03. Consensus and
+// witness script validation remain Bitcoin Core's responsibility.
+struct ArtifactReader<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> ArtifactReader<'a> {
+    fn take(&mut self, n: usize) -> Result<&'a [u8], &'static str> {
+        let end = self.pos.checked_add(n).ok_or("length overflow")?;
+        let result = self.bytes.get(self.pos..end).ok_or("truncated artifact")?;
+        self.pos = end;
+        Ok(result)
+    }
+
+    fn compact(&mut self) -> Result<usize, &'static str> {
+        let prefix = self.take(1)?[0];
+        let (value, minimum) = match prefix {
+            0..=252 => (u64::from(prefix), 0),
+            253 => (u64::from(u16::from_le_bytes(self.take(2)?.try_into().unwrap())), 253),
+            254 => (u64::from(u32::from_le_bytes(self.take(4)?.try_into().unwrap())), 65536),
+            _ => (u64::from_le_bytes(self.take(8)?.try_into().unwrap()), 4294967296),
+        };
+        if value < minimum {
+            return Err("noncanonical compact size");
+        }
+        usize::try_from(value).map_err(|_| "compact size overflow")
+    }
+}
+
+fn bitcoin_txid(bytes: &[u8]) -> String {
+    let mut hash = sha256_bytes(&sha256_bytes(bytes));
+    hash.reverse();
+    hex_encode(&hash)
+}
+
+fn artifact_hex(hex: &str, max: usize) -> Result<Vec<u8>, &'static str> {
+    if hex.is_empty() || hex.len() > max || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("invalid artifact hex");
+    }
+    decode_hex(hex).map_err(|_| "invalid artifact hex")
+}
+
+fn unsigned_psbt_txid(hex: &str) -> Result<String, &'static str> {
+    let bytes = artifact_hex(hex, 150_000)?;
+    let mut reader = ArtifactReader { bytes: &bytes, pos: 0 };
+    if reader.take(5)? != b"psbt\xff" {
+        return Err("invalid PSBT magic");
+    }
+    let mut seen = HashSet::new();
+    let mut unsigned = None;
+    loop {
+        let size = reader.compact()?;
+        if size == 0 {
+            break;
+        }
+        let key = reader.take(size)?;
+        if !seen.insert(key) {
+            return Err("duplicate PSBT global key");
+        }
+        let len = reader.compact()?;
+        let value = reader.take(len)?;
+        match key[0] {
+            0 => {
+                if key != [0] {
+                    return Err("invalid unsigned transaction key");
+                }
+                unsigned = Some(value);
+            }
+            0xfb if key != [0xfb] || value != [0; 4] => {
+                return Err("unsupported PSBT version");
+            }
+            _ => {}
+        }
+    }
+    let tx = unsigned.ok_or("missing unsigned transaction")?;
+    if tx.len() < 10 || tx[4] == 0 {
+        return Err("invalid unsigned transaction serialization");
+    }
+    let (id, _) = finalized_evidence(tx)?;
+    Ok(id)
+}
+
+fn finalized_evidence(bytes: &[u8]) -> Result<(String, String), &'static str> {
+    let mut reader = ArtifactReader { bytes, pos: 0 };
+    let version = reader.take(4)?;
+    let witness = bytes.get(reader.pos) == Some(&0);
+    if witness && reader.take(2)? != [0, 1] {
+        return Err("invalid witness marker");
+    }
+    let start = reader.pos;
+    let inputs = reader.compact()?;
+    if inputs == 0 || inputs > bytes.len() / 41 {
+        return Err("invalid input count");
+    }
+    for _ in 0..inputs {
+        reader.take(36)?;
+        if reader.compact()? != 0 {
+            return Err("nonempty native SegWit scriptSig");
+        }
+        reader.take(4)?;
+    }
+    let outputs = reader.compact()?;
+    if outputs == 0 || outputs > bytes.len() / 9 {
+        return Err("invalid output count");
+    }
+    for _ in 0..outputs {
+        reader.take(8)?;
+        let size = reader.compact()?;
+        reader.take(size)?;
+    }
+    let end = reader.pos;
+    if witness {
+        let mut any_witness = false;
+        for _ in 0..inputs {
+            let count = reader.compact()?;
+            if count > bytes.len() - reader.pos {
+                return Err("invalid witness count");
+            }
+            any_witness |= count > 0;
+            for _ in 0..count {
+                let size = reader.compact()?;
+                reader.take(size)?;
+            }
+        }
+        if !any_witness {
+            return Err("superfluous witness marker");
+        }
+    }
+    let locktime = reader.take(4)?;
+    if reader.pos != bytes.len() {
+        return Err("trailing transaction bytes");
+    }
+    let mut stripped = version.to_vec();
+    stripped.extend_from_slice(&bytes[start..end]);
+    stripped.extend_from_slice(locktime);
+    Ok((bitcoin_txid(&stripped), hex_encode(&sha256_bytes(bytes))))
+}
+
+fn verify_psbt_evidence(req: &CheckRequest) -> Result<(String, String), &'static str> {
+    let unsigned = unsigned_psbt_txid(req.psbt_hex.as_deref().ok_or("missing PSBT")?)?;
+    let signed = unsigned_psbt_txid(req.signed_psbt_hex.as_deref().ok_or("missing signed PSBT")?)?;
+    let raw = artifact_hex(req.raw_tx_hex.as_deref().ok_or("missing raw transaction")?, 2_000_000)?;
+    let (txid, digest) = finalized_evidence(&raw)?;
+    let bound = format!("ailee-psbt/v1:{txid}");
+    let intent = &req.intent_envelope.as_ref().ok_or("missing intent")?.intent;
+    if unsigned != txid || signed != txid || req.tx.request_id != bound || intent.request_id != bound {
+        return Err("PSBT artifact binding mismatch");
+    }
+    Ok((txid, digest))
 }
 
 fn evaluate(req: &CheckRequest) -> CheckResponse {
@@ -581,8 +743,22 @@ fn evaluate(req: &CheckRequest) -> CheckResponse {
         }
     }
 
+    let (bitcoin_txid, finalized_sha256) = if req.require_psbt_evidence {
+        match verify_psbt_evidence(req) {
+            Ok((id, digest)) => (Some(id), Some(digest)),
+            Err(err) => {
+                violations.push(format!("psbt_artifact_binding_failed:{err}"));
+                (None, None)
+            }
+        }
+    } else {
+        (None, None)
+    };
+
     CheckResponse {
         ok: violations.is_empty(),
+        bitcoin_txid,
+        finalized_sha256,
         tx_commitment_hex,
         inputs_digest_hex,
         outputs_digest_hex,

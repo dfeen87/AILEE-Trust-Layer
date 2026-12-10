@@ -26,6 +26,7 @@ import shutil
 import socket
 import ssl
 import subprocess
+import base64
 import sys
 import tempfile
 import time
@@ -1428,6 +1429,8 @@ class CrossRuntimeVerifier:
         signing_message: Optional[bytes] = None,
         raw_tx_hex: Optional[str] = None,
         psbt_base64: Optional[str] = None,
+        signed_psbt_base64: Optional[str] = None,
+        require_psbt_evidence: bool = False,
         policy: Optional[WalletPolicyConfig] = None,
         prev_nonce: int = 0,
         rolling_spent_sats: int = 0,
@@ -1552,6 +1555,36 @@ class CrossRuntimeVerifier:
             if policy and policy.require_hybrid_binding and auth_intent is not None
             else None,
         }
+        # A-03: require independent evidence of both PSBTs and the finalized
+        # artifact. Legacy non-adapter research calls remain compatible.
+        artifact_expected: Optional[Dict[str, str]] = None
+        artifact_request: Dict[str, Any] = {}
+        if require_psbt_evidence:
+            from .psbt_adapter import _finalized_tx_evidence, psbt_request_id
+            try:
+                if (psbt_base64 is None or signed_psbt_base64 is None
+                        or raw_tx_hex is None or auth_intent is None):
+                    raise ValueError("missing_artifacts_or_intent")
+                bound = psbt_request_id(psbt_base64)
+                final_txid, final_sha256 = _finalized_tx_evidence(raw_tx_hex)
+                if (bound != tx.request_id or bound != auth_intent.intent.request_id
+                        or bound != psbt_request_id(signed_psbt_base64)
+                        or bound != "ailee-psbt/v1:" + final_txid):
+                    raise ValueError("artifact_request_binding_mismatch")
+                artifact_expected = {
+                    "bitcoin_txid": final_txid,
+                    "finalized_sha256": final_sha256,
+                }
+                artifact_request = {
+                    "require_psbt_evidence": True,
+                    "psbt_hex": base64.b64decode(psbt_base64, validate=True).hex(),
+                    "signed_psbt_hex": base64.b64decode(signed_psbt_base64, validate=True).hex(),
+                    "raw_tx_hex": raw_tx_hex,
+                }
+            except (ValueError, TypeError, OverflowError):
+                python_ok = False
+                violations.append("py:psbt_artifact_binding_failed")
+
         policy_bounds: Dict[str, Any] = {
             "prev_nonce": prev_nonce,
             "rolling_spent_sats": rolling_spent_sats,
@@ -1577,6 +1610,7 @@ class CrossRuntimeVerifier:
                 "intent_envelope": intent_env_payload,
                 "policy_bounds": policy_bounds,
                 "expected": expected_digests,
+                **artifact_request,
             }
             proc = subprocess.run(
                 [str(self._rust_bin)],
@@ -1587,7 +1621,13 @@ class CrossRuntimeVerifier:
             )
             try:
                 r_out = json.loads(proc.stdout)
-                rust_ok = bool(proc.returncode == 0 and r_out.get("ok"))
+                rust_ok = bool(proc.returncode == 0 and r_out.get("ok") is True)
+                if require_psbt_evidence and (
+                    artifact_expected is None or
+                    any(r_out.get(k) != v for k, v in artifact_expected.items())
+                ):
+                    rust_ok = False
+                    violations.append("rust:missing_or_mismatched_artifact_evidence")
                 for v in r_out.get("violations", ()):
                     violations.append(f"rust:{v}")
             except Exception as exc:
@@ -1609,6 +1649,8 @@ class CrossRuntimeVerifier:
                 ),
                 "raw_tx_hex": raw_tx_hex,
                 "psbt_base64": psbt_base64,
+                "signed_psbt_base64": signed_psbt_base64,
+                "require_psbt_evidence": require_psbt_evidence,
                 "expected": expected_digests,
             }
             proc = subprocess.run(
@@ -1620,7 +1662,13 @@ class CrossRuntimeVerifier:
             )
             try:
                 n_out = json.loads(proc.stdout)
-                node_ok = bool(proc.returncode == 0 and n_out.get("ok"))
+                node_ok = bool(proc.returncode == 0 and n_out.get("ok") is True)
+                if require_psbt_evidence and (
+                    artifact_expected is None or
+                    any(n_out.get(k) != v for k, v in artifact_expected.items())
+                ):
+                    node_ok = False
+                    violations.append("node:missing_or_mismatched_artifact_evidence")
                 for v in n_out.get("violations", ()):
                     violations.append(f"node:{v}")
             except Exception as exc:

@@ -272,11 +272,13 @@ function parseRawBitcoinTx(hexStr, network) {
   const buf = Buffer.from(cleanHex, "hex");
   const r = new BufReader(buf);
   const version = r.readI32LE();
+  let bodyStart = r.pos;
   let segwit = false;
   let vinCount = r.readVarInt();
   if (vinCount === 0 && r.pos < buf.length && buf[r.pos] === 0x01) {
     r.readU8(); // flag 0x01
     segwit = true;
+    bodyStart = r.pos;
     vinCount = r.readVarInt();
   }
   if (vinCount <= 0) {
@@ -307,6 +309,7 @@ function parseRawBitcoinTx(hexStr, network) {
       address: scriptPubKeyToAddress(spk, network),
     });
   }
+  const bodyEnd = r.pos;
   if (segwit) {
     for (let i = 0; i < vinCount; i++) {
       const nItems = r.readVarInt();
@@ -320,7 +323,13 @@ function parseRawBitcoinTx(hexStr, network) {
   if (r.pos !== buf.length) {
     throw new Error(`Trailing bytes in raw tx: ${buf.length - r.pos}`);
   }
-  return { version, segwit, inputs, outputs, locktime };
+  const stripped = Buffer.concat([
+    buf.subarray(0, 4), buf.subarray(bodyStart, bodyEnd), buf.subarray(buf.length - 4)
+  ]);
+  return { version, segwit, inputs, outputs, locktime,
+    bitcoinTxid: Buffer.from(doubleSha256(stripped)).reverse().toString("hex"),
+    finalizedSha256: sha256(buf).toString("hex") };
+
 }
 
 function parsePsbtBase64(b64Str, network) {
@@ -338,18 +347,29 @@ function parsePsbtBase64(b64Str, network) {
     throw new Error("Invalid PSBT magic header");
   }
   let unsignedTxHex = null;
+  const globalKeys = new Set();
   while (true) {
     const keyLen = r.readVarInt();
     if (keyLen === 0) break;
     const key = r.readBytes(keyLen);
     const valLen = r.readVarInt();
     const val = r.readBytes(valLen);
-    if (key[0] === 0x00 && key.length === 1) {
+    const keyHex = key.toString("hex");
+    if (globalKeys.has(keyHex)) throw new Error("Duplicate PSBT global key");
+    globalKeys.add(keyHex);
+    if (key[0] === 0x00) {
+      if (key.length !== 1) throw new Error("Invalid unsigned transaction key");
       unsignedTxHex = val.toString("hex");
+    }
+    if (key[0] === 0xfb && (key.length !== 1 || !val.equals(Buffer.alloc(4)))) {
+      throw new Error("Unsupported PSBT version");
     }
   }
   if (!unsignedTxHex) throw new Error("PSBT missing global unsigned tx");
   const parsedTx = parseRawBitcoinTx(unsignedTxHex, network);
+  if (parsedTx.segwit || parsedTx.inputs.some(i => i.scriptSigHex !== "")) {
+    throw new Error("Invalid PSBT unsigned serialization");
+  }
   const inputUtxoAmounts = [];
   for (let i = 0; i < parsedTx.inputs.length; i++) {
     let witnessAmount = null;
@@ -899,9 +919,32 @@ function evaluateVerifyOnlyRequest(req) {
     }
   }
 
+  let bitcoinTxid = null;
+  let finalizedSha256 = null;
+  if (req.require_psbt_evidence === true) {
+    try {
+      const unsigned = parsePsbtBase64(req.psbt_base64, req.tx.network);
+      const signed = parsePsbtBase64(req.signed_psbt_base64, req.tx.network);
+      const final = parseRawBitcoinTx(req.raw_tx_hex, req.tx.network);
+      const bound = "ailee-psbt/v1:" + final.bitcoinTxid;
+      if (unsigned.bitcoinTxid !== final.bitcoinTxid ||
+          signed.bitcoinTxid !== final.bitcoinTxid ||
+          req.tx.request_id !== bound || req.intent_envelope?.intent?.request_id !== bound ||
+          final.inputs.some(i => i.scriptSigHex !== "")) {
+        throw new Error("PSBT artifact binding mismatch");
+      }
+      bitcoinTxid = final.bitcoinTxid;
+      finalizedSha256 = final.finalizedSha256;
+    } catch (e) {
+      violations.push("psbt_artifact_binding_failed:" + e.message);
+    }
+  }
+
   return {
     ok: violations.length === 0,
     runtime: `node-${process.version}`,
+    bitcoin_txid: bitcoinTxid,
+    finalized_sha256: finalizedSha256,
     tx_commitment_hex: txCommitHex,
     inputs_digest_hex: inDigestHex,
     outputs_digest_hex: outDigestHex,

@@ -185,6 +185,70 @@ def psbt_request_id(psbt: str) -> str:
     return "ailee-psbt/v1:" + _unsigned_psbt_txid(psbt)
 
 
+def _finalized_tx_evidence(raw_hex: str) -> Tuple[str, str]:
+    """Return display-order txid and SHA-256 of the complete finalized bytes.
+
+    Native SegWit only: scriptSig must be empty. Witness data is parsed and
+    removed for txid computation, but retained in the full artifact digest.
+    Consensus/script verification is still performed by Bitcoin Core.
+    """
+    _require(type(raw_hex) is str and 0 < len(raw_hex) <= 2_000_000
+             and len(raw_hex) % 2 == 0
+             and all(c in "0123456789abcdefABCDEF" for c in raw_hex),
+             "invalid_finalized_raw_hex")
+    raw = bytes.fromhex(raw_hex)
+    pos = 0
+
+    def read(n: int) -> bytes:
+        nonlocal pos
+        _require(n <= len(raw) - pos, "truncated_finalized_transaction")
+        value = raw[pos:pos + n]
+        pos += n
+        return value
+
+    def compact_size() -> int:
+        prefix = read(1)[0]
+        if prefix < 253:
+            return prefix
+        width = {253: 2, 254: 4, 255: 8}[prefix]
+        value = int.from_bytes(read(width), "little")
+        _require(value >= {2: 253, 4: 65536, 8: 4294967296}[width],
+                 "noncanonical_transaction_compact_size")
+        return value
+
+    version = read(4)
+    has_witness = pos < len(raw) and raw[pos] == 0
+    if has_witness:
+        _require(read(2) == bytes((0, 1)), "invalid_witness_marker")
+    body_start = pos
+    inputs = compact_size()
+    _require(0 < inputs <= len(raw) // 41, "invalid_transaction_input_count")
+    for _ in range(inputs):
+        read(36)
+        _require(compact_size() == 0, "nonempty_native_segwit_scriptsig")
+        read(4)
+    outputs = compact_size()
+    _require(0 < outputs <= len(raw) // 9, "invalid_transaction_output_count")
+    for _ in range(outputs):
+        read(8)
+        read(compact_size())
+    body_end = pos
+    if has_witness:
+        any_witness = False
+        for _ in range(inputs):
+            items = compact_size()
+            _require(items <= len(raw) - pos, "invalid_witness_item_count")
+            any_witness = any_witness or items > 0
+            for _ in range(items):
+                read(compact_size())
+        _require(any_witness, "superfluous_witness_marker")
+    locktime = read(4)
+    _require(pos == len(raw), "trailing_finalized_transaction_bytes")
+    stripped = version + raw[body_start:body_end] + locktime
+    txid = hashlib.sha256(hashlib.sha256(stripped).digest()).digest()[::-1].hex()
+    return txid, hashlib.sha256(raw).hexdigest()
+
+
 def _read_host_time_ms() -> int:
     """Read the deployment host clock; never accept a request-supplied time."""
     try:
@@ -656,6 +720,8 @@ class PSBTGovernanceAdapter:
                     signing_message=msg,
                     raw_tx_hex=raw_hex,
                     psbt_base64=psbt,
+                    signed_psbt_base64=signed_psbt,
+                    require_psbt_evidence=True,
                     policy=policy,
                     prev_nonce=state.last_tx_nonce,
                     rolling_spent_sats=state.rolling_spent_sats,

@@ -253,3 +253,21 @@ def test_a02_clock_sample_occurs_after_verification(monkeypatch):
     assert seen == [2_001]
     assert not result.accepted
     assert result.reason == f"governor_rejected:{Phase5DenialReason.INTENT_EXPIRED.value}"
+
+# A-03: check exact final bytes, including witness stripping for the txid.
+def test_a03_finalized_evidence_binds_witness_and_unsigned_transaction():
+    raw = _unsigned_tx()
+    witnessed = raw[:4] + bytes((0, 1)) + raw[4:-4] + bytes((1, 1, 42)) + raw[-4:]
+    txid, digest = adapter_module._finalized_tx_evidence(witnessed.hex())
+    assert txid == psbt_request_id(_psbt(raw)).split(":")[-1]
+    assert digest == hashlib.sha256(witnessed).hexdigest()
+    changed = witnessed[:-5] + bytes((43,)) + witnessed[-4:]
+    assert adapter_module._finalized_tx_evidence(changed.hex()) == (
+        txid, hashlib.sha256(changed).hexdigest()
+    )
+    assert digest != hashlib.sha256(changed).hexdigest()
+
+
+def test_a03_finalized_evidence_rejects_trailing_bytes():
+    with pytest.raises(PSBTValidationError):
+        adapter_module._finalized_tx_evidence((_unsigned_tx() + bytes((0,))).hex())
