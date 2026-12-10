@@ -9,9 +9,13 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, Read};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_ENROLLMENT: usize = 80_000;
-const MAX_REQUEST: usize = 120_000;
+const MAX_REQUEST: usize = 160_000;
+const MAX_RECEIPT_TTL: u64 = 60_000;
+const MAX_EVIDENCE_AGE: u64 = 30_000;
+const EVIDENCE_DOMAIN: &[u8] = b"ailee-btc-presign-evidence/v1\0";
 const PK_BYTES: usize = 1952;
 const SIG_BYTES: usize = 3309;
 
@@ -26,6 +30,9 @@ struct Enrollment {
     policy_epoch: String,
     quorum: usize,
     reservation_keys: Vec<String>,
+    policy_key: String,
+    chain_key: String,
+    runtime_key: String,
 }
 
 #[derive(Deserialize)]
@@ -37,9 +44,18 @@ struct Approval {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Evidence {
+    role: String,
+    observed_at_ms: u64,
+    approval: Approval,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Request {
     receipt: receipt::Receipt,
     approvals: Vec<Approval>,
+    evidence: Vec<Evidence>,
 }
 
 fn decode_hex(value: &str, len: usize) -> Result<Vec<u8>, &'static str> {
@@ -75,9 +91,58 @@ fn bounded_read(reader: impl Read, limit: usize) -> Result<Vec<u8>, &'static str
     Ok(bytes)
 }
 
+fn clock_ms() -> Result<u64, &'static str> {
+    let elapsed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| "clock_unavailable")?;
+    u64::try_from(elapsed.as_millis()).map_err(|_| "clock_overflow")
+}
+
+fn freshness(r: &receipt::Receipt, evidence: &[Evidence], now: u64) -> Result<(), &'static str> {
+    let issued: u64 = r.issued_at_ms.parse().map_err(|_| "invalid_time")?;
+    let expires: u64 = r.expires_at_ms.parse().map_err(|_| "invalid_time")?;
+    if issued > now || now >= expires || expires - issued > MAX_RECEIPT_TTL {
+        return Err("receipt_not_current");
+    }
+    for claim in evidence {
+        if claim.observed_at_ms < issued
+            || claim.observed_at_ms > now
+            || now - claim.observed_at_ms > MAX_EVIDENCE_AGE
+        {
+            return Err("evidence_not_current");
+        }
+    }
+    Ok(())
+}
+
+fn load_key(raw: &[u8]) -> Result<VerifyingKey<MlDsa65>, &'static str> {
+    let encoded = EncodedVerifyingKey::<MlDsa65>::try_from(raw)
+        .map_err(|_| "invalid_public_key")?;
+    Ok(VerifyingKey::<MlDsa65>::decode(&encoded))
+}
+
+fn verify_approval(
+    key: &VerifyingKey<MlDsa65>,
+    approval: &Approval,
+    message: &[u8],
+) -> Result<(), &'static str> {
+    let raw = decode_hex(&approval.signature_hex, SIG_BYTES)?;
+    let signature =
+        Signature::<MlDsa65>::try_from(raw.as_slice()).map_err(|_| "invalid_signature")?;
+    if !key.verify_with_context(message, &[], &signature) {
+        return Err("invalid_signature");
+    }
+    Ok(())
+}
+
 fn verify(enrollment: &Enrollment, request: &Request) -> Result<(), &'static str> {
     let r = &request.receipt;
     let message = receipt::encode(r)?;
+    let start = clock_ms()?;
+    freshness(r, &request.evidence, start)?;
+    if request.evidence.len() != 3 {
+        return Err("invalid_evidence_set");
+    }
     if r.wallet_id != enrollment.wallet_id
         || r.descriptor_sha256 != enrollment.descriptor_sha256
         || r.operational_tapleaf_hash != enrollment.operational_tapleaf_hash
@@ -98,9 +163,7 @@ fn verify(enrollment: &Enrollment, request: &Request) -> Result<(), &'static str
     for key in &enrollment.reservation_keys {
         let raw = decode_hex(key, PK_BYTES)?;
         let id = fingerprint(&raw);
-        let encoded = EncodedVerifyingKey::<MlDsa65>::try_from(raw.as_slice())
-            .map_err(|_| "invalid_public_key")?;
-        let public = VerifyingKey::<MlDsa65>::decode(&encoded);
+        let public = load_key(&raw)?;
         if keys.insert(id, public).is_some() {
             return Err("duplicate_enrollment_key");
         }
@@ -112,15 +175,46 @@ fn verify(enrollment: &Enrollment, request: &Request) -> Result<(), &'static str
             return Err("duplicate_approval");
         }
         let key = keys.get(&approval.key_id).ok_or("unknown_approver")?;
-        let raw = decode_hex(&approval.signature_hex, SIG_BYTES)?;
-        let signature =
-            Signature::<MlDsa65>::try_from(raw.as_slice()).map_err(|_| "invalid_signature")?;
-        // FIPS 204 pure ML-DSA with empty context, not Verify_internal.
-        if !key.verify_with_context(&message, &[], &signature) {
-            return Err("invalid_signature");
-        }
+        verify_approval(key, approval, &message)?;
     }
-    Ok(())
+
+    let mut role_keys = HashMap::new();
+    let mut ids: HashSet<String> = keys.keys().cloned().collect();
+    for (role, code, encoded) in [
+        ("policy", 1u8, &enrollment.policy_key),
+        ("chain", 2u8, &enrollment.chain_key),
+        ("runtime", 3u8, &enrollment.runtime_key),
+    ] {
+        let raw = decode_hex(encoded, PK_BYTES)?;
+        let id = fingerprint(&raw);
+        if !ids.insert(id.clone()) {
+            return Err("overlapping_evidence_key");
+        }
+        role_keys.insert(role, (code, id, load_key(&raw)?));
+    }
+    let receipt_hash = Sha256::digest(&message);
+    let mut roles = HashSet::new();
+    for claim in &request.evidence {
+        if !roles.insert(claim.role.as_str()) {
+            return Err("duplicate_evidence_role");
+        }
+        let (code, id, key) = role_keys
+            .get(claim.role.as_str())
+            .ok_or("unknown_evidence_role")?;
+        if claim.approval.key_id != *id {
+            return Err("wrong_evidence_key");
+        }
+        let mut evidence_message = EVIDENCE_DOMAIN.to_vec();
+        evidence_message.push(*code);
+        evidence_message.extend_from_slice(&receipt_hash);
+        evidence_message.extend_from_slice(&claim.observed_at_ms.to_be_bytes());
+        verify_approval(key, &claim.approval, &evidence_message)?;
+    }
+    let end = clock_ms()?;
+    if end < start {
+        return Err("clock_rollback");
+    }
+    freshness(r, &request.evidence, end)
 }
 
 fn run() -> Result<(), &'static str> {
@@ -138,7 +232,7 @@ fn run() -> Result<(), &'static str> {
         .map_err(|_| "invalid_request")?;
     verify(&enrollment, &request)?;
     println!(
-        "{{\"pq_quorum_verified\":true,\"authorization_granted\":false,\"signing_enabled\":false}}"
+        "{{\"pq_quorum_verified\":true,\"evidence_verified\":true,\"authorization_granted\":false,\"signing_enabled\":false}}"
     );
     Ok(())
 }

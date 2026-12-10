@@ -86,7 +86,9 @@ fn tree(keys: &[String; 5], receipt: &Receipt) -> Result<Tree, &'static str> {
 
 // Canonical CompactSize for both key and value lengths. This profile allows
 // only single-byte known key types; every unknown or duplicate field fails.
-fn entry<'a>(r: &mut Reader<'a>) -> Result<Option<(&'a [u8], &'a [u8])>, &'static str> {
+type PsbtEntry<'a> = (&'a [u8], &'a [u8]);
+
+fn entry<'a>(r: &mut Reader<'a>) -> Result<Option<PsbtEntry<'a>>, &'static str> {
     let n = r.compact(66)?;
     if n == 0 {
         return Ok(None);
@@ -97,7 +99,9 @@ fn entry<'a>(r: &mut Reader<'a>) -> Result<Option<(&'a [u8], &'a [u8])>, &'stati
     Ok(Some((key, value)))
 }
 
-fn transaction_counts(raw: &[u8]) -> Result<(Vec<(String, u32)>, usize), &'static str> {
+type TransactionCounts = (Vec<(String, u32)>, usize);
+
+fn transaction_counts(raw: &[u8]) -> Result<TransactionCounts, &'static str> {
     let mut r = Reader { bytes: raw, pos: 0 };
     if r.u32()? != 2 {
         return Err("unsupported_transaction_version");

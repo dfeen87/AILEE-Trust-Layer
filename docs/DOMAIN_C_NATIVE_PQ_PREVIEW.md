@@ -27,3 +27,19 @@ reconstruction, independent evidence producers, evidence verification,
 freshness, state, containment, Bitcoin signature verification or
 private-key isolation. No release path is enabled. The Python-generated
 test signatures and public keys are ephemeral and for research only.
+
+## Evidence extension and CI remediation
+
+The isolated verifier now also authenticates policy, chain and runtime
+attestations using three distinct role pins disjoint from reservation keys.
+It uses the existing Python evidence wire format (role byte, receipt SHA-256,
+and u64 big-endian observation time), verifies all signatures and checks
+host time before and after verification. TTL <=60 seconds, evidence age <=30
+seconds, no future observations or observed within-call clock rollback.
+There is no persistent high-water or nonce enforcement here. These signatures
+attest claims; the evidence producers and their independent truth checks
+remain unimplemented. Tests use ephemeral keys and current test timestamps.
+
+Serde 1.0.229 was yanked according to CI; candidate pins changed to
+serde 1.0.228 and serde_json 1.0.145 only in the isolated crate. Root lockfile
+unchanged. Candidate compilation and lock resolution still require CI.
