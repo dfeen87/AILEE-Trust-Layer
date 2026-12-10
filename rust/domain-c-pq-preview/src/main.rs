@@ -53,6 +53,8 @@ struct Enrollment {
     continuity_anchor_id: Option<String>,
     #[serde(default)]
     ipc_client_key: Option<String>,
+    #[serde(default)]
+    ipc_server_key: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -243,6 +245,17 @@ fn run() -> Result<(), &'static str> {
     // Path selected by trusted test harness; never an operator IPC field.
     let mut args = std::env::args_os().skip(1);
     let path = args.next().ok_or("missing_enrollment_path")?;
+    if path == "--ipc-key-init" {
+        let key_path = args.next().ok_or("missing_ipc_key_path")?;
+        if args.next().is_some() { return Err("unexpected_arguments"); }
+        #[cfg(target_os = "linux")]
+        return ipc::init_key(std::path::Path::new(&key_path));
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = key_path;
+            return Err("unsupported_ipc_platform");
+        }
+    }
     if path == "--anchor-init" {
         let directory = args.next().ok_or("missing_anchor_directory")?;
         if args.next().is_some() {
@@ -270,6 +283,7 @@ fn run() -> Result<(), &'static str> {
         let operation = args.next().ok_or("missing_state_operation")?;
         let anchor = args.next();
         let socket = args.next();
+        let server_key = args.next();
         if args.next().is_some() {
             return Err("unexpected_arguments");
         }
@@ -283,11 +297,12 @@ fn run() -> Result<(), &'static str> {
                     dir,
                     anchor_dir.ok_or("ipc_requires_anchor")?,
                     std::path::Path::new(socket.as_deref().ok_or("missing_socket_path")?),
+                    std::path::Path::new(server_key.as_deref().ok_or("missing_ipc_server_key")?),
                     &enrollment,
                     &enrollment_bytes,
                 );
             }
-            if socket.is_some() {
+            if socket.is_some() || server_key.is_some() {
                 return Err("unexpected_socket_argument");
             }
             if enrollment.ipc_client_key.is_some() && !matches!(op, "provision" | "contain") {
@@ -305,11 +320,11 @@ fn run() -> Result<(), &'static str> {
         }
         #[cfg(not(target_os = "linux"))]
         {
-            let _ = (directory, operation, anchor, socket);
+            let _ = (directory, operation, anchor, socket, server_key);
             return Err("unsupported_state_platform");
         }
     }
-    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign || enrollment.ipc_client_key.is_some() {
+    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign || enrollment.ipc_client_key.is_some() || enrollment.ipc_server_key.is_some() {
         return Err("stateful_enrollment_requires_state");
     }
     let request: Request = serde_json::from_slice(&bounded_read(io::stdin(), MAX_REQUEST)?)

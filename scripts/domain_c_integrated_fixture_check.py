@@ -21,7 +21,7 @@ from tests.test_domain_c_rust_boundary import _fixture
 from ailee.domains.wallet_governance.domain_c_evidence_source import canonical
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from scripts.domain_c_schnorr_check import signed_fixture
-from scripts.domain_c_ipc_client_fixture import exchange
+from scripts.domain_c_ipc_client_fixture import exchange as ipc_exchange
 from scripts.domain_c_falsification import run_campaign, record
 from tests.test_domain_c_descriptor import KEYS
 from tests.test_domain_c_rust_psbt import _assemble, _tagged
@@ -92,6 +92,20 @@ def main():
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
+        server_dir = root / "ipc-server"
+        server_dir.mkdir(mode=0o700)
+        server_key_path = server_dir / "server.seed"
+        init_server = subprocess.run([exe, "--ipc-key-init", str(server_key_path)],
+                                     text=True, capture_output=True, timeout=20)
+        assert init_server.returncode == 0, init_server.stderr
+        pins["ipc_server_key"] = json.loads(init_server.stdout)["ipc_server_key"]
+        assert server_key_path.stat().st_mode & 0o777 == 0o600
+        assert subprocess.run([exe, "--ipc-key-init", str(server_key_path)],
+                              capture_output=True, timeout=20).returncode != 0
+
+        def exchange(*args, **kwargs):
+            return ipc_exchange(*args, server_key_path=server_key_path, **kwargs)
+
         enrollment = root / "enrollment.json"
         anchor = root / "anchor"
         anchor.mkdir(mode=0o700)
@@ -233,6 +247,11 @@ def main():
         for op in ("provision", "contain", "reset", "export_key", "sign_digest"):
             denied(exchange(exe, enrollment, state, anchor, client_key, op)[0])
         wrong_key = MLDSA65PrivateKey.generate()
+        wrong_server = wrong_key.public_key().public_bytes_raw().hex()
+        before = snapshot()
+        denied(exchange(exe, enrollment, state, anchor, client_key, "challenge",
+                        expected_server=wrong_server)[0])
+        assert snapshot() == before
         denied(exchange(exe, enrollment, state, anchor, wrong_key, "challenge")[0])
         first, captured = exchange(exe, enrollment, state, anchor, client_key, "challenge")
         positive(first)

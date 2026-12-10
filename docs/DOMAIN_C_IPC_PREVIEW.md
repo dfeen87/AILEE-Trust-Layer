@@ -42,3 +42,33 @@ One-shot service can be denied by a client monopolizing its bounded session.
 No daemon supervisor, separate UID deployment, external anchor transport,
 remote TLS or real-funds signing is implemented. The transport signature
 does not substitute for independent transaction authorization.
+
+## Mutual IPC authentication and restricted server custody (v2)
+
+A trusted administrator uses --ipc-key-init with an absolute path in a
+private owned directory. The native executable generates a 32-byte
+ML-DSA-65 seed using kernel randomness, exclusively creates a mode-0600
+file, synchronizes the file and parent and emits only the public key.
+The trusted supervisor passes this path to ipc-once. No-follow and
+nonblocking opens, effective UID, regular file, link count and
+permissions are checked; derived public key must match the server pin
+before binding. Server and client pins are distinct from reservation and
+final evidence keys. Both pins are required; existing IPC enrollments
+must be explicitly reprovisioned for the research profile.
+
+V2 uses client nonce, server nonce and SHA-256 of exact enrollment bytes.
+Server proves identity over this context using a separate domain;
+client verifies before submitting the signed request. Response is a
+length-prefixed body and server signature over a third domain, the
+session context, hash of exact request signing message, length and body.
+The writer flushes under both persistent locks; failed delivery never
+refunds consumption. Client checks complete framing and signature.
+No v1 downgrade, generic signing interface or key export. Independent
+Python client tests wrong server pin and existing replay, mutation and
+containment scenarios. The new qualification is pending.
+
+Plaintext seed custody is not a separate UID or hardware boundary.
+Trusted local account, filesystem ancestors, supervisor and kernel remain
+assumptions. Source keys are not yet independently pinned in Domain C.
+No confidentiality, guaranteed memory zeroization, real Bitcoin key
+integration or protection against same-UID/root compromise is claimed.

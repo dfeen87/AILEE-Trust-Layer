@@ -1,6 +1,7 @@
 """Independent ML-DSA IPC client for ephemeral qualification only."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import struct
@@ -8,17 +9,23 @@ import subprocess
 import tempfile
 import time
 
-DOMAIN = b"ailee-domain-c-ipc-request/v1\x00"
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
+DOMAIN = b"ailee-domain-c-ipc-request/v2\x00"
+HELLO = b"ailee-domain-c-ipc-server/v2\x00"
+RESPONSE = b"ailee-domain-c-ipc-response/v2\x00"
 
 
 def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
              *, signature_override=None, mutate=None, trailing=b"", body_override=None,
-             abort_after_challenge=False):
+             abort_after_challenge=False, server_key_path=None, expected_server=None):
+    assert server_key_path is not None
+    pinned = expected_server or json.loads(enrollment.read_bytes())["ipc_server_key"]
+    server_public = MLDSA65PublicKey.from_public_bytes(bytes.fromhex(pinned))
     # Unique private endpoint per one-shot supervisor invocation.
     with tempfile.TemporaryDirectory(prefix="aipc-") as tmp:
         path = Path(tmp) / "sock"
         process = subprocess.Popen(
-            [exe, str(enrollment), str(state), "ipc-once", str(anchor), str(path)],
+            [exe, str(enrollment), str(state), "ipc-once", str(anchor), str(path), str(server_key_path)],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         response = b""
         signed = None
@@ -42,7 +49,18 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
                             raise RuntimeError("short IPC challenge")
                         result += part
                     return result
+                client_nonce = os.urandom(32)
+                client.sendall(client_nonce)
                 nonce = exact(32)
+                proof = exact(3309)
+                session = client_nonce + nonce + hashlib.sha256(enrollment.read_bytes()).digest()
+                try:
+                    server_public.verify(proof, HELLO + session)
+                except Exception:
+                    process.kill()
+                    out, err = process.communicate(timeout=15)
+                    assert not out
+                    return subprocess.CompletedProcess([], 1, "", "server_authentication_failed"), None
                 if abort_after_challenge:
                     process.kill()
                     out, err = process.communicate(timeout=15)
@@ -53,8 +71,7 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
                     "payload_json": "" if payload is None else json.dumps(payload),
                 }, separators=(",", ":")).encode()
                 length = struct.pack(">I", len(body))
-                message = (DOMAIN + nonce + hashlib.sha256(enrollment.read_bytes()).digest()
-                           + length + body)
+                message = DOMAIN + session + length + body
                 signed = key.sign(message)
                 signature = signed if signature_override is None else signature_override
                 if mutate is not None:
@@ -66,9 +83,19 @@ def exchange(exe, enrollment, state, anchor, key, operation, payload=None,
                     if not part:
                         break
                     response += part
-                    assert len(response) <= 500_000
+                    assert len(response) <= 503_313
             out, err = process.communicate(timeout=15)
             assert not out, "server must not release results on stdout"
+            if process.returncode == 0:
+                assert len(response) >= 4 + 3309
+                size = struct.unpack(">I", response[:4])[0]
+                assert 0 < size <= 500_000 and len(response) == 4 + size + 3309
+                payload_bytes = response[4:4 + size]
+                server_public.verify(response[-3309:], RESPONSE + session +
+                                     hashlib.sha256(message).digest() + response[:4] + payload_bytes)
+                response = payload_bytes
+            else:
+                assert not response, "unexpected response bytes on rejected operation"
             return subprocess.CompletedProcess([], process.returncode, response.decode(), err), signed
         finally:
             if process.poll() is None:

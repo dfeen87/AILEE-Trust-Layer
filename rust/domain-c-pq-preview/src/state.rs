@@ -318,8 +318,9 @@ pub(super) fn run(
     if enrollment.fixture_cosign && enrollment.ipc_client_key.is_none() {
         return Err("fixture_requires_authenticated_ipc");
     }
-    if enrollment.ipc_client_key.is_some() {
+    if enrollment.ipc_client_key.is_some() || enrollment.ipc_server_key.is_some() {
         super::ipc::client_key(enrollment)?;
+        super::ipc::server_pin(enrollment)?;
         if enrollment.continuity_anchor_id.is_none() {
             return Err("ipc_requires_anchor");
         }
