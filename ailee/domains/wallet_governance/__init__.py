@@ -173,6 +173,7 @@ from .domain_separation_ipc import (
     find_rust_verifier_binary,
 )
 from .psbt_adapter import (
+    ALLOWED_RPC_METHODS,
     DEFAULT_ALLOWED_INPUT_SCRIPT_TYPES,
     FORBIDDEN_RPC_METHODS,
     MAX_PSBT_BASE64_LENGTH,
@@ -187,6 +188,7 @@ from .psbt_adapter import (
 )
 
 __all__ = [
+    "ALLOWED_RPC_METHODS",
     "ALLOWED_TRANSITIONS",
     "ANCHOR_SCHEMA_ID",
     "AUTH_TOKEN_ENV_VAR",

@@ -443,3 +443,132 @@ def test_a04_real_domain_b_pq_receipt_and_restart():
             assert reopened.status()["last_nonce"] == tx.nonce
             assert reopened.status()["containment_active"] is True
             assert reopened.registered_approvers() == pins
+
+# A-05: the HTTP transport is simulated here, not a Bitcoin Core node.
+@pytest.mark.parametrize("method", [
+    "sendrawtransaction", "setnetworkactive", "stop", "walletprocesspsbt",
+    "signrawtransactionwithwallet", "dumpprivkey", "getnewaddress",
+    "GETBLOCKCHAININFO", "getblockchaininfo ", "unknown",
+])
+def test_a05_denies_methods_before_transport(monkeypatch, method):
+    from ailee.domains.wallet_governance import BitcoinCoreRPCConfig, BitcoinCoreRPCClient, BitcoinCoreRPCError
+    config = BitcoinCoreRPCConfig("http://127.0.0.1:18443", rpc_user="u", rpc_password="p")
+    client = BitcoinCoreRPCClient(config)
+    proxy = adapter_module._GuardedRPCProxy(lambda *a: pytest.fail("unexpected RPC"))
+    monkeypatch.setattr(adapter_module.http.client, "HTTPConnection",
+                        lambda *a, **k: pytest.fail("unexpected connection"))
+    for call in (client, proxy):
+        with pytest.raises(BitcoinCoreRPCError, match="rpc_method_not_allowed"):
+            call(method)
+
+
+@pytest.mark.parametrize("url", [
+    "http://example.com:18443", "http://192.168.1.1", "http://127.0.0.1@evil.example",
+    "http://user:pass@127.0.0.1", "http://127.0.0.1/wallet/demo",
+    "http://127.0.0.1/?x=1", "http://127.0.0.1/#x", "http://127.0.0.1:0",
+    "http://127.0.0.1:99999", "http://127.0.0.1\\evil",
+])
+def test_a05_rejects_unsafe_endpoints(url):
+    from ailee.domains.wallet_governance import BitcoinCoreRPCConfig, BitcoinCoreRPCError
+    with pytest.raises(BitcoinCoreRPCError):
+        BitcoinCoreRPCConfig(url, rpc_user="u", rpc_password="p")
+
+
+@pytest.mark.parametrize("method,params", [
+    ("getblockchaininfo", (True,)), ("gettxout", ("11" * 32, True, True)),
+    ("gettxout", ("11" * 32, 0, False)), ("finalizepsbt", ("abc=", False)),
+    ("testmempoolaccept", (["00", "11"],)), ("testmempoolaccept", (["00"], 0)),
+    ("decoderawtransaction", ("zz",)), ("decodepsbt", ("",)),
+])
+def test_a05_invalid_argument_shapes_are_rejected(method, params):
+    from ailee.domains.wallet_governance import BitcoinCoreRPCError
+    proxy = adapter_module._GuardedRPCProxy(lambda *a: pytest.fail("unexpected RPC"))
+    with pytest.raises(BitcoinCoreRPCError, match="rpc_parameters_not_allowed"):
+        proxy(method, *params)
+
+
+@pytest.mark.parametrize("case,reason", [
+    ("redirect", "rpc_http_status_rejected"),
+    ("wrong_id", "rpc_response_id_mismatch"),
+    ("duplicate", "rpc_malformed_json"),
+    ("nan", "rpc_malformed_json"),
+    ("remote_error", "rpc_remote_error"),
+    ("oversize", "rpc_response_too_large"),
+    ("missing_error", "rpc_invalid_response_envelope"),
+    ("missing_result", "rpc_missing_result"),
+])
+def test_a05_response_validation(monkeypatch, case, reason):
+    import json
+    from ailee.domains.wallet_governance import BitcoinCoreRPCConfig, BitcoinCoreRPCClient, BitcoinCoreRPCError
+    config = BitcoinCoreRPCConfig("http://localhost:18443", rpc_user="u",
+                                  rpc_password="secret-test", max_response_bytes=1024)
+    calls = []
+
+    class Connection:
+        def __init__(self, host, **kwargs):
+            assert host == "127.0.0.1"
+            calls.append("connect")
+
+        def request(self, method, target, *, body, headers):
+            assert method == "POST" and target == "/"
+            assert headers["Authorization"].startswith("Basic ")
+            self.req = json.loads(body)
+
+        def getresponse(self):
+            response = {"id": self.req["id"], "result": {}, "error": None}
+            if case == "wrong_id":
+                response["id"] = "different"
+            elif case == "remote_error":
+                response["error"] = {"message": "secret-test"}
+            elif case == "missing_error":
+                del response["error"]
+            elif case == "missing_result":
+                del response["result"]
+            data = json.dumps(response).encode()
+            if case == "duplicate":
+                data = data[:-1] + b',"result":null}'
+            elif case == "nan":
+                data = data[:-1] + b',"x":NaN}'
+            elif case == "oversize":
+                data = b"x" * 1025
+            return SimpleNamespace(status=302 if case == "redirect" else 200,
+                                   read=lambda size: data[:size])
+
+        def close(self):
+            calls.append("close")
+
+    monkeypatch.setattr(adapter_module.http.client, "HTTPConnection", Connection)
+    with pytest.raises(BitcoinCoreRPCError, match=reason) as err:
+        BitcoinCoreRPCClient(config)("getblockchaininfo")
+    assert "secret-test" not in str(err.value)
+    assert "secret-test" not in repr(config)
+    assert calls == ["connect", "close"]
+
+
+def test_a05_valid_response_and_unique_request_ids(monkeypatch):
+    import json
+    from decimal import Decimal
+    from ailee.domains.wallet_governance import BitcoinCoreRPCConfig, BitcoinCoreRPCClient
+    ids = []
+
+    class Connection:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def request(self, method, target, *, body, headers):
+            ids.append(json.loads(body)["id"])
+
+        def getresponse(self):
+            data = ('{"id":' + json.dumps(ids[-1]) +
+                    ',"result":{"value":0.00000001},"error":null}').encode()
+            return SimpleNamespace(status=200, read=lambda size: data[:size])
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(adapter_module.http.client, "HTTPConnection", Connection)
+    client = BitcoinCoreRPCClient(BitcoinCoreRPCConfig(
+        "http://127.0.0.1:18443", rpc_user="u", rpc_password="p"))
+    assert client("getblockchaininfo")["value"] == Decimal("0.00000001")
+    assert client("getnetworkinfo")["value"] == Decimal("0.00000001")
+    assert len(set(ids)) == 2

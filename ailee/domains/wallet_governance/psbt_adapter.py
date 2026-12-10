@@ -18,19 +18,19 @@ Security boundaries:
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
+import math
 import secrets
 from pathlib import Path
 import time
 from typing import Any, Callable, Dict, FrozenSet, Mapping, Optional, Protocol, Sequence, Tuple, Union
-import urllib.error
 import urllib.parse
-import urllib.request
 
 from ailee.domains.wallet_governance.contracts import (
     MAX_SATOSHIS,
@@ -62,6 +62,14 @@ DEFAULT_RPC_TIMEOUT_SECONDS = 5.0
 MAX_RPC_TIMEOUT_SECONDS = 30.0
 DEFAULT_MAX_RPC_RESPONSE_BYTES = 2 * 1024 * 1024
 
+# Only these exact methods and argument shapes are permitted.
+ALLOWED_RPC_METHODS: FrozenSet[str] = frozenset({
+    "getblockchaininfo", "getnetworkinfo", "getconnectioncount",
+    "decodepsbt", "finalizepsbt", "decoderawtransaction",
+    "gettxout", "testmempoolaccept",
+})
+
+# Retained for source compatibility only; enforcement uses the allowlist.
 FORBIDDEN_RPC_METHODS: FrozenSet[str] = frozenset(
     {
         "sendrawtransaction",
@@ -285,151 +293,210 @@ def _sats(value: object) -> int:
 
 
 def _is_loopback_host(host: Optional[str]) -> bool:
-    if not host:
+    if not host or "%" in host:
         return False
-    if host.lower() == "localhost":
-        return True
     try:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
 
 
+def _rpc_target(url: str) -> Tuple[str, str, Optional[int], str]:
+    # Numeric loopback addresses prevent DNS redirection. The conventional
+    # localhost spelling is mapped directly to IPv4, without a DNS lookup.
+    try:
+        if type(url) is not str or not url or any(
+            ord(c) <= 32 or ord(c) >= 127 for c in url
+        ) or any(c in url for c in "\\?#"):
+            raise ValueError
+        parsed = urllib.parse.urlsplit(url)
+        host = parsed.hostname
+        if host == "localhost":
+            host = "127.0.0.1"
+        if (parsed.scheme not in ("http", "https")
+                or not _is_loopback_host(host)
+                or parsed.username is not None or parsed.password is not None
+                or parsed.query or parsed.fragment or parsed.path not in ("", "/")
+                or parsed.port == 0):
+            raise ValueError
+        assert host is not None
+        return parsed.scheme, host, parsed.port, "/"
+    except (ValueError, TypeError):
+        raise BitcoinCoreRPCError(
+            "RPC endpoint must be a root HTTP(S) URL on numeric loopback or localhost"
+        ) from None
+
+
+def _rpc_text(value: object, max_len: int, *, hex_only: bool = False) -> bool:
+    if type(value) is not str or not 0 < len(value) <= max_len:
+        return False
+    if hex_only:
+        return len(value) % 2 == 0 and all(c in "0123456789abcdefABCDEF" for c in value)
+    return all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=" for c in value)
+
+
+def _validate_rpc_call(method: str, params: Tuple[Any, ...]) -> None:
+    if type(method) is not str or method not in ALLOWED_RPC_METHODS:
+        raise BitcoinCoreRPCError("rpc_method_not_allowed")
+    if method in ("getblockchaininfo", "getnetworkinfo", "getconnectioncount"):
+        valid = len(params) == 0
+    elif method in ("decodepsbt", "finalizepsbt"):
+        valid = len(params) == 1 and _rpc_text(params[0], MAX_PSBT_BASE64_LENGTH)
+    elif method == "decoderawtransaction":
+        valid = len(params) == 1 and _rpc_text(params[0], 2_000_000, hex_only=True)
+    elif method == "gettxout":
+        valid = (
+            len(params) == 3 and _rpc_text(params[0], 64, hex_only=True)
+            and len(params[0]) == 64 and type(params[1]) is int
+            and 0 <= params[1] <= 0xffffffff and params[2] is True
+        )
+    else:  # testmempoolaccept: exactly one raw transaction, default fee policy
+        valid = (
+            len(params) == 1 and type(params[0]) is list and len(params[0]) == 1
+            and _rpc_text(params[0][0], 2_000_000, hex_only=True)
+        )
+    if not valid:
+        raise BitcoinCoreRPCError("rpc_parameters_not_allowed")
+
+
+def _reject_duplicate_rpc_keys(pairs: Sequence[Tuple[str, Any]]) -> Dict[str, Any]:
+    result: Dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def _reject_rpc_constant(value: str) -> Any:
+    raise ValueError("non-finite JSON constant")
+
+
 @dataclass(frozen=True)
 class BitcoinCoreRPCConfig:
-    """Authenticated, timeout-bounded Bitcoin Core JSON-RPC configuration."""
+    """Authenticated loopback-only Bitcoin Core RPC configuration."""
 
     url: str
-    rpc_user: Optional[str] = None
-    rpc_password: Optional[str] = None
-    cookie_file: Optional[Path] = None
+    rpc_user: Optional[str] = field(default=None, repr=False)
+    rpc_password: Optional[str] = field(default=None, repr=False)
+    cookie_file: Optional[Path] = field(default=None, repr=False)
     timeout_seconds: float = DEFAULT_RPC_TIMEOUT_SECONDS
     max_response_bytes: int = DEFAULT_MAX_RPC_RESPONSE_BYTES
     allow_non_loopback: bool = False
 
     def __post_init__(self) -> None:
-        if type(self.url) is not str or not self.url:
-            raise BitcoinCoreRPCError("RPC url must be a non-empty string")
-        parsed = urllib.parse.urlparse(self.url)
-        if parsed.scheme not in ("http", "https"):
-            raise BitcoinCoreRPCError("RPC url must use http or https")
-        if not self.allow_non_loopback and not _is_loopback_host(parsed.hostname):
-            raise BitcoinCoreRPCError(
-                "RPC url must target a loopback host for regtest isolation"
-            )
+        if self.allow_non_loopback is not False:
+            raise BitcoinCoreRPCError("non-loopback RPC is prohibited")
+        _rpc_target(self.url)
         if (
-            isinstance(self.timeout_seconds, bool)
-            or not isinstance(self.timeout_seconds, (int, float))
-            or self.timeout_seconds <= 0
-            or self.timeout_seconds > MAX_RPC_TIMEOUT_SECONDS
+            type(self.timeout_seconds) not in (int, float)
+            or not math.isfinite(self.timeout_seconds)
+            or not 0 < self.timeout_seconds <= MAX_RPC_TIMEOUT_SECONDS
         ):
-            raise BitcoinCoreRPCError(
-                f"timeout_seconds must be in (0, {MAX_RPC_TIMEOUT_SECONDS}]"
-            )
-        if not _is_strict_int(self.max_response_bytes) or self.max_response_bytes < 1024:
-            raise BitcoinCoreRPCError("max_response_bytes must be an integer >= 1024")
-        has_userpass = (
-            type(self.rpc_user) is str
-            and len(self.rpc_user) > 0
-            and type(self.rpc_password) is str
-            and len(self.rpc_password) > 0
-        )
+            raise BitcoinCoreRPCError("invalid RPC timeout")
+        if (not _is_strict_int(self.max_response_bytes)
+                or not 1024 <= self.max_response_bytes <= DEFAULT_MAX_RPC_RESPONSE_BYTES):
+            raise BitcoinCoreRPCError("invalid RPC response size limit")
         has_cookie = self.cookie_file is not None
-        if not has_userpass and not has_cookie:
-            raise BitcoinCoreRPCError(
-                "Authenticated RPC requires either (rpc_user, rpc_password) or cookie_file"
-            )
+        has_explicit = self.rpc_user is not None or self.rpc_password is not None
+        if has_cookie == has_explicit:
+            raise BitcoinCoreRPCError("configure exactly one RPC credential source")
+        if has_cookie and not isinstance(self.cookie_file, (str, Path)):
+            raise BitcoinCoreRPCError("invalid RPC cookie path")
+        if has_explicit and (
+            type(self.rpc_user) is not str or not self.rpc_user or ":" in self.rpc_user
+            or type(self.rpc_password) is not str or not self.rpc_password
+            or any(ord(c) < 32 or ord(c) == 127 for c in self.rpc_user + self.rpc_password)
+        ):
+            raise BitcoinCoreRPCError("invalid RPC credentials")
 
 
 class BitcoinCoreRPCClient:
-    """Authenticated, timeout-bounded, non-broadcasting Bitcoin Core JSON-RPC client."""
+    """Direct, non-redirecting and non-proxying loopback Bitcoin Core RPC client."""
 
     def __init__(self, config: BitcoinCoreRPCConfig) -> None:
         if not isinstance(config, BitcoinCoreRPCConfig):
             raise TypeError("config must be a BitcoinCoreRPCConfig")
         self._config = config
-        self._request_seq = 0
+        self._target = _rpc_target(config.url)
 
     def _auth_header(self) -> str:
         if self._config.cookie_file is not None:
             try:
-                raw_cookie = Path(self._config.cookie_file).read_text(encoding="utf-8").strip()
-            except OSError as exc:
-                raise BitcoinCoreRPCError(f"Failed to read RPC cookie file: {exc}") from exc
-            if ":" not in raw_cookie:
-                raise BitcoinCoreRPCError("Malformed RPC cookie file")
-            creds = raw_cookie.encode("utf-8")
+                with Path(self._config.cookie_file).open("rb") as stream:
+                    raw_cookie = stream.read(4097)
+                if len(raw_cookie) > 4096:
+                    raise ValueError
+                creds = raw_cookie.rstrip(b"\r\n")
+                user, sep, password = creds.partition(b":")
+                if not sep or not user or not password or any(c < 32 or c == 127 for c in creds):
+                    raise ValueError
+            except (OSError, ValueError):
+                raise BitcoinCoreRPCError("rpc_cookie_unavailable_or_invalid") from None
         else:
             creds = f"{self._config.rpc_user}:{self._config.rpc_password}".encode("utf-8")
-        token = base64.b64encode(creds).decode("ascii")
-        return f"Basic {token}"
+        return "Basic " + base64.b64encode(creds).decode("ascii")
 
     def __call__(self, method: str, *params: Any) -> Any:
-        if type(method) is not str or not method:
-            raise BitcoinCoreRPCError("RPC method must be a non-empty string")
-        if method.lower() in FORBIDDEN_RPC_METHODS:
-            raise BitcoinCoreRPCError(
-                f"RPC method {method!r} is prohibited by PSBTGovernanceAdapter"
-            )
-        self._request_seq += 1
-        payload = json.dumps(
-            {
-                "jsonrpc": "1.0",
-                "id": f"ailee-psbt-{self._request_seq}",
-                "method": method,
-                "params": list(params),
-            },
-            allow_nan=False,
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            self._config.url,
-            data=payload,
-            method="POST",
-            headers={
+        _validate_rpc_call(method, params)
+        request_id = "ailee-psbt-" + secrets.token_hex(16)
+        payload = json.dumps({
+            "jsonrpc": "1.0", "id": request_id,
+            "method": method, "params": list(params),
+        }, allow_nan=False).encode("utf-8")
+        scheme, host, port, target = self._target
+        connection_type = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+        # HTTPSConnection uses the default certificate and hostname checks.
+        # http.client neither honors proxy environment variables nor follows redirects.
+        conn = connection_type(host, port=port, timeout=self._config.timeout_seconds)
+        try:
+            conn.request("POST", target, body=payload, headers={
                 "Authorization": self._auth_header(),
                 "Content-Type": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=self._config.timeout_seconds) as resp:
-                raw_bytes = resp.read(self._config.max_response_bytes + 1)
-        except urllib.error.HTTPError as exc:
-            detail = exc.read(4096).decode("utf-8", errors="replace")
-            raise BitcoinCoreRPCError(
-                f"RPC {method} HTTP {exc.code}: {detail}"
-            ) from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise BitcoinCoreRPCError(f"RPC {method} transport error: {exc}") from exc
-
+                "Accept": "application/json",
+                "Connection": "close",
+            })
+            response = conn.getresponse()
+            if response.status != 200:
+                raise BitcoinCoreRPCError("rpc_http_status_rejected")
+            raw_bytes = response.read(self._config.max_response_bytes + 1)
+        except (OSError, http.client.HTTPException, ValueError):
+            raise BitcoinCoreRPCError("rpc_transport_failed") from None
+        finally:
+            conn.close()
         if len(raw_bytes) > self._config.max_response_bytes:
-            raise BitcoinCoreRPCError(f"RPC {method} response exceeded max_response_bytes")
+            raise BitcoinCoreRPCError("rpc_response_too_large")
         try:
-            body = json.loads(raw_bytes.decode("utf-8"), parse_float=Decimal)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise BitcoinCoreRPCError(f"RPC {method} returned malformed JSON: {exc}") from exc
-        if not isinstance(body, dict):
-            raise BitcoinCoreRPCError(f"RPC {method} returned non-object JSON")
-        if body.get("error") is not None:
-            raise BitcoinCoreRPCError(f"RPC {method} error: {body['error']}")
+            body = json.loads(
+                raw_bytes.decode("utf-8"), parse_float=Decimal,
+                parse_constant=_reject_rpc_constant,
+                object_pairs_hook=_reject_duplicate_rpc_keys,
+            )
+        except (ValueError, RecursionError):
+            raise BitcoinCoreRPCError("rpc_malformed_json") from None
+        if type(body) is not dict or body.get("id") != request_id:
+            raise BitcoinCoreRPCError("rpc_response_id_mismatch")
+        if body.get("jsonrpc", "1.0") != "1.0" or "error" not in body:
+            raise BitcoinCoreRPCError("rpc_invalid_response_envelope")
+        if body["error"] is not None:
+            raise BitcoinCoreRPCError("rpc_remote_error")
         if "result" not in body:
-            raise BitcoinCoreRPCError(f"RPC {method} response missing 'result'")
+            raise BitcoinCoreRPCError("rpc_missing_result")
         return body["result"]
 
 
 class _GuardedRPCProxy:
-    """Wraps a caller-supplied RPC callable to enforce non-broadcasting."""
+    """Method/argument guard for trusted injected RPC implementations."""
 
     def __init__(self, rpc: BitcoinCoreRPCProtocol) -> None:
         self._rpc = rpc
 
     def __call__(self, method: str, *params: Any) -> Any:
-        if type(method) is not str or not method:
-            raise BitcoinCoreRPCError("RPC method must be a non-empty string")
-        if method.lower() in FORBIDDEN_RPC_METHODS:
-            raise BitcoinCoreRPCError(
-                f"RPC method {method!r} is prohibited by PSBTGovernanceAdapter"
-            )
-        return self._rpc(method, *params)
+        _validate_rpc_call(method, params)
+        try:
+            return self._rpc(method, *params)
+        except Exception:
+            raise BitcoinCoreRPCError("rpc_injected_transport_failed") from None
 
 
 @dataclass(frozen=True)
