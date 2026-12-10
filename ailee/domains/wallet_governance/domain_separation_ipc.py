@@ -26,6 +26,7 @@ import shutil
 import socket
 import ssl
 import subprocess
+import base64
 import sys
 import tempfile
 import time
@@ -62,17 +63,54 @@ from ailee.domains.wallet_governance.trust_separation import (
     quorum_intent_commitment_bytes,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-NODE_DAEMON_SCRIPT = REPO_ROOT / "scripts" / "domain_b_approver_daemon.mjs"
+PACKAGE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = PACKAGE_DIR.parents[2]
+_PACKAGED_NODE_DAEMON_SCRIPT = PACKAGE_DIR / "domain_b_approver_daemon.mjs"
+_REPO_NODE_DAEMON_SCRIPT = REPO_ROOT / "scripts" / "domain_b_approver_daemon.mjs"
+NODE_DAEMON_SCRIPT = (
+    _PACKAGED_NODE_DAEMON_SCRIPT
+    if _PACKAGED_NODE_DAEMON_SCRIPT.is_file()
+    else _REPO_NODE_DAEMON_SCRIPT
+)
 SECURE_ENCLAVE_SIGNER_SCRIPT = REPO_ROOT / "scripts" / "phase6_secure_enclave_signer.swift"
 AUTH_TOKEN_ENV_VAR = "AILEE_IPC_AUTH_TOKEN_HEX"
+RUST_VERIFIER_BIN_ENV_VAR = "AILEE_RUST_VERIFIER_BIN"
+NODE_DAEMON_SCRIPT_ENV_VAR = "AILEE_NODE_DAEMON_SCRIPT"
+
+
+def find_node_daemon_script() -> Optional[Path]:
+    """Locate the Domain B Node.js verifier script from env, package, or repo."""
+    env_override = os.environ.get(NODE_DAEMON_SCRIPT_ENV_VAR)
+    candidates: List[Path] = []
+    if env_override:
+        candidates.append(Path(env_override).expanduser())
+    candidates.extend([_PACKAGED_NODE_DAEMON_SCRIPT, _REPO_NODE_DAEMON_SCRIPT])
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def find_rust_verifier_binary() -> Optional[Path]:
-    for candidate in (
-        REPO_ROOT / "target" / "release" / "ailee_commitment_check",
-        REPO_ROOT / "target" / "debug" / "ailee_commitment_check",
-    ):
+    """Locate the compiled Rust `ailee_commitment_check` binary."""
+    exe_suffix = ".exe" if os.name == "nt" else ""
+    bin_name = f"ailee_commitment_check{exe_suffix}"
+    candidates: List[Path] = []
+    env_override = os.environ.get(RUST_VERIFIER_BIN_ENV_VAR)
+    if env_override:
+        candidates.append(Path(env_override).expanduser())
+    which_hit = shutil.which("ailee_commitment_check")
+    if which_hit:
+        candidates.append(Path(which_hit))
+    candidates.extend(
+        [
+            Path(sys.prefix) / "bin" / bin_name,
+            PACKAGE_DIR / "bin" / bin_name,
+            REPO_ROOT / "target" / "release" / bin_name,
+            REPO_ROOT / "target" / "debug" / bin_name,
+        ]
+    )
+    for candidate in candidates:
         if candidate.is_file() and os.access(str(candidate), os.X_OK):
             return candidate
     return None
@@ -995,6 +1033,7 @@ class DomainBProcessHandle:
         approvers: Sequence[Tuple[str, str]],
         min_quorum: Optional[int],
         policy_epoch: int,
+        psbt_execution_only: bool = False,
     ) -> Path:
         state_dir.mkdir(parents=True, exist_ok=True)
         cfg_path = state_dir / "init_config.json"
@@ -1005,6 +1044,8 @@ class DomainBProcessHandle:
                 if policy
                 else ["REGTEST"],
                 "policy_epoch": policy_epoch,
+                "psbt_execution_only": psbt_execution_only,
+                "max_age_ms": policy.max_age_ms if policy else 60_000,
                 "min_quorum": min_quorum if min_quorum is not None else len(approvers),
                 "max_spend_sats": policy.max_spend_sats if policy else 50_000_000,
                 "daily_velocity_limit_sats": policy.daily_velocity_limit_sats
@@ -1037,6 +1078,7 @@ class DomainBProcessHandle:
         min_quorum: Optional[int] = None,
         policy_epoch: int = 1,
         node_bin: Optional[str] = None,
+        psbt_execution_only: bool = False,
     ) -> DomainBProcessHandle:
         node = node_bin or shutil.which("node")
         if not node:
@@ -1051,6 +1093,7 @@ class DomainBProcessHandle:
             approvers=approvers,
             min_quorum=min_quorum,
             policy_epoch=policy_epoch,
+            psbt_execution_only=psbt_execution_only,
         )
         proc = subprocess.Popen(
             [
@@ -1091,6 +1134,7 @@ class DomainBProcessHandle:
         ),
         min_quorum: Optional[int] = None,
         policy_epoch: int = 1,
+        psbt_execution_only: bool = False,
         host: str = "127.0.0.1",
         port: int = 0,
         node_bin: Optional[str] = None,
@@ -1106,6 +1150,7 @@ class DomainBProcessHandle:
             approvers=approvers,
             min_quorum=min_quorum,
             policy_epoch=policy_epoch,
+            psbt_execution_only=psbt_execution_only,
         )
         env = dict(os.environ)
         env[AUTH_TOKEN_ENV_VAR] = tls_bundle.auth_token_hex
@@ -1236,6 +1281,38 @@ class DomainBProcessHandle:
             policy_epoch=policy_epoch,
         )
         return True, auth, "APPROVED"
+
+    def reserve_psbt_execution(
+        self, *, tx: WalletCandidateTx, auth: QuorumAuthenticatedIntent,
+        psbt: str, signed_psbt: str, raw_tx_hex: str, challenge: str,
+    ) -> Dict[str, Any]:
+        """Request a one-use reservation from a dedicated persistent Domain B."""
+        intent = auth.intent
+        return self._rpc({
+            "op": "reserve_psbt_execution",
+            "tx": _tx_to_json(tx),
+            "intent_id": auth.intent_id,
+            "wallet_id": auth.wallet_id,
+            "issued_at_ms": auth.issued_at_ms,
+            "expires_at_ms": auth.expires_at_ms,
+            "policy_epoch": auth.policy_epoch,
+            "intent": {
+                "request_id": intent.request_id,
+                "expected_recipient_address": intent.expected_recipient_address,
+                "expected_spend_sats": intent.expected_spend_sats,
+                "max_fee_sats": intent.max_fee_sats,
+                "owned_change_addresses": list(intent.owned_change_addresses),
+                "required_quorum_approvals": intent.required_quorum_approvals,
+                "environment_attested_clean": intent.environment_attested_clean,
+                "current_time_ms": intent.current_time_ms,
+                "expected_inputs_digest": intent.expected_inputs_digest,
+                "expected_outputs_digest": intent.expected_outputs_digest,
+            },
+            "psbt_base64": psbt,
+            "signed_psbt_base64": signed_psbt,
+            "raw_tx_hex": raw_tx_hex,
+            "challenge": challenge,
+        }, timeout_s=30.0)
 
     def request_policy_coauth(
         self,
@@ -1375,9 +1452,11 @@ class CrossRuntimeVerifier:
         *,
         rust_bin: Optional[Path] = None,
         node_bin: Optional[str] = None,
+        node_script: Optional[Path] = None,
     ) -> None:
         self._rust_bin = rust_bin or find_rust_verifier_binary()
         self._node_bin = node_bin or shutil.which("node")
+        self._node_script = node_script or find_node_daemon_script()
         self._classical_verifier = Secp256k1EcdsaVerifier()
         self._pq_verifier = StandardsPQVerifier()
 
@@ -1389,6 +1468,8 @@ class CrossRuntimeVerifier:
         signing_message: Optional[bytes] = None,
         raw_tx_hex: Optional[str] = None,
         psbt_base64: Optional[str] = None,
+        signed_psbt_base64: Optional[str] = None,
+        require_psbt_evidence: bool = False,
         policy: Optional[WalletPolicyConfig] = None,
         prev_nonce: int = 0,
         rolling_spent_sats: int = 0,
@@ -1513,6 +1594,36 @@ class CrossRuntimeVerifier:
             if policy and policy.require_hybrid_binding and auth_intent is not None
             else None,
         }
+        # A-03: require independent evidence of both PSBTs and the finalized
+        # artifact. Legacy non-adapter research calls remain compatible.
+        artifact_expected: Optional[Dict[str, str]] = None
+        artifact_request: Dict[str, Any] = {}
+        if require_psbt_evidence:
+            from .psbt_adapter import _finalized_tx_evidence, psbt_request_id
+            try:
+                if (psbt_base64 is None or signed_psbt_base64 is None
+                        or raw_tx_hex is None or auth_intent is None):
+                    raise ValueError("missing_artifacts_or_intent")
+                bound = psbt_request_id(psbt_base64)
+                final_txid, final_sha256 = _finalized_tx_evidence(raw_tx_hex)
+                if (bound != tx.request_id or bound != auth_intent.intent.request_id
+                        or bound != psbt_request_id(signed_psbt_base64)
+                        or bound != "ailee-psbt/v1:" + final_txid):
+                    raise ValueError("artifact_request_binding_mismatch")
+                artifact_expected = {
+                    "bitcoin_txid": final_txid,
+                    "finalized_sha256": final_sha256,
+                }
+                artifact_request = {
+                    "require_psbt_evidence": True,
+                    "psbt_hex": base64.b64decode(psbt_base64, validate=True).hex(),
+                    "signed_psbt_hex": base64.b64decode(signed_psbt_base64, validate=True).hex(),
+                    "raw_tx_hex": raw_tx_hex,
+                }
+            except (ValueError, TypeError, OverflowError):
+                python_ok = False
+                violations.append("py:psbt_artifact_binding_failed")
+
         policy_bounds: Dict[str, Any] = {
             "prev_nonce": prev_nonce,
             "rolling_spent_sats": rolling_spent_sats,
@@ -1538,6 +1649,7 @@ class CrossRuntimeVerifier:
                 "intent_envelope": intent_env_payload,
                 "policy_bounds": policy_bounds,
                 "expected": expected_digests,
+                **artifact_request,
             }
             proc = subprocess.run(
                 [str(self._rust_bin)],
@@ -1548,7 +1660,13 @@ class CrossRuntimeVerifier:
             )
             try:
                 r_out = json.loads(proc.stdout)
-                rust_ok = bool(proc.returncode == 0 and r_out.get("ok"))
+                rust_ok = bool(proc.returncode == 0 and r_out.get("ok") is True)
+                if require_psbt_evidence and (
+                    artifact_expected is None or
+                    any(r_out.get(k) != v for k, v in artifact_expected.items())
+                ):
+                    rust_ok = False
+                    violations.append("rust:missing_or_mismatched_artifact_evidence")
                 for v in r_out.get("violations", ()):
                     violations.append(f"rust:{v}")
             except Exception as exc:
@@ -1556,7 +1674,7 @@ class CrossRuntimeVerifier:
 
         # 3. Node.js verifier
         node_ok = False
-        if self._node_bin is None or not NODE_DAEMON_SCRIPT.is_file():
+        if self._node_bin is None or self._node_script is None or not self._node_script.is_file():
             violations.append("node:runtime_or_script_missing")
         else:
             node_req = {
@@ -1570,10 +1688,12 @@ class CrossRuntimeVerifier:
                 ),
                 "raw_tx_hex": raw_tx_hex,
                 "psbt_base64": psbt_base64,
+                "signed_psbt_base64": signed_psbt_base64,
+                "require_psbt_evidence": require_psbt_evidence,
                 "expected": expected_digests,
             }
             proc = subprocess.run(
-                [self._node_bin, str(NODE_DAEMON_SCRIPT), "--verify-only"],
+                [self._node_bin, str(self._node_script), "--verify-only"],
                 input=json.dumps(node_req),
                 text=True,
                 capture_output=True,
@@ -1581,7 +1701,13 @@ class CrossRuntimeVerifier:
             )
             try:
                 n_out = json.loads(proc.stdout)
-                node_ok = bool(proc.returncode == 0 and n_out.get("ok"))
+                node_ok = bool(proc.returncode == 0 and n_out.get("ok") is True)
+                if require_psbt_evidence and (
+                    artifact_expected is None or
+                    any(n_out.get(k) != v for k, v in artifact_expected.items())
+                ):
+                    node_ok = False
+                    violations.append("node:missing_or_mismatched_artifact_evidence")
                 for v in n_out.get("violations", ()):
                     violations.append(f"node:{v}")
             except Exception as exc:

@@ -144,7 +144,7 @@ jobs:
           python -m venv /tmp/ailee-wheel-smoke
           /tmp/ailee-wheel-smoke/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.8.0'"
+          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '11.0.0'"
 
   governance-v930:
     name: v9.3 governance validation
@@ -312,16 +312,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install -e ".[dev]" "cryptography>=45.0.0" ecdsa
+          python -m pip install -e ".[dev]" "cryptography>=47.0.0" ecdsa
           python -m pip check
 
       - name: Build pure-Rust commitment & policy verifier
-        run: cargo build --bin ailee_commitment_check --locked
+        run: cargo build --bin ailee_commitment_check --bin ailee_presign_receipt_check --bin ailee_domain_c_signer --locked
 
       - name: Verify Python bytecode compilation
         run: python -m compileall -q ailee tests scripts
 
       - name: Run Phase 5-6 wallet governance & kappa>=2 suites
+        env:
+          AILEE_REQUIRE_PSBT_RUNTIMES: '1'
+          AILEE_REQUIRE_DOMAIN_C_PQ: '1'
         run: >-
           PYTHONPATH=. python -m pytest -v
           tests/test_kappa2_multidomain_prototype.py
@@ -329,6 +332,13 @@ jobs:
           tests/test_v10_5_cfr_remediation.py
           tests/test_wallet_persistent_containment_phase5c.py
           tests/test_wallet_trust_separation_phase5b.py
+          tests/test_wallet_psbt_transaction_binding.py
+          tests/test_domain_c_descriptor.py
+          tests/test_domain_c_receipt.py
+          tests/test_domain_c_authorization.py
+          tests/test_domain_c_state.py
+          tests/test_domain_c_rust_boundary.py
+          tests/test_domain_c_rust_psbt.py
           tests/test_phase5d_implementation_conformance.py
           tests/test_phase5e_implementation_trace.py
           tests/test_release_metadata.py
@@ -348,7 +358,7 @@ jobs:
           PYTHONPATH=. python scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50
 
   reproducible-container:
-    name: Pinned v10.8.0 reproducible container (offline runtime)
+    name: Pinned v11.0.0 reproducible container (offline runtime)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -356,7 +366,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build pinned replication container
-        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v10.8.0 .
+        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v11.0.0 .
 
       - name: Execute full empirical suite offline
-        run: docker run --rm --network=none ailee-repro:v10.8.0
+        run: docker run --rm --network=none ailee-repro:v11.0.0

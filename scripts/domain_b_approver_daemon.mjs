@@ -223,7 +223,9 @@ class BufReader {
     this.pos = 0;
   }
   readBytes(n) {
-    if (this.pos + n > this.buf.length) throw new Error("Unexpected EOF");
+    if (!Number.isSafeInteger(n) || n < 0 || n > this.buf.length - this.pos) {
+      throw new Error("Unexpected EOF or invalid length");
+    }
     const s = this.buf.subarray(this.pos, this.pos + n);
     this.pos += n;
     return s;
@@ -251,13 +253,13 @@ class BufReader {
   readVarInt() {
     const prefix = this.readU8();
     if (prefix < 0xfd) return prefix;
-    if (prefix === 0xfd) {
-      const v = this.buf.readUInt16LE(this.pos);
-      this.pos += 2;
-      return v;
-    }
-    if (prefix === 0xfe) return this.readU32LE();
-    return this.readU64LE();
+    let value;
+    if (prefix === 0xfd) value = this.readBytes(2).readUInt16LE(0);
+    else if (prefix === 0xfe) value = this.readU32LE();
+    else value = this.readU64LE();
+    const minimum = prefix === 0xfd ? 253 : prefix === 0xfe ? 65536 : 4294967296;
+    if (value < minimum) throw new Error("Noncanonical CompactSize");
+    return value;
   }
 }
 
@@ -265,21 +267,23 @@ function parseRawBitcoinTx(hexStr, network) {
   if (typeof hexStr !== "string") {
     throw new Error("Raw transaction hex must be a string");
   }
-  const cleanHex = hexStr.trim();
-  if (!cleanHex || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
+  const cleanHex = hexStr;
+  if (!cleanHex || cleanHex.length > 2000000 || cleanHex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleanHex)) {
     throw new Error("Invalid hex encoding in raw transaction");
   }
   const buf = Buffer.from(cleanHex, "hex");
   const r = new BufReader(buf);
   const version = r.readI32LE();
+  let bodyStart = r.pos;
   let segwit = false;
   let vinCount = r.readVarInt();
   if (vinCount === 0 && r.pos < buf.length && buf[r.pos] === 0x01) {
     r.readU8(); // flag 0x01
     segwit = true;
+    bodyStart = r.pos;
     vinCount = r.readVarInt();
   }
-  if (vinCount <= 0) {
+  if (vinCount <= 0 || vinCount > Math.floor(buf.length / 41)) {
     throw new Error("Raw transaction must have >= 1 input");
   }
   const inputs = [];
@@ -293,7 +297,7 @@ function parseRawBitcoinTx(hexStr, network) {
     inputs.push({ txid, vout, scriptSigHex: scriptSig.toString("hex"), sequence });
   }
   const voutCount = r.readVarInt();
-  if (voutCount <= 0) {
+  if (voutCount <= 0 || voutCount > Math.floor(buf.length / 9)) {
     throw new Error("Raw transaction must have >= 1 output");
   }
   const outputs = [];
@@ -307,69 +311,93 @@ function parseRawBitcoinTx(hexStr, network) {
       address: scriptPubKeyToAddress(spk, network),
     });
   }
+  const bodyEnd = r.pos;
   if (segwit) {
+    let anyWitness = false;
     for (let i = 0; i < vinCount; i++) {
       const nItems = r.readVarInt();
+      if (nItems > buf.length - r.pos) throw new Error("Invalid witness count");
+      anyWitness ||= nItems > 0;
       for (let j = 0; j < nItems; j++) {
-        const itemLen = r.readVarInt();
-        r.readBytes(itemLen);
+        r.readBytes(r.readVarInt());
       }
     }
+    if (!anyWitness) throw new Error("Superfluous witness marker");
   }
   const locktime = r.readU32LE();
   if (r.pos !== buf.length) {
     throw new Error(`Trailing bytes in raw tx: ${buf.length - r.pos}`);
   }
-  return { version, segwit, inputs, outputs, locktime };
+  const stripped = Buffer.concat([
+    buf.subarray(0, 4), buf.subarray(bodyStart, bodyEnd), buf.subarray(buf.length - 4)
+  ]);
+  return { version, segwit, inputs, outputs, locktime,
+    bitcoinTxid: Buffer.from(doubleSha256(stripped)).reverse().toString("hex"),
+    finalizedSha256: sha256(buf).toString("hex") };
+
 }
 
 function parsePsbtBase64(b64Str, network) {
-  if (typeof b64Str !== "string") {
-    throw new Error("PSBT must be a base64 string");
+  if (typeof b64Str !== "string" || !b64Str || b64Str.length > 100000 ||
+      b64Str.length % 4 !== 0 || !/^[A-Za-z0-9+/=]+$/.test(b64Str)) {
+    throw new Error("Invalid PSBT base64");
   }
-  const cleanB64 = b64Str.trim();
-  if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64) || cleanB64.length % 4 !== 0) {
-    throw new Error("Invalid base64 encoding in PSBT");
-  }
-  const buf = Buffer.from(cleanB64, "base64");
+  const buf = Buffer.from(b64Str, "base64");
+  if (buf.toString("base64") !== b64Str) throw new Error("Noncanonical PSBT base64");
   const r = new BufReader(buf);
-  const magic = r.readBytes(5);
-  if (!magic.equals(Buffer.from([0x70, 0x73, 0x62, 0x74, 0xff]))) {
+  if (!r.readBytes(5).equals(Buffer.from([0x70, 0x73, 0x62, 0x74, 0xff]))) {
     throw new Error("Invalid PSBT magic header");
   }
-  let unsignedTxHex = null;
-  while (true) {
-    const keyLen = r.readVarInt();
-    if (keyLen === 0) break;
-    const key = r.readBytes(keyLen);
-    const valLen = r.readVarInt();
-    const val = r.readBytes(valLen);
-    if (key[0] === 0x00 && key.length === 1) {
-      unsignedTxHex = val.toString("hex");
-    }
-  }
-  if (!unsignedTxHex) throw new Error("PSBT missing global unsigned tx");
-  const parsedTx = parseRawBitcoinTx(unsignedTxHex, network);
-  const inputUtxoAmounts = [];
-  for (let i = 0; i < parsedTx.inputs.length; i++) {
-    let witnessAmount = null;
+  function readMap(kind) {
+    const entries = new Map();
+    const prohibited = {global: [2,3,4,5,6], input: [14,15,16,17,18], output: [3,4]}[kind];
+    const singletons = {global: [0,251], input: [0,1,3,4,5,7,8,9,19,23,24], output: [0,1,5,6]}[kind];
     while (true) {
-      const keyLen = r.readVarInt();
-      if (keyLen === 0) break;
-      const key = r.readBytes(keyLen);
-      const valLen = r.readVarInt();
-      const val = r.readBytes(valLen);
-      if (key[0] === 0x01 && key.length === 1 && val.length >= 8) {
-        const lowAmount = val.readBigUInt64LE(0);
-        const nVal = Number(lowAmount);
-        if (!Number.isSafeInteger(nVal)) {
-          throw new Error("PSBT witness_utxo satoshi overflow");
-        }
-        witnessAmount = nVal;
+      const size = r.readVarInt();
+      if (size === 0) return entries;
+      const key = r.readBytes(size);
+      const keyHex = key.toString("hex");
+      if (entries.has(keyHex)) throw new Error("Duplicate PSBT map key");
+      const kr = new BufReader(key);
+      const typ = kr.readVarInt();
+      if (prohibited.includes(typ)) throw new Error("PSBT v2 field forbidden");
+      if (singletons.includes(typ) && kr.pos !== key.length) throw new Error("Invalid singleton key");
+      const val = r.readBytes(r.readVarInt());
+      entries.set(keyHex, val);
+      if (kind === "input" && typ === 1) {
+        const ur = new BufReader(val);
+        if (ur.readU64LE() > 2100000000000000) throw new Error("Invalid witness UTXO amount");
+        ur.readBytes(ur.readVarInt());
+        if (ur.pos !== val.length) throw new Error("Trailing witness UTXO bytes");
+      }
+      if (kind === "input" && typ === 3 && val.length !== 4) {
+        throw new Error("Invalid sighash length");
+      }
+      if (kind === "input" && typ === 8) {
+        const wr = new BufReader(val);
+        const count = wr.readVarInt();
+        if (count > val.length) throw new Error("Invalid final witness count");
+        for (let i = 0; i < count; i++) wr.readBytes(wr.readVarInt());
+        if (wr.pos !== val.length) throw new Error("Trailing final witness bytes");
       }
     }
-    inputUtxoAmounts.push(witnessAmount);
   }
+  const globals = readMap("global");
+  const unsigned = globals.get("00");
+  if (!unsigned) throw new Error("PSBT missing global unsigned tx");
+  if (globals.has("fb") && !globals.get("fb").equals(Buffer.alloc(4))) {
+    throw new Error("Unsupported PSBT version");
+  }
+  const parsedTx = parseRawBitcoinTx(unsigned.toString("hex"), network);
+  if (parsedTx.segwit || parsedTx.inputs.some(i => i.scriptSigHex !== "")) {
+    throw new Error("Invalid PSBT unsigned serialization");
+  }
+  const inputUtxoAmounts = parsedTx.inputs.map(() => {
+    const val = readMap("input").get("01");
+    return val ? Number(val.readBigUInt64LE(0)) : null;
+  });
+  for (const _ of parsedTx.outputs) readMap("output");
+  if (r.pos !== buf.length) throw new Error("Trailing PSBT bytes");
   return { ...parsedTx, inputUtxoAmounts };
 }
 
@@ -899,9 +927,32 @@ function evaluateVerifyOnlyRequest(req) {
     }
   }
 
+  let bitcoinTxid = null;
+  let finalizedSha256 = null;
+  if (req.require_psbt_evidence === true) {
+    try {
+      const unsigned = parsePsbtBase64(req.psbt_base64, req.tx.network);
+      const signed = parsePsbtBase64(req.signed_psbt_base64, req.tx.network);
+      const final = parseRawBitcoinTx(req.raw_tx_hex, req.tx.network);
+      const bound = "ailee-psbt/v1:" + final.bitcoinTxid;
+      if (unsigned.bitcoinTxid !== final.bitcoinTxid ||
+          signed.bitcoinTxid !== final.bitcoinTxid ||
+          req.tx.request_id !== bound || req.intent_envelope?.intent?.request_id !== bound ||
+          final.inputs.some(i => i.scriptSigHex !== "")) {
+        throw new Error("PSBT artifact binding mismatch");
+      }
+      bitcoinTxid = final.bitcoinTxid;
+      finalizedSha256 = final.finalizedSha256;
+    } catch (e) {
+      violations.push("psbt_artifact_binding_failed:" + e.message);
+    }
+  }
+
   return {
     ok: violations.length === 0,
     runtime: `node-${process.version}`,
+    bitcoin_txid: bitcoinTxid,
+    finalized_sha256: finalizedSha256,
     tx_commitment_hex: txCommitHex,
     inputs_digest_hex: inDigestHex,
     outputs_digest_hex: outDigestHex,
@@ -962,8 +1013,20 @@ function saveStateAtomic(stateFile, stateObj) {
   const dir = path.dirname(stateFile);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.state.tmp.${process.pid}.${Date.now()}`);
-  fs.writeFileSync(tmp, JSON.stringify(stateObj, null, 2) + "\n", { mode: 0o600 });
+  const fd = fs.openSync(tmp, "wx", 0o600);
+  try {
+    fs.writeFileSync(fd, JSON.stringify(stateObj, null, 2) + "\n");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
   fs.renameSync(tmp, stateFile);
+  const dirFd = fs.openSync(dir, "r");
+  try {
+    fs.fsyncSync(dirFd);
+  } finally {
+    fs.closeSync(dirFd);
+  }
 }
 
 function runDaemon(args) {
@@ -990,6 +1053,9 @@ function runDaemon(args) {
         (n) => n === "REGTEST" || n === "TESTNET"
       ),
       policy_epoch: cfg.policy_epoch ?? 1,
+      psbt_execution_only: cfg.psbt_execution_only === true,
+      max_age_ms: cfg.max_age_ms ?? 60000,
+      psbt_last_eval_ms: 0,
       min_quorum: cfg.min_quorum ?? approvers.length,
       max_spend_sats: cfg.max_spend_sats ?? 50_000_000,
       daily_velocity_limit_sats: cfg.daily_velocity_limit_sats ?? 100_000_000,
@@ -1017,6 +1083,7 @@ function runDaemon(args) {
       pid: process.pid,
       wallet_id: state.wallet_id,
       policy_epoch: state.policy_epoch,
+      psbt_execution_only: state.psbt_execution_only === true,
       min_quorum: state.min_quorum,
       last_nonce: state.last_nonce,
       rolling_spent_sats: state.rolling_spent_sats,
@@ -1030,7 +1097,13 @@ function runDaemon(args) {
     };
   }
 
-  function handleRpc(msg) {
+  function handleRpc(msg, psbtEvalTime = null) {
+    // A dedicated reservation daemon cannot be used as a legacy signing oracle
+    // or remotely cleared by its transaction submission client.
+    if (state.psbt_execution_only === true && psbtEvalTime === null &&
+        !["ping", "status", "reserve_psbt_execution", "set_containment", "shutdown"].includes(msg.op)) {
+      return { ok: false, reason: "PSBT_EXECUTION_ONLY" };
+    }
     if (msg.op === "ping") {
       return { ok: true, runtime: `node-${process.version}`, pid: process.pid };
     }
@@ -1038,9 +1111,80 @@ function runDaemon(args) {
       return publicStatus();
     }
     if (msg.op === "set_containment") {
+      if (state.psbt_execution_only === true && msg.active !== true) {
+        return { ok: false, reason: "PSBT_CONTAINMENT_CLEAR_FORBIDDEN" };
+      }
       state.containment_active = Boolean(msg.active);
       saveStateAtomic(stateFile, state);
       return { ok: true, containment_active: state.containment_active };
+    }
+    if (msg.op === "reserve_psbt_execution") {
+      if (state.psbt_execution_only !== true) {
+        return { ok: false, reason: "PSBT_EXECUTION_MODE_REQUIRED" };
+      }
+      if (state.containment_active) return { ok: false, reason: "DOMAIN_B_CONTAINED" };
+      const tx = msg.tx;
+      const intent = msg.intent;
+      const approvers = state.approvers.slice(0, state.min_quorum);
+      if (!Number.isSafeInteger(state.min_quorum) || state.min_quorum < 2 ||
+          approvers.length !== state.min_quorum ||
+          new Set(approvers.map(a => a.approver_id)).size !== approvers.length ||
+          new Set(approvers.map(a => a.pubkey_hex)).size !== approvers.length ||
+          approvers.some(a => !PQ_ALGS.has(a.algorithm))) {
+        return { ok: false, reason: "DOMAIN_B_PQ_QUORUM_REQUIRED" };
+      }
+      if (!tx || !intent || tx.network !== "REGTEST" ||
+          !Number.isSafeInteger(tx.nonce) || tx.nonce < 1 ||
+          !Number.isSafeInteger(tx.policy_version_claimed) ||
+          tx.policy_version_claimed !== state.policy_epoch ||
+          !Number.isSafeInteger(msg.policy_epoch) || msg.policy_epoch !== state.policy_epoch ||
+          typeof msg.intent_id !== "string" || !msg.intent_id ||
+          typeof msg.challenge !== "string" || !/^[0-9a-f]{64}$/.test(msg.challenge) ||
+          !Array.isArray(tx.inputs) || !Array.isArray(tx.outputs) ||
+          tx.outputs.filter(o => !o.is_change).length !== 1 ||
+          typeof intent.expected_inputs_digest !== "string" ||
+          typeof intent.expected_outputs_digest !== "string") {
+        return { ok: false, reason: "INVALID_PSBT_RESERVATION_CONTEXT" };
+      }
+      const evidence = evaluateVerifyOnlyRequest({
+        tx, intent_envelope: {
+          intent_id: msg.intent_id, wallet_id: msg.wallet_id,
+          issued_at_ms: msg.issued_at_ms, expires_at_ms: msg.expires_at_ms,
+          policy_epoch: msg.policy_epoch, intent,
+        },
+        require_psbt_evidence: true,
+        psbt_base64: msg.psbt_base64,
+        signed_psbt_base64: msg.signed_psbt_base64,
+        raw_tx_hex: msg.raw_tx_hex,
+      });
+      if (evidence.ok !== true) return { ok: false, reason: "PSBT_ARTIFACT_REJECTED" };
+      const now = Date.now();
+      if (![now, msg.issued_at_ms, msg.expires_at_ms, tx.created_at_ms,
+            state.max_age_ms, state.psbt_last_eval_ms].every(Number.isSafeInteger) ||
+          now < state.psbt_last_eval_ms || now < msg.issued_at_ms ||
+          now > msg.expires_at_ms || now < tx.created_at_ms ||
+          state.max_age_ms <= 0 || now - tx.created_at_ms > state.max_age_ms) {
+        return { ok: false, reason: "DOMAIN_B_FRESHNESS_REJECTED" };
+      }
+      // Consume the independent reservation before issuing a receipt. A lost
+      // response or subsequent Domain A failure must not permit blind retry.
+      const reserved = handleRpc({ ...msg, op: "authorize_intent", dry_run: false }, now);
+      if (reserved.ok !== true) return reserved;
+      const receipt = {
+        wallet_id: msg.wallet_id,
+        intent_id: msg.intent_id,
+        request_id: tx.request_id,
+        policy_epoch: msg.policy_epoch,
+        nonce: tx.nonce,
+        challenge: msg.challenge,
+        expires_at_ms: msg.expires_at_ms,
+        bitcoin_txid: evidence.bitcoin_txid,
+        finalized_sha256: evidence.finalized_sha256,
+        tx_commitment_hex: evidence.tx_commitment_hex,
+        intent_commitment_sha256: sha256(Buffer.from(evidence.intent_commitment_hex, "hex")).toString("hex"),
+      };
+      const receiptBytes = canonicalJsonBytes(["ailee-psbt-domain-b-reservation/v1", receipt]);
+      return { ok: true, receipt, signatures: approvers.map(a => signWithApprover(a, receiptBytes)) };
     }
     if (msg.op === "authorize_intent") {
       const tx = msg.tx;
@@ -1166,6 +1310,7 @@ function runDaemon(args) {
         state.consumed_intent_ids.push(msg.intent_id);
         for (const i of tx.inputs) state.used_addresses.push(i.address);
         for (const o of tx.outputs) state.used_addresses.push(o.address);
+        if (psbtEvalTime !== null) state.psbt_last_eval_ms = psbtEvalTime;
         saveStateAtomic(stateFile, state);
       }
 

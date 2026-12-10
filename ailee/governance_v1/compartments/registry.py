@@ -88,7 +88,7 @@ class CompartmentRegistry:
         meta = ALCOAMetadata(
             attributable_to=attributable_to,
             system_id=f"{self.compartment}_compartment_registry",
-            version="10.8.0",
+            version="11.0.0",
             is_original=True,
             validation_status="VALID",
             legible_format="json_v1",
