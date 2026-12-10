@@ -124,7 +124,7 @@ def _inspect(psbt_hex, receipt, roles):
     serialized_outputs = tx[start:r.pos]
     locktime = r.take(4)
     r.end()
-    descriptor = build_domain_c_descriptor(roles[0], roles[1], roles[2:])
+    descriptor = build_domain_c_descriptor(roles[0], roles[1], tuple(roles[2:]))
     expected_script = bytes.fromhex(descriptor.script_pubkey_hex)
     leaf = bytes.fromhex(descriptor.operational_tapleaf_hash)
     sig_key = b"\x14" + bytes.fromhex(roles[1]) + leaf

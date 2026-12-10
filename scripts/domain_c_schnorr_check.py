@@ -18,7 +18,7 @@ from tests.test_domain_c_rust_psbt import _assemble, _entry, _psbt_fixture, _tag
 
 
 def signed_fixture(roles=KEYS, enrolled=False, operator=None):
-    descriptor = build_domain_c_descriptor(roles[0], roles[1], roles[2:])
+    descriptor = build_domain_c_descriptor(roles[0], roles[1], tuple(roles[2:]))
     script = bytes.fromhex(descriptor.script_pubkey_hex)
     op_leaf = bytes.fromhex(descriptor.operational_tapleaf_hash)
     operator = operator or PrivateKey.from_int(2)
