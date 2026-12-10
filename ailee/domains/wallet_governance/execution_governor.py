@@ -28,13 +28,17 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import threading
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from pathlib import Path
 from typing import (
     Any,
     Dict,
+    FrozenSet,
     Optional,
     Protocol,
+    Sequence,
     Set,
     Tuple,
     Union,
@@ -59,13 +63,22 @@ from .contracts import (
 )
 from .layers import (
     ClassicalVerifier,
+    GeometricWalletObserver,
     HmacTestFixtureVerifier,
     PQVerifierProtocol,
     validate_cryptographic_layer,
     validate_operational_layer,
 )
 from .migration import MigrationState
-from .persistence import PersistentWalletSimulator
+from .persistence import (
+    GENESIS_PREV_DIGEST,
+    ContinuityWitnessProtocol,
+    PersistentWalletSimulator,
+    RecoveryDecision,
+    normalize_governance_state,
+    policy_from_snapshot,
+    policy_to_snapshot,
+)
 from .temporal_shadow import TemporalShadowMonitor, TemporalShadowObservation
 from .temporal_shadow_phase4c import (
     ClippedTemporalShadowMonitor,
@@ -92,6 +105,8 @@ class Phase5DenialReason(str, Enum):
     INTENT_TX_MISMATCH = "INTENT_TX_MISMATCH"
     INTENT_QUORUM_INSUFFICIENT = "INTENT_QUORUM_INSUFFICIENT"
     INTENT_SIGNER_NOT_INDEPENDENT = "INTENT_SIGNER_NOT_INDEPENDENT"
+    INTENT_APPROVER_REVOKED = "INTENT_APPROVER_REVOKED"
+    INTENT_POLICY_EPOCH_STALE = "INTENT_POLICY_EPOCH_STALE"
     INTENT_EXPIRED = "INTENT_EXPIRED"
     INTENT_REPLAYED = "INTENT_REPLAYED"
     ENVIRONMENT_COMPROMISED = "ENVIRONMENT_COMPROMISED"
@@ -101,6 +116,11 @@ class Phase5DenialReason(str, Enum):
     UNSAFE_ADDRESS_REUSE = "UNSAFE_ADDRESS_REUSE"
     QUANTUM_EXPOSED_SCRIPT_FORBIDDEN = "QUANTUM_EXPOSED_SCRIPT_FORBIDDEN"
     TX_REPLAY_OR_STALE = "TX_REPLAY_OR_STALE"
+    POLICY_TRANSITION_DENIED = "POLICY_TRANSITION_DENIED"
+    POLICY_ROLLBACK_OR_STALE = "POLICY_ROLLBACK_OR_STALE"
+    UNAUTHORIZED_THRESHOLD_REDUCTION = "UNAUTHORIZED_THRESHOLD_REDUCTION"
+    REVOKED_CREDENTIAL_OR_KEY = "REVOKED_CREDENTIAL_OR_KEY"
+    RECOVERY_DENIED = "RECOVERY_DENIED"
 
 
 _CRYPTO_REASON_MAP = {
@@ -141,6 +161,12 @@ _PHASE5_TO_WALLET_DENIAL = {
     Phase5DenialReason.INTENT_SIGNER_NOT_INDEPENDENT: (
         WalletDenialReason.ENVIRONMENT_COMPROMISED
     ),
+    Phase5DenialReason.INTENT_APPROVER_REVOKED: (
+        WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED
+    ),
+    Phase5DenialReason.INTENT_POLICY_EPOCH_STALE: (
+        WalletDenialReason.REPLAY_OR_STALE_STATE
+    ),
     Phase5DenialReason.INTENT_EXPIRED: WalletDenialReason.REPLAY_OR_STALE_STATE,
     Phase5DenialReason.INTENT_REPLAYED: WalletDenialReason.REPLAY_OR_STALE_STATE,
     Phase5DenialReason.ENVIRONMENT_COMPROMISED: (
@@ -158,6 +184,17 @@ _PHASE5_TO_WALLET_DENIAL = {
         WalletDenialReason.QUANTUM_EXPOSED_SCRIPT_FORBIDDEN
     ),
     Phase5DenialReason.TX_REPLAY_OR_STALE: WalletDenialReason.REPLAY_OR_STALE_STATE,
+    Phase5DenialReason.POLICY_TRANSITION_DENIED: (
+        WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED
+    ),
+    Phase5DenialReason.POLICY_ROLLBACK_OR_STALE: WalletDenialReason.DOWNGRADE_ATTEMPT,
+    Phase5DenialReason.UNAUTHORIZED_THRESHOLD_REDUCTION: (
+        WalletDenialReason.DOWNGRADE_ATTEMPT
+    ),
+    Phase5DenialReason.REVOKED_CREDENTIAL_OR_KEY: (
+        WalletDenialReason.ENVIRONMENT_COMPROMISED
+    ),
+    Phase5DenialReason.RECOVERY_DENIED: WalletDenialReason.CONTAINMENT_ACTIVE,
 }
 
 
@@ -704,6 +741,32 @@ def simulate_external_consensus_broadcast(
     )
 
 
+@dataclass(frozen=True)
+class Phase5GovernanceStatus:
+    """Concurrency-safe snapshot of Phase 5C durable governor & containment state."""
+
+    wallet_id: str
+    initialized: bool
+    state_seq: int
+    policy_epoch: int
+    containment_active: bool
+    containment_reason: Optional[str]
+    containment_epoch: int
+    integrity_compromised: bool
+    last_release_nonce: int
+    last_recovery_nonce: int
+    last_tx_nonce: int
+    rolling_spent_sats: int
+    intent_min_quorum: Optional[int]
+    recovery_min_quorum: Optional[int]
+    active_intent_approver_ids: Tuple[str, ...]
+    active_recovery_approver_ids: Tuple[str, ...]
+    revoked_approver_ids: Tuple[str, ...]
+    revoked_pubkeys: Tuple[str, ...]
+    state_digest: Optional[str]
+    witness_verified: Optional[bool]
+
+
 class IndependentExecutionGovernor:
     """Phase 5 governor enforcing E = C & I & P & F & (~K) over PersistentWalletSimulator."""
 
@@ -715,6 +778,11 @@ class IndependentExecutionGovernor:
         temporal_monitor: Optional[
             Union[TemporalShadowMonitor, ClippedTemporalShadowMonitor]
         ] = None,
+        recovery_verifier: Optional[Any] = None,
+        min_intent_quorum_floor: int = 1,
+        min_recovery_quorum_floor: int = 1,
+        known_bitcoin_pubkeys: Sequence[str] = (),
+        enforce_phase5c_continuity: bool = False,
     ) -> None:
         if not isinstance(simulator, PersistentWalletSimulator):
             raise TypeError("simulator must be a PersistentWalletSimulator")
@@ -728,6 +796,26 @@ class IndependentExecutionGovernor:
                 "Phase 5 governor requires policy.allow_geometric_veto=False so "
                 "geometric and statistical telemetry remain strictly advisory"
             )
+        if not is_non_bool_int(min_intent_quorum_floor) or min_intent_quorum_floor < 1:
+            raise ValueError("min_intent_quorum_floor must be int >= 1")
+        if (
+            not is_non_bool_int(min_recovery_quorum_floor)
+            or min_recovery_quorum_floor < 1
+        ):
+            raise ValueError("min_recovery_quorum_floor must be int >= 1")
+
+        from .trust_separation import (
+            QuorumIntentVerifier,
+            QuorumRecoveryVerifier,
+        )
+
+        if recovery_verifier is not None and not isinstance(
+            recovery_verifier, QuorumRecoveryVerifier
+        ):
+            raise TypeError(
+                "recovery_verifier must be a QuorumRecoveryVerifier when provided"
+            )
+
         if isinstance(intent_authority, IntentAuthority):
             # Enforce disjoint trust domains across symmetric signing/intent/containment keys
             intent_fp = intent_authority.secret_fingerprint()
@@ -743,10 +831,181 @@ class IndependentExecutionGovernor:
                         "IntentAuthority secret must be strictly disjoint from signing key"
                     )
 
+        self._lock = threading.RLock()
         self.simulator = simulator
-        self.intent_authority = intent_authority
+        self.intent_authority: Any = intent_authority
         self.temporal_monitor = temporal_monitor
-        self._consumed_intent_ids: Set[str] = set()
+        self._recovery_verifier: Optional[QuorumRecoveryVerifier] = recovery_verifier
+        self._min_intent_quorum_floor = min_intent_quorum_floor
+        self._min_recovery_quorum_floor = min_recovery_quorum_floor
+        self._known_bitcoin_pubkeys: Set[str] = {
+            k.strip().lower()
+            for k in known_bitcoin_pubkeys
+            if type(k) is str and k.strip()
+        }
+
+        gov = simulator.governance_state_copy()
+        st = simulator.status()
+        self._phase5c_enabled = bool(
+            enforce_phase5c_continuity
+            or recovery_verifier is not None
+            or gov is not None
+        )
+        self._consumed_intent_ids: Set[str] = (
+            set(gov["consumed_intent_ids"]) if gov is not None else set()
+        )
+        self._consumed_recovery_ids: Set[str] = (
+            set(gov["consumed_recovery_ids"]) if gov is not None else set()
+        )
+        self._consumed_transition_ids: Set[str] = (
+            set(gov["consumed_transition_ids"]) if gov is not None else set()
+        )
+        self._last_recovery_nonce: int = (
+            int(gov["last_recovery_nonce"])
+            if gov is not None
+            else st.last_recovery_nonce
+        )
+        self._policy_epoch: int = (
+            int(gov["policy_epoch"]) if gov is not None else st.policy_epoch
+        )
+        if gov is not None:
+            self._known_bitcoin_pubkeys.update(gov["known_bitcoin_pubkeys"])
+            self._min_intent_quorum_floor = max(
+                self._min_intent_quorum_floor, int(gov["min_intent_quorum_floor"])
+            )
+            self._min_recovery_quorum_floor = max(
+                self._min_recovery_quorum_floor, int(gov["min_recovery_quorum_floor"])
+            )
+
+        # Enforce cross-domain separation across Bitcoin keys, intent keys, & recovery keys
+        intent_pks: Set[str] = set()
+        if isinstance(intent_authority, QuorumIntentVerifier):
+            intent_pks = set(intent_authority.registered_pubkeys)
+            if intent_pks & self._known_bitcoin_pubkeys:
+                raise ValueError(
+                    "Intent approver keys must remain strictly disjoint from known Bitcoin keys"
+                )
+        rec_pks: Set[str] = set()
+        if recovery_verifier is not None:
+            rec_pks = set(recovery_verifier.registered_pubkeys)
+            if rec_pks & self._known_bitcoin_pubkeys:
+                raise ValueError(
+                    "Recovery approver keys must remain strictly disjoint from known Bitcoin keys"
+                )
+            if rec_pks & intent_pks:
+                raise ValueError(
+                    "Recovery approver trust domain must remain strictly disjoint from intent approvers"
+                )
+            self._recovery_verifier = recovery_verifier.with_updated_state(
+                disallowed_pubkeys=tuple(
+                    sorted(self._known_bitcoin_pubkeys | intent_pks)
+                )
+            )
+        if isinstance(intent_authority, QuorumIntentVerifier) and self._phase5c_enabled:
+            self.intent_authority = intent_authority.with_updated_state(
+                expected_policy_epoch=self._policy_epoch,
+                require_policy_epoch=True,
+                disallowed_pubkeys=tuple(sorted(self._known_bitcoin_pubkeys | rec_pks)),
+            )
+
+    def _build_governance_state_dict(
+        self,
+        *,
+        policy_epoch: int,
+        policy: WalletPolicyConfig,
+        intent_verifier: Any,
+        recovery_verifier: Any,
+        consumed_intent_ids: Set[str],
+        consumed_recovery_ids: Set[str],
+        consumed_transition_ids: Set[str],
+        last_recovery_nonce: int,
+        prev_payload_sha256: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        rev_ids = sorted(
+            set(intent_verifier.revoked_approver_ids)
+            | set(recovery_verifier.revoked_approver_ids)
+        )
+        rev_pks = sorted(
+            set(intent_verifier.revoked_pubkeys)
+            | set(recovery_verifier.revoked_pubkeys)
+        )
+        return {
+            "policy_epoch": policy_epoch,
+            "prev_payload_sha256": (
+                prev_payload_sha256
+                or self.simulator.status().state_digest
+                or GENESIS_PREV_DIGEST
+            ),
+            "last_recovery_nonce": last_recovery_nonce,
+            "consumed_intent_ids": sorted(consumed_intent_ids),
+            "consumed_recovery_ids": sorted(consumed_recovery_ids),
+            "consumed_transition_ids": sorted(consumed_transition_ids),
+            "intent_min_quorum": intent_verifier.min_quorum,
+            "min_intent_quorum_floor": self._min_intent_quorum_floor,
+            "intent_approvers": intent_verifier.export_descriptors(),
+            "recovery_min_quorum": recovery_verifier.min_quorum,
+            "min_recovery_quorum_floor": self._min_recovery_quorum_floor,
+            "recovery_approvers": recovery_verifier.export_descriptors(),
+            "revoked_approver_ids": rev_ids,
+            "revoked_pubkeys": rev_pks,
+            "known_bitcoin_pubkeys": sorted(self._known_bitcoin_pubkeys),
+            "policy_snapshot": policy_to_snapshot(policy),
+        }
+
+    def status(self) -> Phase5GovernanceStatus:
+        """Return a lock-consistent snapshot of Phase 5C durable governance state."""
+        from .trust_separation import QuorumIntentVerifier
+
+        with self._lock, self.simulator._lock_context():
+            st = self.simulator.status()
+            gov = self.simulator.governance_state_copy()
+            intent_ids: Tuple[str, ...] = ()
+            intent_q: Optional[int] = None
+            rev_ids: Set[str] = set()
+            rev_pks: Set[str] = set()
+            if isinstance(self.intent_authority, QuorumIntentVerifier):
+                intent_ids = self.intent_authority.registered_approver_ids
+                intent_q = self.intent_authority.min_quorum
+                rev_ids.update(self.intent_authority.revoked_approver_ids)
+                rev_pks.update(self.intent_authority.revoked_pubkeys)
+            rec_ids: Tuple[str, ...] = ()
+            rec_q: Optional[int] = None
+            if self._recovery_verifier is not None:
+                rec_ids = self._recovery_verifier.registered_approver_ids
+                rec_q = self._recovery_verifier.min_quorum
+                rev_ids.update(self._recovery_verifier.revoked_approver_ids)
+                rev_pks.update(self._recovery_verifier.revoked_pubkeys)
+            if gov is not None:
+                rev_ids.update(gov["revoked_approver_ids"])
+                rev_pks.update(gov["revoked_pubkeys"])
+            return Phase5GovernanceStatus(
+                wallet_id=st.wallet_id,
+                initialized=st.initialized,
+                state_seq=st.state_seq,
+                policy_epoch=(
+                    int(gov["policy_epoch"]) if gov is not None else self._policy_epoch
+                ),
+                containment_active=st.containment_active,
+                containment_reason=st.containment_reason,
+                containment_epoch=st.containment_epoch,
+                integrity_compromised=st.integrity_compromised,
+                last_release_nonce=st.last_release_nonce,
+                last_recovery_nonce=(
+                    int(gov["last_recovery_nonce"])
+                    if gov is not None
+                    else self._last_recovery_nonce
+                ),
+                last_tx_nonce=st.last_nonce,
+                rolling_spent_sats=st.rolling_spent_sats,
+                intent_min_quorum=intent_q,
+                recovery_min_quorum=rec_q,
+                active_intent_approver_ids=intent_ids,
+                active_recovery_approver_ids=rec_ids,
+                revoked_approver_ids=tuple(sorted(rev_ids)),
+                revoked_pubkeys=tuple(sorted(rev_pks)),
+                state_digest=st.state_digest,
+                witness_verified=st.witness_verified,
+            )
 
     def _evaluate_permission_predicate(
         self,
@@ -968,7 +1227,7 @@ class IndependentExecutionGovernor:
         *,
         current_time_ms: Optional[int] = None,
     ) -> ExecutionGovernanceDecision:
-        """Evaluate E = C & I & P & F & (~K) and delegate authorized runs to simulator."""
+        """Evaluate E = C & I & P & F & (~K) atomically under governor + store locks."""
         if current_time_ms is not None and (
             type(current_time_ms) is not int or current_time_ms < 0
         ):
@@ -976,171 +1235,938 @@ class IndependentExecutionGovernor:
                 "current_time_ms must be a non-negative integer when given"
             )
 
-        # Stage 1: Independent containment & persisted store continuity (K=1 => E=0)
-        if (
-            self.simulator.containment.active
-            or self.simulator.migration.state is MigrationState.CONTAINMENT
-        ):
-            return self._short_circuit_contained(Phase5DenialReason.CONTAINMENT_ACTIVE)
-
-        if not self.simulator.verify_continuity():
-            return self._short_circuit_contained(
-                Phase5DenialReason.STATE_CONTINUITY_FAILED
-            )
-
-        # Stage 2: Independent evaluation of C, I, P, F predicates
-        c_ok, c_wallet_reason, msg = validate_cryptographic_layer(
-            tx,
-            self.simulator.policy,
-            self.simulator.classical_verifier,
-            self.simulator.pq_verifier,
-        )
-        c_reason = _CRYPTO_REASON_MAP.get(
-            c_wallet_reason, Phase5DenialReason.MALFORMED_CANDIDATE
-        )
-        tx_msg_hex = msg.hex() if msg is not None else None
-
-        i_outcome = self.intent_authority.verify_submission(
-            auth_intent, tx, self.simulator.store.wallet_id
-        )
-        i_ok = i_outcome.verified
-        i_reason = i_outcome.reason
-        i_latch = i_outcome.trigger_containment
-
-        p_ok, p_reason, p_latch = self._evaluate_permission_predicate(tx, i_outcome)
-
-        eval_time_ms: Optional[int] = current_time_ms
-        eff_intent: Optional[IntentRecord] = None
-        if i_outcome.authenticated and i_outcome.intent is not None:
-            if eval_time_ms is None:
-                eval_time_ms = i_outcome.intent.current_time_ms
-            eff_quorum = (
-                i_outcome.verified_quorum_count
-                if i_outcome.verified_quorum_count is not None
-                else i_outcome.intent.obtained_quorum_approvals
-            )
-            eff_intent = replace(
-                i_outcome.intent,
-                current_time_ms=eval_time_ms,
-                obtained_quorum_approvals=eff_quorum,
-            )
-        elif eval_time_ms is None and type(tx) is WalletCandidateTx:
-            if type(tx.created_at_ms) is int:
-                eval_time_ms = tx.created_at_ms
-
-        f_ok, f_reason = self._evaluate_freshness_predicate(tx, i_outcome, eval_time_ms)
-
-        # Stage 3: Sandboxed advisory-only telemetry (never alters C, I, P, F, K, or E)
-        telemetry = AdvisoryTelemetry(None, None, None)
-        state_vec: Optional[WalletStateVector] = None
-        if c_ok and type(tx) is WalletCandidateTx:
-            telemetry, state_vec = self._collect_advisory_telemetry(tx, eff_intent)
-
-        # Stage 4: Pre-execution invariant evaluation
-        pre_inv = evaluate_execution_invariant(
-            c_crypto_valid=c_ok,
-            i_intent_authenticated=i_ok,
-            p_permissions_valid=p_ok,
-            f_freshness_continuity_valid=f_ok,
-            k_containment_active=self.simulator.containment.active,
-        )
-
-        if pre_inv.execution_permitted:
-            assert eff_intent is not None
-            assert i_outcome.intent_id is not None
-            sim_dec = self.simulator.evaluate_tx(tx, eff_intent)
-            post_k = (
+        with self._lock, self.simulator._lock_context():
+            # Stage 1: Independent containment & persisted store/witness continuity (K=1 => E=0)
+            if (
                 self.simulator.containment.active
                 or self.simulator.migration.state is MigrationState.CONTAINMENT
+            ):
+                return self._short_circuit_contained(
+                    Phase5DenialReason.CONTAINMENT_ACTIVE
+                )
+
+            if not self.simulator.verify_continuity():
+                return self._short_circuit_contained(
+                    Phase5DenialReason.STATE_CONTINUITY_FAILED
+                )
+
+            # Stage 2: Independent evaluation of C, I, P, F predicates
+            c_ok, c_wallet_reason, msg = validate_cryptographic_layer(
+                tx,
+                self.simulator.policy,
+                self.simulator.classical_verifier,
+                self.simulator.pq_verifier,
             )
-            if sim_dec.execution_authorized and not post_k:
-                self._consumed_intent_ids.add(i_outcome.intent_id)
+            c_reason = _CRYPTO_REASON_MAP.get(
+                c_wallet_reason, Phase5DenialReason.MALFORMED_CANDIDATE
+            )
+            tx_msg_hex = msg.hex() if msg is not None else None
+
+            i_outcome = self.intent_authority.verify_submission(
+                auth_intent, tx, self.simulator.store.wallet_id
+            )
+            i_ok = i_outcome.verified
+            i_reason = i_outcome.reason
+            i_latch = i_outcome.trigger_containment
+
+            p_ok, p_reason, p_latch = self._evaluate_permission_predicate(tx, i_outcome)
+
+            eval_time_ms: Optional[int] = current_time_ms
+            eff_intent: Optional[IntentRecord] = None
+            if i_outcome.authenticated and i_outcome.intent is not None:
+                if eval_time_ms is None:
+                    eval_time_ms = i_outcome.intent.current_time_ms
+                eff_quorum = (
+                    i_outcome.verified_quorum_count
+                    if i_outcome.verified_quorum_count is not None
+                    else i_outcome.intent.obtained_quorum_approvals
+                )
+                eff_intent = replace(
+                    i_outcome.intent,
+                    current_time_ms=eval_time_ms,
+                    obtained_quorum_approvals=eff_quorum,
+                )
+            elif eval_time_ms is None and type(tx) is WalletCandidateTx:
+                if type(tx.created_at_ms) is int:
+                    eval_time_ms = tx.created_at_ms
+
+            f_ok, f_reason = self._evaluate_freshness_predicate(
+                tx, i_outcome, eval_time_ms
+            )
+
+            # Stage 3: Sandboxed advisory-only telemetry (never alters C, I, P, F, K, or E)
+            telemetry = AdvisoryTelemetry(None, None, None)
+            state_vec: Optional[WalletStateVector] = None
+            if c_ok and type(tx) is WalletCandidateTx:
+                telemetry, state_vec = self._collect_advisory_telemetry(tx, eff_intent)
+
+            # Stage 4: Pre-execution invariant evaluation
+            pre_inv = evaluate_execution_invariant(
+                c_crypto_valid=c_ok,
+                i_intent_authenticated=i_ok,
+                p_permissions_valid=p_ok,
+                f_freshness_continuity_valid=f_ok,
+                k_containment_active=self.simulator.containment.active,
+            )
+
+            if pre_inv.execution_permitted:
+                assert eff_intent is not None
+                assert i_outcome.intent_id is not None
+                pre_status = self.simulator.status()
+                pre_gov = self.simulator.governance_state_copy()
+                staged_gov: Optional[Dict[str, Any]] = None
+                if pre_gov is not None:
+                    staged_gov = {
+                        **pre_gov,
+                        "consumed_intent_ids": sorted(
+                            self._consumed_intent_ids | {i_outcome.intent_id}
+                        ),
+                    }
+                sim_dec = self.simulator.evaluate_tx(
+                    tx, eff_intent, staged_governance=staged_gov
+                )
+                post_status = self.simulator.status()
+                post_k = (
+                    post_status.containment_active
+                    or self.simulator.migration.state is MigrationState.CONTAINMENT
+                )
+                durable_commit_ok = (
+                    sim_dec.execution_authorized
+                    and not post_k
+                    and post_status.initialized
+                    and post_status.state_seq > pre_status.state_seq
+                    and post_status.state_digest is not None
+                )
+                if durable_commit_ok:
+                    self._consumed_intent_ids.add(i_outcome.intent_id)
+                    return ExecutionGovernanceDecision(
+                        execution_authorized=True,
+                        reason=Phase5DenialReason.NONE,
+                        invariants=pre_inv,
+                        advisory_telemetry=telemetry,
+                        state_vector=sim_dec.state_vector or state_vec,
+                        tx_commitment_hex=sim_dec.tx_commitment_hex or tx_msg_hex,
+                        simulator_decision=sim_dec,
+                    )
+
+                post_inv = evaluate_execution_invariant(
+                    c_crypto_valid=sim_dec.layer1_crypto_valid,
+                    i_intent_authenticated=i_ok,
+                    p_permissions_valid=sim_dec.layer2_operational_valid,
+                    f_freshness_continuity_valid=False if post_k else f_ok,
+                    k_containment_active=post_k,
+                )
+                fail_reason = (
+                    Phase5DenialReason.CONTAINMENT_ACTIVE
+                    if post_k
+                    else Phase5DenialReason.STATE_CONTINUITY_FAILED
+                )
                 return ExecutionGovernanceDecision(
-                    execution_authorized=True,
-                    reason=Phase5DenialReason.NONE,
-                    invariants=pre_inv,
+                    execution_authorized=False,
+                    reason=fail_reason,
+                    invariants=post_inv,
                     advisory_telemetry=telemetry,
                     state_vector=sim_dec.state_vector or state_vec,
-                    tx_commitment_hex=sim_dec.tx_commitment_hex or tx_msg_hex,
+                    tx_commitment_hex=tx_msg_hex,
                     simulator_decision=sim_dec,
                 )
 
-            post_inv = evaluate_execution_invariant(
-                c_crypto_valid=sim_dec.layer1_crypto_valid,
-                i_intent_authenticated=i_ok,
-                p_permissions_valid=sim_dec.layer2_operational_valid,
-                f_freshness_continuity_valid=False if post_k else f_ok,
-                k_containment_active=post_k,
+            # Determine primary denial reason and containment escalation, then persist atomically
+            primary_reason: Phase5DenialReason
+            if not c_ok:
+                primary_reason = c_reason
+            elif not i_ok:
+                primary_reason = i_reason
+            elif not p_ok:
+                primary_reason = p_reason
+            else:
+                primary_reason = f_reason
+
+            trigger_containment = (
+                (
+                    not c_ok
+                    and c_reason
+                    in (
+                        Phase5DenialReason.INVALID_CLASSICAL_SIGNATURE,
+                        Phase5DenialReason.INVALID_PQ_SIGNATURE,
+                        Phase5DenialReason.MAINNET_FORBIDDEN,
+                    )
+                )
+                or (not i_ok and i_latch)
+                or (not p_ok and p_latch)
             )
-            fail_reason = (
-                Phase5DenialReason.CONTAINMENT_ACTIVE
-                if post_k
-                else Phase5DenialReason.STATE_CONTINUITY_FAILED
+            wallet_reason = _PHASE5_TO_WALLET_DENIAL.get(
+                primary_reason, WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED
+            )
+            persisted_ok = self.simulator.record_governed_denial(
+                wallet_reason,
+                trigger_containment=trigger_containment,
+                containment_reason=(
+                    f"phase5_trigger:{primary_reason.value}"
+                    if trigger_containment
+                    else None
+                ),
+            )
+            final_k = self.simulator.containment.active or (not persisted_ok)
+            final_inv = evaluate_execution_invariant(
+                c_crypto_valid=c_ok,
+                i_intent_authenticated=i_ok,
+                p_permissions_valid=p_ok,
+                f_freshness_continuity_valid=f_ok and persisted_ok,
+                k_containment_active=final_k,
             )
             return ExecutionGovernanceDecision(
                 execution_authorized=False,
-                reason=fail_reason,
-                invariants=post_inv,
+                reason=(
+                    primary_reason
+                    if persisted_ok
+                    else Phase5DenialReason.STATE_CONTINUITY_FAILED
+                ),
+                invariants=final_inv,
                 advisory_telemetry=telemetry,
-                state_vector=sim_dec.state_vector or state_vec,
+                state_vector=state_vec,
                 tx_commitment_hex=tx_msg_hex,
-                simulator_decision=sim_dec,
+                simulator_decision=None,
             )
 
-        # Determine primary denial reason and containment escalation, then persist atomically
-        primary_reason: Phase5DenialReason
-        if not c_ok:
-            primary_reason = c_reason
-        elif not i_ok:
-            primary_reason = i_reason
-        elif not p_ok:
-            primary_reason = p_reason
-        else:
-            primary_reason = f_reason
+    def recover_with_quorum(
+        self,
+        auth: object,
+        *,
+        current_time_ms: int,
+    ) -> RecoveryDecision:
+        """Clear containment ONLY upon independent recovery quorum & state continuity."""
+        from .trust_separation import (
+            QuorumIntentVerifier,
+            QuorumRecoveryAuthorization,
+        )
 
-        trigger_containment = (
-            (
-                not c_ok
-                and c_reason
-                in (
-                    Phase5DenialReason.INVALID_CLASSICAL_SIGNATURE,
-                    Phase5DenialReason.INVALID_PQ_SIGNATURE,
-                    Phase5DenialReason.MAINNET_FORBIDDEN,
+        with self._lock, self.simulator._lock_context():
+            if self._recovery_verifier is None or not isinstance(
+                self.intent_authority, QuorumIntentVerifier
+            ):
+                raise RuntimeError(
+                    "recover_with_quorum requires QuorumRecoveryVerifier & QuorumIntentVerifier"
                 )
+            st = self.simulator.status()
+            cur_reason = st.containment_reason
+            outcome = self._recovery_verifier.verify_recovery(
+                auth,
+                expected_wallet_id=st.wallet_id,
+                expected_reason=cur_reason,
+                current_state_seq=st.state_seq,
+                current_containment_epoch=st.containment_epoch,
+                current_policy_epoch=self._policy_epoch,
+                last_recovery_nonce=self._last_recovery_nonce,
+                consumed_recovery_ids=self._consumed_recovery_ids,
+                containment_active=st.containment_active,
+                integrity_compromised=st.integrity_compromised,
+                current_time_ms=current_time_ms,
+                extra_disallowed_pubkeys=tuple(
+                    self._known_bitcoin_pubkeys
+                    | set(self.intent_authority.registered_pubkeys)
+                ),
             )
-            or (not i_ok and i_latch)
-            or (not p_ok and p_latch)
+            if not outcome.verified:
+                if outcome.trigger_containment and not st.containment_active:
+                    self.simulator.record_governed_denial(
+                        WalletDenialReason.ENVIRONMENT_COMPROMISED,
+                        trigger_containment=True,
+                        containment_reason=f"forged_recovery:{outcome.reason}",
+                    )
+                elif outcome.bump_failed_attempts and st.containment_active:
+                    self.simulator.record_quorum_failed_recovery_audit(
+                        bump_attempts=True
+                    )
+                post = self.simulator.status()
+                return RecoveryDecision(
+                    recovered=False,
+                    containment_active=post.containment_active,
+                    reason=outcome.reason,
+                    containment_epoch=post.containment_epoch,
+                    last_release_nonce=post.last_release_nonce,
+                    integrity_compromised=post.integrity_compromised,
+                )
+
+            assert isinstance(auth, QuorumRecoveryAuthorization)
+            staged_gov = self._build_governance_state_dict(
+                policy_epoch=self._policy_epoch,
+                policy=self.simulator.policy,
+                intent_verifier=self.intent_authority,
+                recovery_verifier=self._recovery_verifier,
+                consumed_intent_ids=self._consumed_intent_ids,
+                consumed_recovery_ids=self._consumed_recovery_ids | {auth.recovery_id},
+                consumed_transition_ids=self._consumed_transition_ids,
+                last_recovery_nonce=auth.recovery_nonce,
+            )
+            dec = self.simulator.commit_governed_recovery(
+                authority_id=",".join(outcome.verified_approver_ids),
+                acknowledge_integrity_fault=auth.acknowledge_integrity_fault,
+                staged_governance=staged_gov,
+            )
+            if dec.recovered:
+                self._last_recovery_nonce = auth.recovery_nonce
+                self._consumed_recovery_ids.add(auth.recovery_id)
+            return dec
+
+    def transition_policy(
+        self,
+        auth: object,
+        *,
+        current_time_ms: int,
+    ) -> Any:
+        """Atomically rotate/revoke credentials or advance policy epoch P_{e+1} > P_e."""
+        from .trust_separation import (
+            PolicyTransitionDecision,
+            QuorumIntentVerifier,
+            QuorumPolicyTransitionAuthorization,
+            plan_authorized_policy_transition,
         )
-        wallet_reason = _PHASE5_TO_WALLET_DENIAL.get(
-            primary_reason, WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED
+
+        with self._lock, self.simulator._lock_context():
+            if self._recovery_verifier is None or not isinstance(
+                self.intent_authority, QuorumIntentVerifier
+            ):
+                raise RuntimeError(
+                    "transition_policy requires QuorumRecoveryVerifier & QuorumIntentVerifier"
+                )
+            st = self.simulator.status()
+            plan = plan_authorized_policy_transition(
+                auth,
+                wallet_id=st.wallet_id,
+                current_state_seq=st.state_seq,
+                current_policy_epoch=self._policy_epoch,
+                current_policy=self.simulator.policy,
+                intent_verifier=self.intent_authority,
+                recovery_verifier=self._recovery_verifier,
+                min_intent_quorum_floor=self._min_intent_quorum_floor,
+                min_recovery_quorum_floor=self._min_recovery_quorum_floor,
+                consumed_transition_ids=self._consumed_transition_ids,
+                containment_active=st.containment_active,
+                integrity_compromised=st.integrity_compromised,
+                known_bitcoin_pubkeys=self._known_bitcoin_pubkeys,
+                current_time_ms=current_time_ms,
+            )
+            if not plan.approved:
+                if plan.trigger_containment and not st.containment_active:
+                    self.simulator.record_governed_denial(
+                        WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED,
+                        trigger_containment=True,
+                        containment_reason=f"forged_policy_transition:{plan.detail}",
+                    )
+                elif st.initialized and not st.containment_active:
+                    self.simulator.record_governed_denial(
+                        WalletDenialReason.AUTHORITY_OR_VELOCITY_EXCEEDED,
+                        trigger_containment=False,
+                    )
+                post = self.simulator.status()
+                return PolicyTransitionDecision(
+                    transitioned=False,
+                    reason=plan.reason,
+                    detail=plan.detail,
+                    policy_epoch=self._policy_epoch,
+                    state_seq=post.state_seq,
+                    containment_active=post.containment_active,
+                    intent_min_quorum=self.intent_authority.min_quorum,
+                    recovery_min_quorum=self._recovery_verifier.min_quorum,
+                )
+
+            assert isinstance(auth, QuorumPolicyTransitionAuthorization)
+            next_policy_epoch = self._policy_epoch + 1
+            next_intent_pks = {a.pubkey_hex for a in plan.next_intent_approvers}
+            next_recovery_pks = {a.pubkey_hex for a in plan.next_recovery_approvers}
+            next_intent_verifier = self.intent_authority.with_updated_state(
+                registered_approvers=plan.next_intent_approvers,
+                min_quorum=plan.next_intent_min_quorum,
+                expected_policy_epoch=next_policy_epoch,
+                require_policy_epoch=True,
+                revoked_approver_ids=plan.next_revoked_ids,
+                revoked_pubkeys=plan.next_revoked_pubkeys,
+                disallowed_pubkeys=tuple(
+                    sorted(self._known_bitcoin_pubkeys | next_recovery_pks)
+                ),
+            )
+            next_recovery_verifier = self._recovery_verifier.with_updated_state(
+                registered_approvers=plan.next_recovery_approvers,
+                min_quorum=plan.next_recovery_min_quorum,
+                revoked_approver_ids=plan.next_revoked_ids,
+                revoked_pubkeys=plan.next_revoked_pubkeys,
+                disallowed_pubkeys=tuple(
+                    sorted(self._known_bitcoin_pubkeys | next_intent_pks)
+                ),
+            )
+            staged_gov = self._build_governance_state_dict(
+                policy_epoch=next_policy_epoch,
+                policy=plan.new_policy,
+                intent_verifier=next_intent_verifier,
+                recovery_verifier=next_recovery_verifier,
+                consumed_intent_ids=self._consumed_intent_ids,
+                consumed_recovery_ids=self._consumed_recovery_ids,
+                consumed_transition_ids=(
+                    self._consumed_transition_ids | {auth.request.transition_id}
+                ),
+                last_recovery_nonce=self._last_recovery_nonce,
+            )
+            ok, detail = self.simulator.commit_governed_policy_transition(
+                staged_policy=plan.new_policy,
+                staged_governance=staged_gov,
+            )
+            post = self.simulator.status()
+            if not ok:
+                return PolicyTransitionDecision(
+                    transitioned=False,
+                    reason=Phase5DenialReason.STATE_CONTINUITY_FAILED,
+                    detail=detail,
+                    policy_epoch=self._policy_epoch,
+                    state_seq=post.state_seq,
+                    containment_active=post.containment_active,
+                    intent_min_quorum=self.intent_authority.min_quorum,
+                    recovery_min_quorum=self._recovery_verifier.min_quorum,
+                )
+
+            self._policy_epoch = next_policy_epoch
+            self.intent_authority = next_intent_verifier
+            self._recovery_verifier = next_recovery_verifier
+            self._consumed_transition_ids.add(auth.request.transition_id)
+            return PolicyTransitionDecision(
+                transitioned=True,
+                reason=Phase5DenialReason.NONE,
+                detail="POLICY_TRANSITION_COMMITTED",
+                policy_epoch=self._policy_epoch,
+                state_seq=post.state_seq,
+                containment_active=post.containment_active,
+                intent_min_quorum=next_intent_verifier.min_quorum,
+                recovery_min_quorum=next_recovery_verifier.min_quorum,
+            )
+
+
+def create_phase5c_governor(
+    state_dir: Path,
+    *,
+    classical_verifier: ClassicalVerifier,
+    intent_approvers: Sequence[Any],
+    intent_min_quorum: int,
+    recovery_approvers: Sequence[Any],
+    recovery_min_quorum: int,
+    wallet_id: str = "offline-regtest-wallet-phase5c-1",
+    policy: Optional[WalletPolicyConfig] = None,
+    pq_verifier: Optional[PQVerifierProtocol] = None,
+    geometric_observer: Optional[GeometricWalletObserver] = None,
+    temporal_monitor: Optional[
+        Union[TemporalShadowMonitor, ClippedTemporalShadowMonitor]
+    ] = None,
+    authority_secret: bytes = b"ailee-phase5c-containment-secret-v1",
+    integrity_key: Optional[bytes] = None,
+    witness: Optional[ContinuityWitnessProtocol] = None,
+    require_witness: bool = False,
+    min_intent_quorum_floor: int = 1,
+    min_recovery_quorum_floor: int = 1,
+    known_bitcoin_pubkeys: Sequence[str] = (),
+) -> IndependentExecutionGovernor:
+    """Create a fresh Phase 5C persistent wallet governor with separate recovery domain."""
+    from .trust_separation import QuorumIntentVerifier, QuorumRecoveryVerifier
+
+    eff_policy = policy or create_phase5_policy()
+    if eff_policy.allow_geometric_veto:
+        raise ValueError("Phase 5C requires policy.allow_geometric_veto=False")
+    if intent_min_quorum < min_intent_quorum_floor:
+        raise ValueError("intent_min_quorum cannot be below min_intent_quorum_floor")
+    if recovery_min_quorum < min_recovery_quorum_floor:
+        raise ValueError(
+            "recovery_min_quorum cannot be below min_recovery_quorum_floor"
         )
-        persisted_ok = self.simulator.record_governed_denial(
-            wallet_reason,
-            trigger_containment=trigger_containment,
-            containment_reason=(
-                f"phase5_trigger:{primary_reason.value}"
-                if trigger_containment
-                else None
+
+    btc_pks = sorted(
+        {
+            k.strip().lower()
+            for k in known_bitcoin_pubkeys
+            if type(k) is str and k.strip()
+        }
+    )
+    intent_verifier = QuorumIntentVerifier(
+        intent_approvers,
+        min_quorum=intent_min_quorum,
+        expected_policy_epoch=1,
+        require_policy_epoch=True,
+        disallowed_pubkeys=btc_pks,
+    )
+    recovery_verifier = QuorumRecoveryVerifier(
+        recovery_approvers,
+        min_quorum=recovery_min_quorum,
+        disallowed_pubkeys=sorted(
+            set(btc_pks) | set(intent_verifier.registered_pubkeys)
+        ),
+    )
+    init_gov = {
+        "policy_epoch": 1,
+        "prev_payload_sha256": GENESIS_PREV_DIGEST,
+        "last_recovery_nonce": 0,
+        "consumed_intent_ids": [],
+        "consumed_recovery_ids": [],
+        "consumed_transition_ids": [],
+        "intent_min_quorum": intent_verifier.min_quorum,
+        "min_intent_quorum_floor": min_intent_quorum_floor,
+        "intent_approvers": intent_verifier.export_descriptors(),
+        "recovery_min_quorum": recovery_verifier.min_quorum,
+        "min_recovery_quorum_floor": min_recovery_quorum_floor,
+        "recovery_approvers": recovery_verifier.export_descriptors(),
+        "revoked_approver_ids": [],
+        "revoked_pubkeys": [],
+        "known_bitcoin_pubkeys": btc_pks,
+        "policy_snapshot": policy_to_snapshot(eff_policy),
+    }
+    sim = PersistentWalletSimulator.initialize(
+        state_dir,
+        classical_verifier=classical_verifier,
+        wallet_id=wallet_id,
+        policy=eff_policy,
+        geometric_observer=geometric_observer,
+        pq_verifier=pq_verifier,
+        authority_secret=authority_secret,
+        integrity_key=integrity_key,
+        witness=witness,
+        require_witness=require_witness,
+        initial_governance_state=init_gov,
+    )
+    return IndependentExecutionGovernor(
+        sim,
+        intent_authority=intent_verifier,
+        recovery_verifier=recovery_verifier,
+        temporal_monitor=temporal_monitor,
+        min_intent_quorum_floor=min_intent_quorum_floor,
+        min_recovery_quorum_floor=min_recovery_quorum_floor,
+        known_bitcoin_pubkeys=btc_pks,
+        enforce_phase5c_continuity=True,
+    )
+
+
+def _descriptors_to_registered(items: Sequence[Dict[str, str]]) -> Tuple[Any, ...]:
+    from .trust_separation import IntentApprovalAlgorithm, RegisteredApprover
+
+    return tuple(
+        RegisteredApprover(
+            approver_id=item["approver_id"],
+            algorithm=IntentApprovalAlgorithm(item["algorithm"]),
+            pubkey_hex=item["pubkey_hex"],
+        )
+        for item in items
+    )
+
+
+def open_phase5c_governor(
+    state_dir: Path,
+    *,
+    classical_verifier: ClassicalVerifier,
+    fallback_intent_approvers: Sequence[Any],
+    fallback_intent_min_quorum: int,
+    fallback_recovery_approvers: Sequence[Any],
+    fallback_recovery_min_quorum: int,
+    wallet_id: str = "offline-regtest-wallet-phase5c-1",
+    fallback_policy: Optional[WalletPolicyConfig] = None,
+    pq_verifier: Optional[PQVerifierProtocol] = None,
+    geometric_observer: Optional[GeometricWalletObserver] = None,
+    temporal_monitor: Optional[
+        Union[TemporalShadowMonitor, ClippedTemporalShadowMonitor]
+    ] = None,
+    authority_secret: bytes = b"ailee-phase5c-containment-secret-v1",
+    integrity_key: Optional[bytes] = None,
+    witness: Optional[ContinuityWitnessProtocol] = None,
+    require_witness: bool = False,
+    min_intent_quorum_floor: int = 1,
+    min_recovery_quorum_floor: int = 1,
+    known_bitcoin_pubkeys: Sequence[str] = (),
+) -> IndependentExecutionGovernor:
+    """Re-open a persisted Phase 5C governor cleanly or fail-closed across restarts."""
+    from .trust_separation import QuorumIntentVerifier, QuorumRecoveryVerifier
+
+    eff_fallback_policy = fallback_policy or create_phase5_policy()
+    sim = PersistentWalletSimulator.open(
+        state_dir,
+        classical_verifier=classical_verifier,
+        wallet_id=wallet_id,
+        policy=eff_fallback_policy,
+        geometric_observer=geometric_observer,
+        pq_verifier=pq_verifier,
+        authority_secret=authority_secret,
+        integrity_key=integrity_key,
+        witness=witness,
+        require_witness=require_witness,
+    )
+    gov = sim.governance_state_copy()
+    st = sim.status()
+    btc_pks = sorted(
+        {
+            k.strip().lower()
+            for k in known_bitcoin_pubkeys
+            if type(k) is str and k.strip()
+        }
+    )
+    if gov is not None and st.initialized:
+        intent_regs = _descriptors_to_registered(gov["intent_approvers"])
+        rec_regs = _descriptors_to_registered(gov["recovery_approvers"])
+        intent_q = int(gov["intent_min_quorum"])
+        rec_q = int(gov["recovery_min_quorum"])
+        i_floor = max(min_intent_quorum_floor, int(gov["min_intent_quorum_floor"]))
+        r_floor = max(min_recovery_quorum_floor, int(gov["min_recovery_quorum_floor"]))
+        pol_epoch = int(gov["policy_epoch"])
+        rev_ids = tuple(gov["revoked_approver_ids"])
+        rev_pks = tuple(gov["revoked_pubkeys"])
+        btc_pks = sorted(set(btc_pks) | set(gov["known_bitcoin_pubkeys"]))
+    else:
+        intent_regs = tuple(fallback_intent_approvers)
+        rec_regs = tuple(fallback_recovery_approvers)
+        intent_q = fallback_intent_min_quorum
+        rec_q = fallback_recovery_min_quorum
+        i_floor = min_intent_quorum_floor
+        r_floor = min_recovery_quorum_floor
+        pol_epoch = st.policy_epoch
+        rev_ids = ()
+        rev_pks = ()
+
+    rec_pks = {a.pubkey_hex for a in rec_regs}
+    intent_pks = {a.pubkey_hex for a in intent_regs}
+    intent_verifier = QuorumIntentVerifier(
+        intent_regs,
+        min_quorum=intent_q,
+        expected_policy_epoch=pol_epoch,
+        require_policy_epoch=True,
+        revoked_approver_ids=rev_ids,
+        revoked_pubkeys=rev_pks,
+        disallowed_pubkeys=sorted(set(btc_pks) | rec_pks),
+    )
+    recovery_verifier = QuorumRecoveryVerifier(
+        rec_regs,
+        min_quorum=rec_q,
+        revoked_approver_ids=rev_ids,
+        revoked_pubkeys=rev_pks,
+        disallowed_pubkeys=sorted(set(btc_pks) | intent_pks),
+    )
+    return IndependentExecutionGovernor(
+        sim,
+        intent_authority=intent_verifier,
+        recovery_verifier=recovery_verifier,
+        temporal_monitor=temporal_monitor,
+        min_intent_quorum_floor=i_floor,
+        min_recovery_quorum_floor=r_floor,
+        known_bitcoin_pubkeys=btc_pks,
+        enforce_phase5c_continuity=True,
+    )
+
+
+@dataclass(frozen=True)
+class ReferenceWalletState:
+    """Minimal mathematical reference state for Phase 5C transition verification."""
+
+    contained: bool
+    integrity_compromised: bool
+    state_seq: int
+    policy_epoch: int
+    containment_epoch: int
+    last_tx_nonce: int
+    last_recovery_nonce: int
+    rolling_spent_sats: int
+    consecutive_rejections: int
+    seen_request_ids: FrozenSet[str]
+    consumed_intent_ids: FrozenSet[str]
+    consumed_recovery_ids: FrozenSet[str]
+    consumed_transition_ids: FrozenSet[str]
+    active_intent_approvers: FrozenSet[str]
+    active_recovery_approvers: FrozenSet[str]
+    revoked_ids: FrozenSet[str]
+    intent_min_quorum: int
+    recovery_min_quorum: int
+    min_intent_quorum_floor: int
+    min_recovery_quorum_floor: int
+    max_spend_sats: int
+    daily_velocity_limit_sats: int
+    min_policy_version: int
+    prohibited_classical_locked: bool
+
+
+def assert_temporal_persistence_invariants(
+    prev: ReferenceWalletState,
+    nxt: ReferenceWalletState,
+    *,
+    execution_authorized: bool,
+    recovery_succeeded: bool,
+    commit_succeeded: bool,
+    c_valid: Optional[bool] = None,
+    i_valid: Optional[bool] = None,
+    p_valid: Optional[bool] = None,
+    f_valid: Optional[bool] = None,
+) -> None:
+    """Assert every Phase 5C temporal and persistence security invariant."""
+    if prev.contained and not recovery_succeeded:
+        assert (
+            nxt.contained
+        ), "Containment persistence violated: K(t)=1 & R(t)=0 => K(t+1)=1"
+    if prev.contained:
+        assert not execution_authorized, "K(t)=1 => E(x,t)=0 violated"
+    if execution_authorized:
+        assert commit_succeeded, "E(x,t)=1 => D(x,t)=1 violated"
+        if None not in (c_valid, i_valid, p_valid, f_valid):
+            assert c_valid and i_valid and p_valid and f_valid and not prev.contained
+        assert nxt.state_seq > prev.state_seq, "Committed S_{n+1} > S_n violated"
+    if commit_succeeded:
+        assert nxt.state_seq > prev.state_seq, "S_{n+1} > S_n violated"
+        assert nxt.policy_epoch >= prev.policy_epoch, "P_{e+1} >= P_e violated"
+
+
+class ReferenceWalletStateMachine:
+    """Executable abstract transition reference compared step-by-step with implementation."""
+
+    def __init__(self, initial: ReferenceWalletState) -> None:
+        self.state = initial
+
+    def step_execute(
+        self,
+        *,
+        c_valid: bool,
+        i_valid: bool,
+        intent_id: Optional[str],
+        intent_policy_epoch: Optional[int],
+        spend_sats: int,
+        policy_version_claimed: int,
+        request_id: str,
+        tx_nonce: int,
+        pq_locked_missing: bool = False,
+        critical_latch: bool = False,
+        commit_succeeds: bool = True,
+    ) -> Tuple[bool, str, ReferenceWalletState]:
+        s = self.state
+        if s.contained:
+            return False, "CONTAINMENT_ACTIVE", s
+
+        eff_p = (
+            c_valid
+            and policy_version_claimed >= s.min_policy_version
+            and not pq_locked_missing
+            and spend_sats <= s.max_spend_sats
+            and (s.rolling_spent_sats + spend_sats) <= s.daily_velocity_limit_sats
+        )
+        eff_i = i_valid and intent_policy_epoch == s.policy_epoch
+        eff_f = (
+            intent_id is not None
+            and intent_id not in s.consumed_intent_ids
+            and request_id not in s.seen_request_ids
+            and tx_nonce > s.last_tx_nonce
+        )
+        inv = evaluate_execution_invariant(
+            c_crypto_valid=c_valid,
+            i_intent_authenticated=eff_i,
+            p_permissions_valid=eff_p,
+            f_freshness_continuity_valid=eff_f,
+            k_containment_active=s.contained,
+        )
+        if not commit_succeeds:
+            nxt = replace(
+                s,
+                contained=True,
+                integrity_compromised=True,
+                containment_epoch=s.containment_epoch + 1,
+                prohibited_classical_locked=True,
+            )
+            self.state = nxt
+            assert_temporal_persistence_invariants(
+                s,
+                nxt,
+                execution_authorized=False,
+                recovery_succeeded=False,
+                commit_succeeded=False,
+            )
+            return False, "STATE_CONTINUITY_FAILED", nxt
+
+        if inv.execution_permitted:
+            assert intent_id is not None
+            nxt = replace(
+                s,
+                state_seq=s.state_seq + 1,
+                last_tx_nonce=tx_nonce,
+                rolling_spent_sats=s.rolling_spent_sats + spend_sats,
+                consecutive_rejections=0,
+                seen_request_ids=s.seen_request_ids | {request_id},
+                consumed_intent_ids=s.consumed_intent_ids | {intent_id},
+            )
+            self.state = nxt
+            assert_temporal_persistence_invariants(
+                s,
+                nxt,
+                execution_authorized=True,
+                recovery_succeeded=False,
+                commit_succeeded=True,
+                c_valid=c_valid,
+                i_valid=eff_i,
+                p_valid=eff_p,
+                f_valid=eff_f,
+            )
+            return True, "NONE", nxt
+
+        will_latch = (
+            critical_latch
+            or policy_version_claimed < s.min_policy_version
+            or pq_locked_missing
+            or (s.consecutive_rejections + 1 >= 3)
+        )
+        nxt = replace(
+            s,
+            state_seq=s.state_seq + 1,
+            consecutive_rejections=s.consecutive_rejections + 1,
+            contained=will_latch,
+            containment_epoch=(
+                s.containment_epoch + 1 if will_latch else s.containment_epoch
             ),
         )
-        final_k = self.simulator.containment.active or (not persisted_ok)
-        final_inv = evaluate_execution_invariant(
-            c_crypto_valid=c_ok,
-            i_intent_authenticated=i_ok,
-            p_permissions_valid=p_ok,
-            f_freshness_continuity_valid=f_ok and persisted_ok,
-            k_containment_active=final_k,
-        )
-        return ExecutionGovernanceDecision(
+        self.state = nxt
+        assert_temporal_persistence_invariants(
+            s,
+            nxt,
             execution_authorized=False,
-            reason=(
-                primary_reason
-                if persisted_ok
-                else Phase5DenialReason.STATE_CONTINUITY_FAILED
-            ),
-            invariants=final_inv,
-            advisory_telemetry=telemetry,
-            state_vector=state_vec,
-            tx_commitment_hex=tx_msg_hex,
-            simulator_decision=None,
+            recovery_succeeded=False,
+            commit_succeeded=True,
         )
+        return False, "DENIED", nxt
+
+    def step_recover(
+        self,
+        *,
+        recovery_id: str,
+        recovery_nonce: int,
+        quorum_valid: bool,
+        binds_state: bool,
+        acknowledge_integrity_fault: bool,
+        commit_succeeds: bool = True,
+    ) -> Tuple[bool, str, ReferenceWalletState]:
+        s = self.state
+        valid_rec = (
+            s.contained
+            and quorum_valid
+            and binds_state
+            and (not s.integrity_compromised or acknowledge_integrity_fault)
+            and recovery_nonce > s.last_recovery_nonce
+            and recovery_id not in s.consumed_recovery_ids
+        )
+        if not valid_rec:
+            if not s.contained or s.integrity_compromised:
+                return False, "RECOVERY_DENIED", s
+            nxt = replace(s, state_seq=s.state_seq + 1)
+            self.state = nxt
+            assert_temporal_persistence_invariants(
+                s,
+                nxt,
+                execution_authorized=False,
+                recovery_succeeded=False,
+                commit_succeeded=True,
+            )
+            return False, "RECOVERY_DENIED", nxt
+
+        if not commit_succeeds:
+            nxt = replace(
+                s,
+                contained=True,
+                integrity_compromised=True,
+                containment_epoch=s.containment_epoch + 1,
+            )
+            self.state = nxt
+            assert_temporal_persistence_invariants(
+                s,
+                nxt,
+                execution_authorized=False,
+                recovery_succeeded=False,
+                commit_succeeded=False,
+            )
+            return False, "RECOVERY_PERSISTENCE_FAILED", nxt
+
+        nxt = replace(
+            s,
+            contained=False,
+            integrity_compromised=False,
+            consecutive_rejections=0,
+            state_seq=s.state_seq + 1,
+            last_recovery_nonce=recovery_nonce,
+            consumed_recovery_ids=s.consumed_recovery_ids | {recovery_id},
+        )
+        self.state = nxt
+        assert_temporal_persistence_invariants(
+            s,
+            nxt,
+            execution_authorized=False,
+            recovery_succeeded=True,
+            commit_succeeded=True,
+        )
+        return True, "RECOVERED", nxt
+
+    def step_policy_transition(
+        self,
+        *,
+        transition_id: str,
+        target_policy_epoch: int,
+        recovery_quorum_valid: bool,
+        new_intent_min_quorum: Optional[int] = None,
+        allow_threshold_reduction: bool = False,
+        new_max_spend_sats: Optional[int] = None,
+        new_min_policy_version: Optional[int] = None,
+        commit_succeeds: bool = True,
+    ) -> Tuple[bool, str, ReferenceWalletState]:
+        s = self.state
+        eff_q = (
+            s.intent_min_quorum
+            if new_intent_min_quorum is None
+            else new_intent_min_quorum
+        )
+        eff_spend = (
+            s.max_spend_sats if new_max_spend_sats is None else new_max_spend_sats
+        )
+        eff_ver = (
+            s.min_policy_version
+            if new_min_policy_version is None
+            else new_min_policy_version
+        )
+        valid_trans = (
+            not s.integrity_compromised
+            and recovery_quorum_valid
+            and transition_id not in s.consumed_transition_ids
+            and target_policy_epoch == s.policy_epoch + 1
+            and eff_ver >= s.min_policy_version
+            and eff_q >= s.min_intent_quorum_floor
+            and eff_q <= len(s.active_intent_approvers)
+            and (
+                eff_q >= s.intent_min_quorum
+                or (allow_threshold_reduction and not s.contained)
+            )
+            and (not s.contained or eff_spend <= s.max_spend_sats)
+        )
+        if not valid_trans:
+            if not s.contained and not s.integrity_compromised:
+                nxt = replace(s, state_seq=s.state_seq + 1)
+                self.state = nxt
+                return False, "POLICY_TRANSITION_DENIED", nxt
+            return False, "POLICY_TRANSITION_DENIED", s
+
+        if not commit_succeeds:
+            nxt = replace(
+                s,
+                contained=True,
+                integrity_compromised=True,
+                containment_epoch=s.containment_epoch + 1,
+            )
+            self.state = nxt
+            return False, "STATE_CONTINUITY_FAILED", nxt
+
+        nxt = replace(
+            s,
+            state_seq=s.state_seq + 1,
+            policy_epoch=target_policy_epoch,
+            intent_min_quorum=eff_q,
+            max_spend_sats=eff_spend,
+            min_policy_version=eff_ver,
+            consumed_transition_ids=s.consumed_transition_ids | {transition_id},
+        )
+        self.state = nxt
+        assert_temporal_persistence_invariants(
+            s,
+            nxt,
+            execution_authorized=False,
+            recovery_succeeded=False,
+            commit_succeeded=True,
+        )
+        return True, "POLICY_TRANSITION_COMMITTED", nxt
