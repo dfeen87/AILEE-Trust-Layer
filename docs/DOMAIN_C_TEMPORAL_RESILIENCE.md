@@ -54,5 +54,9 @@ integrated fixture qualification remains required.
 This remains a same-host dual-store reference: coordinated restoration of
 both stores or a compromised trusted kernel/administrator defeats the local
 model. No external monotonic counter, remote anchor, real key signing or
-reboot recovery is introduced. Boot-relative transport deadlines remain
-a separate change; existing monotonic IPC deadlines are retained.
+reboot recovery is introduced. IPC session reads, writes and flush now compare wall and boot elapsed
+time against a local session-start sample and use the earlier of the
+process-monotonic and boot-relative 10-second deadlines. Boot identity
+changes and excessive clock divergence deny further I/O. This is not
+hard preemption of an in-flight system call; endpoint and kernel trust
+remain assumptions. The accept timeout remains process-monotonic.
