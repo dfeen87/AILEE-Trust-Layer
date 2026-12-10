@@ -3,6 +3,9 @@
 #[path = "../../../src/domain_c_receipt.rs"]
 mod receipt;
 
+#[cfg(target_os = "linux")]
+mod state;
+
 use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature, VerifyingKey};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -221,13 +224,28 @@ fn run() -> Result<(), &'static str> {
     // Path selected by trusted test harness; never an operator IPC field.
     let mut args = std::env::args_os().skip(1);
     let path = args.next().ok_or("missing_enrollment_path")?;
-    if args.next().is_some() {
-        return Err("unexpected_arguments");
-    }
     let file = File::open(path).map_err(|_| "enrollment_unavailable")?;
+    let enrollment_bytes = bounded_read(file, MAX_ENROLLMENT)?;
     let enrollment: Enrollment =
-        serde_json::from_slice(&bounded_read(file, MAX_ENROLLMENT)?)
-            .map_err(|_| "invalid_enrollment")?;
+        serde_json::from_slice(&enrollment_bytes).map_err(|_| "invalid_enrollment")?;
+    if let Some(directory) = args.next() {
+        let operation = args.next().ok_or("missing_state_operation")?;
+        if args.next().is_some() {
+            return Err("unexpected_arguments");
+        }
+        #[cfg(target_os = "linux")]
+        return state::run(
+            std::path::Path::new(&directory),
+            operation.to_str().ok_or("invalid_operation")?,
+            &enrollment,
+            &enrollment_bytes,
+        );
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (directory, operation);
+            return Err("unsupported_state_platform");
+        }
+    }
     let request: Request = serde_json::from_slice(&bounded_read(io::stdin(), MAX_REQUEST)?)
         .map_err(|_| "invalid_request")?;
     verify(&enrollment, &request)?;

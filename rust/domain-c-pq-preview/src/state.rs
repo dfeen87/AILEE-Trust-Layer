@@ -1,0 +1,318 @@
+//! Linux-only durable authorization research state. No Bitcoin signing.
+use super::{bounded_read, clock_ms, fingerprint, freshness, verify, Enrollment, Request};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Read, Write};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::path::Path;
+
+const MAX_STATE_BYTES: usize = 2_097_152;
+const MAX_CHALLENGES: usize = 4096;
+const CHALLENGE_TTL_MS: u64 = 60_000;
+const LOCK: &str = "boundary.lock";
+const STATE: &str = "state.json";
+const PENDING: &str = "state.pending";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Challenge {
+    issued: u64,
+    expires: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Consumption {
+    challenge: String,
+    receipt_digest: String,
+    evaluated: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct State {
+    version: u8,
+    enrollment_digest: String,
+    sequence: u64,
+    high_water: u64,
+    contained: bool,
+    challenges: BTreeMap<String, Challenge>,
+    consumed: BTreeMap<String, Consumption>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Envelope {
+    state: State,
+    checksum: String,
+}
+
+fn digest(state: &State) -> Result<String, &'static str> {
+    let bytes = serde_json::to_vec(state).map_err(|_| "state_encoding_failure")?;
+    let mut domain = b"ailee-domain-c-local-state/v1\0".to_vec();
+    domain.extend(bytes);
+    Ok(fingerprint(&domain))
+}
+
+fn private_directory(path: &Path) -> Result<u32, &'static str> {
+    let m = fs::symlink_metadata(path).map_err(|_| "state_directory_unavailable")?;
+    if !m.is_dir() || m.mode() & 0o077 != 0 {
+        return Err("insecure_state_directory");
+    }
+    Ok(m.uid())
+}
+
+fn private_file(path: &Path, uid: u32) -> Result<(), &'static str> {
+    let m = fs::symlink_metadata(path).map_err(|_| "state_file_unavailable")?;
+    if !m.is_file() || m.mode() & 0o077 != 0 || m.uid() != uid || m.nlink() != 1 {
+        return Err("insecure_state_file");
+    }
+    Ok(())
+}
+
+fn absent(path: &Path) -> Result<bool, &'static str> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(true),
+        Err(_) => Err("state_path_unavailable"),
+    }
+}
+
+fn sync_directory(dir: &Path) -> Result<(), &'static str> {
+    File::open(dir)
+        .and_then(|f| f.sync_all())
+        .map_err(|_| "directory_sync_failure")
+}
+
+fn create_private(path: &Path) -> Result<File, &'static str> {
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+        .map_err(|_| "state_create_failure")
+}
+
+fn write_state(dir: &Path, state: State) -> Result<(), &'static str> {
+    let checksum = digest(&state)?;
+    let bytes = serde_json::to_vec(&Envelope { state, checksum })
+        .map_err(|_| "state_encoding_failure")?;
+    if bytes.len() > MAX_STATE_BYTES {
+        return Err("state_capacity_exceeded");
+    }
+    let pending = dir.join(PENDING);
+    let mut file = create_private(&pending)?;
+    file.write_all(&bytes)
+        .and_then(|_| file.sync_all())
+        .map_err(|_| "state_write_failure")?;
+    drop(file);
+    fs::rename(&pending, dir.join(STATE)).map_err(|_| "state_rename_failure")?;
+    sync_directory(dir)
+}
+
+fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
+    if state.version != 1
+        || state.enrollment_digest != pins
+        || state.high_water == 0
+        || state.challenges.len() > MAX_CHALLENGES
+        || state.consumed.len() > state.challenges.len()
+    {
+        return Err("invalid_state_or_pins");
+    }
+    let mut used = HashSet::new();
+    for (challenge, record) in &state.challenges {
+        super::decode_hex(challenge, 32)?;
+        if record.issued == 0
+            || record.issued > state.high_water
+            || record.issued.checked_add(CHALLENGE_TTL_MS) != Some(record.expires)
+        {
+            return Err("invalid_challenge_state");
+        }
+    }
+    for (nonce, record) in &state.consumed {
+        let parsed: u64 = nonce.parse().map_err(|_| "invalid_nonce_state")?;
+        let challenge = state
+            .challenges
+            .get(&record.challenge)
+            .ok_or("missing_consumed_challenge")?;
+        super::decode_hex(&record.receipt_digest, 32)?;
+        if parsed == 0
+            || parsed.to_string() != *nonce
+            || !used.insert(&record.challenge)
+            || record.evaluated < challenge.issued
+            || record.evaluated >= challenge.expires
+            || record.evaluated > state.high_water
+        {
+            return Err("invalid_consumption_state");
+        }
+    }
+    Ok(())
+}
+
+fn read_state(dir: &Path, uid: u32, pins: &str) -> Result<State, &'static str> {
+    if !absent(&dir.join(PENDING))? {
+        // Ambiguous interrupted write: stop, never silently delete pending state.
+        return Err("interrupted_state_write");
+    }
+    let path = dir.join(STATE);
+    private_file(&path, uid)?;
+    let file = File::open(path).map_err(|_| "state_unavailable")?;
+    let bytes = bounded_read(file, MAX_STATE_BYTES)?;
+    let envelope: Envelope =
+        serde_json::from_slice(&bytes).map_err(|_| "invalid_state_encoding")?;
+    // Exact re-encoding rejects duplicate map keys and noncanonical state bytes.
+    if serde_json::to_vec(&envelope).map_err(|_| "state_encoding_failure")? != bytes
+        || digest(&envelope.state)? != envelope.checksum
+    {
+        return Err("state_integrity_failure");
+    }
+    validate(&envelope.state, pins)?;
+    Ok(envelope.state)
+}
+
+fn current(state: &State) -> Result<u64, &'static str> {
+    if state.contained {
+        return Err("contained");
+    }
+    let now = clock_ms()?;
+    if now < state.high_water {
+        return Err("clock_rollback");
+    }
+    Ok(now)
+}
+
+fn advance(state: &mut State) -> Result<(), &'static str> {
+    state.sequence = state.sequence.checked_add(1).ok_or("sequence_exhausted")?;
+    Ok(())
+}
+
+fn challenge_hex() -> Result<String, &'static str> {
+    // Linux kernel CSPRNG. No deterministic fallback or caller challenge.
+    let mut bytes = [0u8; 32];
+    File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut bytes))
+        .map_err(|_| "challenge_randomness_unavailable")?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+pub(super) fn run(
+    dir: &Path,
+    operation: &str,
+    enrollment: &Enrollment,
+    enrollment_bytes: &[u8],
+) -> Result<(), &'static str> {
+    let uid = private_directory(dir)?;
+    let pins = fingerprint(enrollment_bytes);
+    let lock_path = dir.join(LOCK);
+    if operation == "provision" {
+        // Administrative operation, not an operator RPC. Never auto-provision.
+        if !absent(&dir.join(STATE))? || !absent(&dir.join(PENDING))? {
+            return Err("state_already_exists");
+        }
+        let lock = create_private(&lock_path)?;
+        lock.try_lock().map_err(|_| "state_lock_unavailable")?;
+        lock.sync_all().map_err(|_| "lock_sync_failure")?;
+        sync_directory(dir)?;
+        write_state(
+            dir,
+            State {
+                version: 1,
+                enrollment_digest: pins,
+                sequence: 0,
+                high_water: clock_ms()?,
+                contained: false,
+                challenges: BTreeMap::new(),
+                consumed: BTreeMap::new(),
+            },
+        )?;
+        println!("{{\"provisioned\":true,\"signing_enabled\":false}}");
+        return Ok(());
+    }
+
+    private_file(&lock_path, uid)?;
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&lock_path)
+        .map_err(|_| "state_lock_unavailable")?;
+    // A permanent separate lock inode serializes all read/modify/replace work.
+    // Contention returns no successful result; no automatic retry.
+    lock.try_lock().map_err(|_| "state_busy")?;
+    let mut state = read_state(dir, uid, &pins)?;
+    match operation {
+        "contain" => {
+            if !state.contained {
+                state.contained = true;
+                advance(&mut state)?;
+                write_state(dir, state)?;
+            }
+            println!("{{\"contained\":true,\"signing_enabled\":false}}");
+        }
+        "challenge" => {
+            let now = current(&state)?;
+            if state.challenges.len() >= MAX_CHALLENGES {
+                return Err("challenge_capacity_exceeded");
+            }
+            let challenge = challenge_hex()?;
+            let expires = now.checked_add(CHALLENGE_TTL_MS).ok_or("clock_overflow")?;
+            if state.challenges.contains_key(&challenge) {
+                return Err("challenge_collision");
+            }
+            state.challenges.insert(
+                challenge.clone(),
+                Challenge {
+                    issued: now,
+                    expires,
+                },
+            );
+            state.high_water = now;
+            advance(&mut state)?;
+            write_state(dir, state)?;
+            println!("{{\"challenge\":\"{challenge}\",\"signing_enabled\":false}}");
+        }
+        "consume" => {
+            let request: Request =
+                serde_json::from_slice(&bounded_read(io::stdin(), super::MAX_REQUEST)?)
+                    .map_err(|_| "invalid_request")?;
+            let now = current(&state)?;
+            let r = &request.receipt;
+            let message = super::receipt::encode(r)?;
+            if state.consumed.contains_key(&r.reservation_nonce) {
+                return Err("nonce_consumed");
+            }
+            if state.consumed.values().any(|c| c.challenge == r.domain_c_challenge) {
+                return Err("challenge_consumed");
+            }
+            let challenge = state
+                .challenges
+                .get(&r.domain_c_challenge)
+                .ok_or("unknown_challenge")?;
+            let issued: u64 = r.issued_at_ms.parse().map_err(|_| "invalid_time")?;
+            if issued < challenge.issued || issued > now || now >= challenge.expires {
+                return Err("challenge_not_current");
+            }
+            verify(enrollment, &request)?;
+            let end = current(&state)?;
+            if end < now || end >= challenge.expires {
+                return Err("challenge_not_current");
+            }
+            freshness(r, &request.evidence, end)?;
+            state.consumed.insert(
+                r.reservation_nonce.clone(),
+                Consumption {
+                    challenge: r.domain_c_challenge.clone(),
+                    receipt_digest: fingerprint(&message),
+                    evaluated: end,
+                },
+            );
+            state.high_water = end;
+            advance(&mut state)?;
+            write_state(dir, state)?;
+            // Audit only, never a transferable signing permit.
+            println!("{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}");
+        }
+        _ => return Err("unsupported_state_operation"),
+    }
+    Ok(())
+}
