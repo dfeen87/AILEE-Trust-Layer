@@ -396,7 +396,9 @@ fn unsigned_psbt_txid(hex: &str) -> Result<String, &'static str> {
             return Err("unsupported PSBT version");
         }
     }
-    let tx = globals.get(&[0][..]).ok_or("missing unsigned transaction")?;
+    let tx = globals
+        .get(&[0][..])
+        .ok_or("missing unsigned transaction")?;
     if tx.len() < 10 || tx[4] == 0 {
         return Err("invalid unsigned transaction serialization");
     }
@@ -481,7 +483,11 @@ fn finalized_evidence(bytes: &[u8]) -> Result<(String, String), &'static str> {
 
 fn verify_psbt_evidence(req: &CheckRequest) -> Result<(String, String), &'static str> {
     let unsigned = unsigned_psbt_txid(req.psbt_hex.as_deref().ok_or("missing PSBT")?)?;
-    let signed = unsigned_psbt_txid(req.signed_psbt_hex.as_deref().ok_or("missing signed PSBT")?)?;
+    let signed = unsigned_psbt_txid(
+        req.signed_psbt_hex
+            .as_deref()
+            .ok_or("missing signed PSBT")?,
+    )?;
     let raw = artifact_hex(
         req.raw_tx_hex.as_deref().ok_or("missing raw transaction")?,
         2_000_000,
@@ -489,7 +495,10 @@ fn verify_psbt_evidence(req: &CheckRequest) -> Result<(String, String), &'static
     let (txid, digest) = finalized_evidence(&raw)?;
     let bound = format!("ailee-psbt/v1:{txid}");
     let intent = &req.intent_envelope.as_ref().ok_or("missing intent")?.intent;
-    if unsigned != txid || signed != txid || req.tx.request_id != bound || intent.request_id != bound
+    if unsigned != txid
+        || signed != txid
+        || req.tx.request_id != bound
+        || intent.request_id != bound
     {
         return Err("PSBT artifact binding mismatch");
     }

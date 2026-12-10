@@ -181,6 +181,10 @@ def _encode_psbt_base64(
         utxo = struct.pack("<Q", amt) + _encode_varint(len(spk)) + spk
         parts.append(_encode_varint(1) + b"\x01" + _encode_varint(len(utxo)) + utxo)
         parts.append(b"\x00")  # per-input separator
+    # BIP-174 requires one map for every unsigned transaction output,
+    # even when there are no output metadata key/value entries.
+    for _ in outputs:
+        parts.append(b"\x00")
     return base64.b64encode(b"".join(parts)).decode("ascii")
 
 

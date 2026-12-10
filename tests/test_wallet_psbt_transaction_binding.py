@@ -667,3 +667,17 @@ def test_a06_real_runtime_parser_matrix():
         for response in responses[1:]:
             assert response["ok"] is False, response
             assert any("psbt_artifact_binding_failed" in v for v in response["violations"])
+
+def test_phase6_fuzz_generator_emits_complete_psbt_maps():
+    from scripts.phase6_differential_fuzz import _encode_psbt_base64, _encode_raw_tx
+
+    tx, _, _, _ = _a03_candidate()
+    for outputs in (tx.outputs, tx.outputs + tx.outputs):
+        encoded = _encode_psbt_base64(tx.inputs, outputs)
+        unsigned = _encode_raw_tx(tx.inputs, outputs, segwit=False)
+        expected = hashlib.sha256(hashlib.sha256(unsigned).digest()).digest()[::-1].hex()
+        assert psbt_request_id(encoded) == "ailee-psbt/v1:" + expected
+        # Removing a required output map must still fail closed.
+        truncated = base64.b64encode(base64.b64decode(encoded)[:-1]).decode("ascii")
+        with pytest.raises(PSBTValidationError):
+            psbt_request_id(truncated)
