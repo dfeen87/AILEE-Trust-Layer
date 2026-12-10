@@ -108,7 +108,7 @@ def main():
             py = venv / "bin/python"
             run([py, "-m", "pip", "--isolated", "install", "--no-index",
                  "--find-links", wheels, "--require-hashes", "-r",
-                 root / "qualification-wheel-candidate.lock"], work, env)
+                 root / "qualification-wheels.lock"], work, env)
             run([py, "-m", "pip", "--isolated", "install", "--no-index",
                  "--no-deps", wheel], work, env)
             run([py, "-m", "pip", "check"], work, env)

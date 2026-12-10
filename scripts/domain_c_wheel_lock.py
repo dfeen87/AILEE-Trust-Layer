@@ -50,7 +50,7 @@ def main():
         json.dumps({"schema": 1, "scope": "cp311-linux-x86_64",
                     "wheels": list(records.values())}, indent=2, sort_keys=True) + "\n")
     committed = root / "qualification-wheels.lock"
-    if committed.exists() and committed.read_bytes() != candidate.read_bytes():
+    if not committed.is_file() or committed.read_bytes() != candidate.read_bytes():
         raise ValueError("wheel lock mismatch")
     print(f"Verified {len(records)} exact-version wheel identities")
 

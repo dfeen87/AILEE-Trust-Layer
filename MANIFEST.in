@@ -9,6 +9,8 @@ include rust/domain-c-pq-preview/Cargo.toml
 include rust/domain-c-pq-preview/Cargo.lock
 include rust/domain-c-pq-preview/Cargo.lock.sha256
 include rust/domain-c-pq-preview/qualification-requirements.txt
+include rust/domain-c-pq-preview/qualification-wheels.lock
+include docs/DOMAIN_C_RESEARCH_QUALIFICATION.md
 recursive-include rust/domain-c-pq-preview/src *.rs
 include docs/DOMAIN_C_INSTALLATION_PREVIEW.md
 prune rust/domain-c-pq-preview/target

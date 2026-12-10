@@ -105,14 +105,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/domain-c-wheels"
           python -m pip --isolated download --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
-            --dest "$RUNNER_TEMP/domain-c-wheels" -r rust/domain-c-pq-preview/qualification-requirements.txt
+            --dest "$RUNNER_TEMP/domain-c-wheels" --require-hashes -r rust/domain-c-pq-preview/qualification-wheels.lock
           python scripts/domain_c_wheel_lock.py rust/domain-c-pq-preview "$RUNNER_TEMP/domain-c-wheels"
       - name: Install hash-checked wheels into clean qualification environment
         run: |
           python -m venv "$RUNNER_TEMP/domain-c-venv"
           "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip --isolated install --no-index \
             --find-links "$RUNNER_TEMP/domain-c-wheels" --require-hashes \
-            -r rust/domain-c-pq-preview/qualification-wheel-candidate.lock
+            -r rust/domain-c-pq-preview/qualification-wheels.lock
           "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip check
           "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip freeze --all > rust/domain-c-pq-preview/python-installed.txt
           echo "$RUNNER_TEMP/domain-c-venv/bin" >> "$GITHUB_PATH"

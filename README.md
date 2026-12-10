@@ -1635,6 +1635,8 @@ non-authorizing observer; it does not modify the existing security policies.
 > post-quantum migration research in these milestones is experimental and
 > offline. It is not a production custody solution or a validated
 > post-quantum security boundary. Do not rely on it to protect real funds.
+>
+> **Domain C research qualification:** See [verified research checkpoint and limitations](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md). The isolated Bitcoin Core descriptor tests and integrated synthetic signing tests are separate evidence; neither authorizes use with real funds.
 > This note concerns these research components, not unrelated AILEE domains.
 
 - **v10.4.1 — geometry and temporal monitoring:** Perpendicular-only

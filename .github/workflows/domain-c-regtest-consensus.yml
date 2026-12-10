@@ -5,12 +5,14 @@ on:
       - 'scripts/domain_c_regtest_consensus.py'
       - 'ailee/domains/wallet_governance/domain_c_descriptor.py'
       - 'rust/domain-c-pq-preview/qualification-requirements.txt'
+      - 'rust/domain-c-pq-preview/qualification-wheels.lock'
       - '.github/workflows/domain-c-regtest-consensus.yml'
   pull_request:
     paths:
       - 'scripts/domain_c_regtest_consensus.py'
       - 'ailee/domains/wallet_governance/domain_c_descriptor.py'
       - 'rust/domain-c-pq-preview/qualification-requirements.txt'
+      - 'rust/domain-c-pq-preview/qualification-wheels.lock'
       - '.github/workflows/domain-c-regtest-consensus.yml'
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
       - name: Install exact research test dependencies
         run: |
           python -m venv "$RUNNER_TEMP/core-venv"
-          "$RUNNER_TEMP/core-venv/bin/python" -m pip --isolated install --only-binary=:all: --no-deps -r rust/domain-c-pq-preview/qualification-requirements.txt
+          "$RUNNER_TEMP/core-venv/bin/python" -m pip --isolated install --only-binary=:all: --no-deps --require-hashes -r rust/domain-c-pq-preview/qualification-wheels.lock
           "$RUNNER_TEMP/core-venv/bin/python" -m pip check
       - name: Verify Taproot descriptor against actual isolated chain
         run: |
