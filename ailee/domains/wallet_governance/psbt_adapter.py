@@ -119,6 +119,72 @@ def _is_hex_64(value: object) -> bool:
     return value == value.lower()
 
 
+def _unsigned_psbt_txid(psbt: str) -> str:
+    """Hash the BIP-174 v0 global unsigned transaction, not an RPC assertion.
+
+    This is a bounded global-map reader, not a complete PSBT validator.
+    Bitcoin Core and the other verification layers still validate the PSBT.
+    """
+    if type(psbt) is not str or not 0 < len(psbt) <= MAX_PSBT_BASE64_LENGTH:
+        raise PSBTValidationError("invalid_psbt_length_or_type")
+    try:
+        raw = base64.b64decode(psbt, validate=True)
+    except (ValueError, TypeError) as exc:
+        raise PSBTValidationError("invalid_psbt_base64") from exc
+    _require(raw.startswith(b"psbt\\xff"), "invalid_psbt_magic")
+    pos = 5
+
+    def read(n: int) -> bytes:
+        nonlocal pos
+        _require(n <= len(raw) - pos, "truncated_psbt_global_map")
+        data = raw[pos:pos + n]
+        pos += n
+        return data
+
+    def compact_size() -> int:
+        prefix = read(1)[0]
+        if prefix < 253:
+            return prefix
+        width = {253: 2, 254: 4, 255: 8}[prefix]
+        value = int.from_bytes(read(width), "little")
+        _require(value >= {2: 253, 4: 65536, 8: 4294967296}[width],
+                 "noncanonical_psbt_compact_size")
+        return value
+
+    seen = set()
+    unsigned = None
+    while True:
+        size = compact_size()
+        if size == 0:
+            break
+        key = read(size)
+        _require(key not in seen, "duplicate_psbt_global_key")
+        seen.add(key)
+        value = read(compact_size())
+        if key[0] == 0:
+            _require(key == b"\\x00", "invalid_psbt_unsigned_tx_key")
+            unsigned = value
+        elif key[0] == 0xfb:
+            _require(key == b"\\xfb" and value == b"\\x00" * 4,
+                     "unsupported_psbt_version")
+    _require(unsigned is not None and len(unsigned) >= 10,
+             "missing_or_invalid_psbt_unsigned_tx")
+    assert unsigned is not None
+    # PSBT v0 requires the unsigned transaction in non-witness serialization.
+    _require(unsigned[4] != 0, "invalid_psbt_unsigned_tx_serialization")
+    return hashlib.sha256(hashlib.sha256(unsigned).digest()).digest()[::-1].hex()
+
+
+def psbt_request_id(psbt: str) -> str:
+    """Return the versioned request ID to sign in the candidate AND quorum intent.
+
+    The ID binds the exact non-witness transaction serialization, including
+    version, input sequence numbers, output scripts and locktime. It does not
+    bind witness bytes or replace Bitcoin Core's consensus validation.
+    """
+    return "ailee-psbt/v1:" + _unsigned_psbt_txid(psbt)
+
+
 def _sats(value: object) -> int:
     if isinstance(value, bool) or value is None:
         raise PSBTValidationError("invalid_satoshi_amount")
@@ -409,6 +475,8 @@ class PSBTGovernanceAdapter:
         )
         original_txid = decoded_psbt["tx"].get("txid")
         _require(_is_hex_64(original_txid), "invalid_psbt_txid")
+        _require(original_txid == _unsigned_psbt_txid(psbt),
+                 "rpc_unsigned_txid_mismatch")
 
         decoded_signed = self._rpc("decodepsbt", signed_psbt)
         _require(
@@ -527,6 +595,16 @@ class PSBTGovernanceAdapter:
 
             self._validate_psbt_envelope(psbt, "psbt")
             self._validate_psbt_envelope(signed_psbt, "signed_psbt")
+
+            # Both request IDs are already covered by existing authenticated
+            # intent / hybrid signing commitments in Python, Rust and Node.
+            # Do not allow an unbound legacy request ID at this adapter boundary.
+            bound_request_id = psbt_request_id(psbt)
+            _require(tx.request_id == bound_request_id
+                     and auth.intent.request_id == bound_request_id,
+                     "psbt_request_binding_mismatch")
+            _require(psbt_request_id(signed_psbt) == bound_request_id,
+                     "signed_psbt_request_binding_mismatch")
 
             deps_ok, missing_deps = self.check_runtime_dependencies()
             _require(deps_ok, "missing_verification_dependencies", missing_deps)

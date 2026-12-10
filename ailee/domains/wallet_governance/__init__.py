@@ -183,6 +183,7 @@ from .psbt_adapter import (
     PSBTAuthorizationResult,
     PSBTGovernanceAdapter,
     PSBTValidationError,
+    psbt_request_id,
 )
 
 __all__ = [
@@ -332,6 +333,7 @@ __all__ = [
     "is_pq_intent_algorithm",
     "open_phase5c_governor",
     "plan_authorized_policy_transition",
+    "psbt_request_id",
     "policy_from_snapshot",
     "policy_to_snapshot",
     "quorum_intent_commitment_bytes",

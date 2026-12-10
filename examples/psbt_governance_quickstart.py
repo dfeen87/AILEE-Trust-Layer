@@ -47,6 +47,7 @@ from ailee.domains.wallet_governance import (
     compute_outputs_commitment_hex,
     create_kappa2_hardened_policy,
     create_phase5c_governor,
+    psbt_request_id,
 )
 
 
@@ -215,8 +216,9 @@ def run_quickstart_mock() -> Dict[str, Any]:
         )
         psbt_b64, raw_hex, txid_out = _build_psbt_and_raw((inp,), (out,))
 
+        bound_request_id = psbt_request_id(psbt_b64)
         draft = WalletCandidateTx(
-            request_id="req-quickstart-001",
+            request_id=bound_request_id,
             network=NetworkMode.REGTEST,
             action_kind=WalletActionKind.SPEND,
             inputs=(inp,),
@@ -233,7 +235,7 @@ def run_quickstart_mock() -> Dict[str, Any]:
             pq_signature_hex="00" * 16,
         )
         intent_rec = IntentRecord(
-            request_id="req-quickstart-001",
+            request_id=bound_request_id,
             expected_recipient_address=dest_addr,
             expected_spend_sats=98_500,
             max_fee_sats=2_000,
