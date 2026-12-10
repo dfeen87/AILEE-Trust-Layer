@@ -2,9 +2,9 @@
 ### Adaptive Integrity Layer for AI Decision Systems
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.8.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-11.0.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1902,7 +1902,11 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.8.0 (Comparative trust-domain analysis & formal verification hardening)
+### Current: v11.0.0 (Bitcoin Execution Governance — Research Preview)
+
+This research preview introduces the independent PSBT governance adapter and the Domain C experimental execution boundary. It combines transaction-specific post-quantum authorization, restricted synthetic signer enrollment, mutual IPC authentication, persistent continuity and containment, temporal checks, and reproducible installation qualification. Separate isolated Bitcoin Core experiments validate the classical operational and recovery spending conditions of the two-leaf Taproot descriptor. See the [research qualification checkpoint](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md) for measured outcomes and limitations. The integrated signer remains restricted to synthetic outpoints; this release is not intended for production wallet deployment or the protection of real funds. Existing core trust semantics are not intentionally changed.
+
+### v10.8.0 (Comparative trust-domain analysis & formal verification hardening)
 
 This additive research release extends `v10.7.0` with comparative solver infrastructure, adversarial verification and a separately versioned correction of the Equation (10) symbolic specification. The original ten structural thresholds were reproduced; the expanded original SMT matrix returned 48 UNSAT and two SAT, and the corrected matrix returned 50 UNSAT, with a direct Equation (10) counterexample query UNSAT and all ten fault configurations SAT for non-vacuity. The corrected results are conditional on the encoded authorization, cryptographic soundness and isolation assumptions; they do not establish production deployment independence, full implementation refinement or Bitcoin Layer-1 post-quantum security. See [Phase III audit](docs/COMPARATIVE_TRUST_DOMAIN_PHASE3_AUDIT.md), [formal correction report](docs/PHASE6_FORMAL_CORRECTION_REPORT.md) and [manuscript evidence supplement](docs/PHASE4_MANUSCRIPT_EVIDENCE_SUPPLEMENT.md). Historical specifications and archived results remain unchanged.
 
@@ -2091,7 +2095,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.8.0},
+  version = {11.0.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2136,7 +2140,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.8.0**
+**AILEE Trust Layer v11.0.0 — Research Preview**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

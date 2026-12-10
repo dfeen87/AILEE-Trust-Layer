@@ -1,5 +1,20 @@
 # Changelog
 
+### **v11.0.0 — BITCOIN EXECUTION GOVERNANCE — RESEARCH PREVIEW**
+
+**Type:** Major research milestone and release preparation (`10.8.0` → `11.0.0`). No intentional changes to the core trust decision semantics. Experimental wallet governance is not a production wallet.
+
+- Introduces the independent PSBT adapter with exact transaction binding, restricted RPC, strict parsing, cross-runtime verification and transaction-specific post-quantum reservation authorization.
+- Adds the Domain C experimental execution boundary: two-leaf Taproot descriptor, native ML-DSA-65 and Schnorr verification, enrolled synthetic signing key custody, source-authenticated evidence producers, mutual IPC authentication, append-only consumption, dual-store continuity and boot-relative temporal resilience.
+- At the qualified research checkpoint, records 67/67 integrated synthetic trials and 67/67 installed-system repetitions, three matching same-runner release binary hashes, six clean installation checks and a passing locked Rust advisory audit.
+- Separately records ten passing isolated Bitcoin Core descriptor consensus checks, including actual block inclusion for the dual-key operational spend and mature two-key recovery, and rejection of five prohibited spending scenarios.
+- Commits qualification wheel hashes and documents the experimental evidence in [Domain C research qualification](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md). Synthetic governance and live descriptor experiments are complementary, not an end-to-end governed live-UTXO signing result.
+- Synchronizes Python, Rust, TypeScript, CMake, citation and governance metadata to `11.0.0`. Retains independently versioned experimental crates, protocol identifiers, historical records and dependency versions.
+
+**Upgrade guidance:** Existing core interfaces retain their intended behavior; the Domain C prototype requires explicit fresh research enrollment for the new state and IPC formats. Older experimental state must not be silently migrated or reset. Mainnet operation, real-funds custody, production readiness and Bitcoin consensus post-quantum security are outside this release's scope. Final CI must pass before tagging; no release is implied by this changelog entry alone.
+
+---
+
 ### **v10.8.0 — COMPARATIVE TRUST-DOMAIN ANALYSIS & FORMAL VERIFICATION HARDENING**
 
 **Type:** Additive research and verification release preparation (`10.7.0` → `10.8.0`). No intentional production decision-semantics changes.

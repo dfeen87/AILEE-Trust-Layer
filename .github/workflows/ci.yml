@@ -144,7 +144,7 @@ jobs:
           python -m venv /tmp/ailee-wheel-smoke
           /tmp/ailee-wheel-smoke/bin/python -m pip install dist/*.whl
           cd /tmp
-          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '10.8.0'"
+          /tmp/ailee-wheel-smoke/bin/python -c "import ailee; assert ailee.__version__ == '11.0.0'"
 
   governance-v930:
     name: v9.3 governance validation
@@ -358,7 +358,7 @@ jobs:
           PYTHONPATH=. python scripts/phase6_differential_fuzz.py --valid-cases 400 --mutations-per-family 50
 
   reproducible-container:
-    name: Pinned v10.8.0 reproducible container (offline runtime)
+    name: Pinned v11.0.0 reproducible container (offline runtime)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -366,7 +366,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build pinned replication container
-        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v10.8.0 .
+        run: docker build --build-arg AILEE_SOURCE_COMMIT="$(git rev-parse HEAD)" -t ailee-repro:v11.0.0 .
 
       - name: Execute full empirical suite offline
-        run: docker run --rm --network=none ailee-repro:v10.8.0
+        run: docker run --rm --network=none ailee-repro:v11.0.0

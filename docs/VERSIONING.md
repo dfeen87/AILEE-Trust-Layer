@@ -33,6 +33,8 @@ This includes:
 
 **Migration guides will be provided for all major version upgrades.**
 
+The v11.0.0 research preview marks the new experimental wallet execution boundary and its state/IPC format changes, not an intentional change to the core trust pipeline semantics. See the [changelog](../CHANGELOG.md) for upgrade guidance. Experimental Domain C state requires fresh explicit research enrollment; existing state and protocol versions are not relabeled or silently migrated. The release's research scope does not imply production security assurance.
+
 ---
 
 ## Minor Versions (X.Y.0)
@@ -229,7 +231,8 @@ support windows that are not otherwise published by the project.
 
 | Version | Status | Support End Date |
 |---------|--------|------------------|
-| v10.x | **Current** | Not published |
+| v11.x | **Current release line (research preview)** | Not published |
+| v10.x | Previous major line | Not published |
 | v9.x | Previous major line | Not published |
 | Earlier releases | See release notes | Not published |
 
@@ -253,7 +256,7 @@ Check your installed version:
 
 ```python
 import ailee
-print(ailee.__version__)  # "10.8.0"
+print(ailee.__version__)  # "11.0.0"
 print(ailee.get_info())   # Full package info
 ```
 
@@ -267,7 +270,7 @@ pip show ailee-trust-layer
 
 ## Summary
 
-- **v10.x is the current major release line**
+- **v11.x is the current major release line (research preview)**
 - **Breaking changes require a new major version**
 - **Additive improvements** remain backward-compatible
 - **Documentation and clarity** are first-class concerns
@@ -289,4 +292,4 @@ For version-specific questions or concerns:
 **AILEE Trust Layer**  
 *Trust is a contract, not a promise.*
 
-Last Updated: October 9, 2026
+Last Updated: December 9, 2026
