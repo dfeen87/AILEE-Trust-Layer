@@ -316,7 +316,7 @@ jobs:
           python -m pip check
 
       - name: Build pure-Rust commitment & policy verifier
-        run: cargo build --bin ailee_commitment_check --locked
+        run: cargo build --bin ailee_commitment_check --bin ailee_presign_receipt_check --locked
 
       - name: Verify Python bytecode compilation
         run: python -m compileall -q ailee tests scripts
@@ -333,6 +333,7 @@ jobs:
           tests/test_wallet_trust_separation_phase5b.py
           tests/test_wallet_psbt_transaction_binding.py
           tests/test_domain_c_descriptor.py
+          tests/test_domain_c_receipt.py
           tests/test_phase5d_implementation_conformance.py
           tests/test_phase5e_implementation_trace.py
           tests/test_release_metadata.py
