@@ -1005,8 +1005,20 @@ function saveStateAtomic(stateFile, stateObj) {
   const dir = path.dirname(stateFile);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.state.tmp.${process.pid}.${Date.now()}`);
-  fs.writeFileSync(tmp, JSON.stringify(stateObj, null, 2) + "\n", { mode: 0o600 });
+  const fd = fs.openSync(tmp, "wx", 0o600);
+  try {
+    fs.writeFileSync(fd, JSON.stringify(stateObj, null, 2) + "\n");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
   fs.renameSync(tmp, stateFile);
+  const dirFd = fs.openSync(dir, "r");
+  try {
+    fs.fsyncSync(dirFd);
+  } finally {
+    fs.closeSync(dirFd);
+  }
 }
 
 function runDaemon(args) {
@@ -1033,6 +1045,9 @@ function runDaemon(args) {
         (n) => n === "REGTEST" || n === "TESTNET"
       ),
       policy_epoch: cfg.policy_epoch ?? 1,
+      psbt_execution_only: cfg.psbt_execution_only === true,
+      max_age_ms: cfg.max_age_ms ?? 60000,
+      psbt_last_eval_ms: 0,
       min_quorum: cfg.min_quorum ?? approvers.length,
       max_spend_sats: cfg.max_spend_sats ?? 50_000_000,
       daily_velocity_limit_sats: cfg.daily_velocity_limit_sats ?? 100_000_000,
@@ -1060,6 +1075,7 @@ function runDaemon(args) {
       pid: process.pid,
       wallet_id: state.wallet_id,
       policy_epoch: state.policy_epoch,
+      psbt_execution_only: state.psbt_execution_only === true,
       min_quorum: state.min_quorum,
       last_nonce: state.last_nonce,
       rolling_spent_sats: state.rolling_spent_sats,
@@ -1073,7 +1089,13 @@ function runDaemon(args) {
     };
   }
 
-  function handleRpc(msg) {
+  function handleRpc(msg, psbtEvalTime = null) {
+    // A dedicated reservation daemon cannot be used as a legacy signing oracle
+    // or remotely cleared by its transaction submission client.
+    if (state.psbt_execution_only === true && psbtEvalTime === null &&
+        !["ping", "status", "reserve_psbt_execution", "set_containment", "shutdown"].includes(msg.op)) {
+      return { ok: false, reason: "PSBT_EXECUTION_ONLY" };
+    }
     if (msg.op === "ping") {
       return { ok: true, runtime: `node-${process.version}`, pid: process.pid };
     }
@@ -1081,9 +1103,80 @@ function runDaemon(args) {
       return publicStatus();
     }
     if (msg.op === "set_containment") {
+      if (state.psbt_execution_only === true && msg.active !== true) {
+        return { ok: false, reason: "PSBT_CONTAINMENT_CLEAR_FORBIDDEN" };
+      }
       state.containment_active = Boolean(msg.active);
       saveStateAtomic(stateFile, state);
       return { ok: true, containment_active: state.containment_active };
+    }
+    if (msg.op === "reserve_psbt_execution") {
+      if (state.psbt_execution_only !== true) {
+        return { ok: false, reason: "PSBT_EXECUTION_MODE_REQUIRED" };
+      }
+      if (state.containment_active) return { ok: false, reason: "DOMAIN_B_CONTAINED" };
+      const tx = msg.tx;
+      const intent = msg.intent;
+      const approvers = state.approvers.slice(0, state.min_quorum);
+      if (!Number.isSafeInteger(state.min_quorum) || state.min_quorum < 2 ||
+          approvers.length !== state.min_quorum ||
+          new Set(approvers.map(a => a.approver_id)).size !== approvers.length ||
+          new Set(approvers.map(a => a.pubkey_hex)).size !== approvers.length ||
+          approvers.some(a => !PQ_ALGS.has(a.algorithm))) {
+        return { ok: false, reason: "DOMAIN_B_PQ_QUORUM_REQUIRED" };
+      }
+      if (!tx || !intent || tx.network !== "REGTEST" ||
+          !Number.isSafeInteger(tx.nonce) || tx.nonce < 1 ||
+          !Number.isSafeInteger(tx.policy_version_claimed) ||
+          tx.policy_version_claimed !== state.policy_epoch ||
+          !Number.isSafeInteger(msg.policy_epoch) || msg.policy_epoch !== state.policy_epoch ||
+          typeof msg.intent_id !== "string" || !msg.intent_id ||
+          typeof msg.challenge !== "string" || !/^[0-9a-f]{64}$/.test(msg.challenge) ||
+          !Array.isArray(tx.inputs) || !Array.isArray(tx.outputs) ||
+          tx.outputs.filter(o => !o.is_change).length !== 1 ||
+          typeof intent.expected_inputs_digest !== "string" ||
+          typeof intent.expected_outputs_digest !== "string") {
+        return { ok: false, reason: "INVALID_PSBT_RESERVATION_CONTEXT" };
+      }
+      const evidence = evaluateVerifyOnlyRequest({
+        tx, intent_envelope: {
+          intent_id: msg.intent_id, wallet_id: msg.wallet_id,
+          issued_at_ms: msg.issued_at_ms, expires_at_ms: msg.expires_at_ms,
+          policy_epoch: msg.policy_epoch, intent,
+        },
+        require_psbt_evidence: true,
+        psbt_base64: msg.psbt_base64,
+        signed_psbt_base64: msg.signed_psbt_base64,
+        raw_tx_hex: msg.raw_tx_hex,
+      });
+      if (evidence.ok !== true) return { ok: false, reason: "PSBT_ARTIFACT_REJECTED" };
+      const now = Date.now();
+      if (![now, msg.issued_at_ms, msg.expires_at_ms, tx.created_at_ms,
+            state.max_age_ms, state.psbt_last_eval_ms].every(Number.isSafeInteger) ||
+          now < state.psbt_last_eval_ms || now < msg.issued_at_ms ||
+          now > msg.expires_at_ms || now < tx.created_at_ms ||
+          state.max_age_ms <= 0 || now - tx.created_at_ms > state.max_age_ms) {
+        return { ok: false, reason: "DOMAIN_B_FRESHNESS_REJECTED" };
+      }
+      // Consume the independent reservation before issuing a receipt. A lost
+      // response or subsequent Domain A failure must not permit blind retry.
+      const reserved = handleRpc({ ...msg, op: "authorize_intent", dry_run: false }, now);
+      if (reserved.ok !== true) return reserved;
+      const receipt = {
+        wallet_id: msg.wallet_id,
+        intent_id: msg.intent_id,
+        request_id: tx.request_id,
+        policy_epoch: msg.policy_epoch,
+        nonce: tx.nonce,
+        challenge: msg.challenge,
+        expires_at_ms: msg.expires_at_ms,
+        bitcoin_txid: evidence.bitcoin_txid,
+        finalized_sha256: evidence.finalized_sha256,
+        tx_commitment_hex: evidence.tx_commitment_hex,
+        intent_commitment_sha256: sha256(Buffer.from(evidence.intent_commitment_hex, "hex")).toString("hex"),
+      };
+      const receiptBytes = canonicalJsonBytes(["ailee-psbt-domain-b-reservation/v1", receipt]);
+      return { ok: true, receipt, signatures: approvers.map(a => signWithApprover(a, receiptBytes)) };
     }
     if (msg.op === "authorize_intent") {
       const tx = msg.tx;
@@ -1209,6 +1302,7 @@ function runDaemon(args) {
         state.consumed_intent_ids.push(msg.intent_id);
         for (const i of tx.inputs) state.used_addresses.push(i.address);
         for (const o of tx.outputs) state.used_addresses.push(o.address);
+        if (psbtEvalTime !== null) state.psbt_last_eval_ms = psbtEvalTime;
         saveStateAtomic(stateFile, state);
       }
 

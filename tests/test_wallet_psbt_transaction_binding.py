@@ -172,6 +172,7 @@ def _clock_boundary_fixture(monkeypatch, *, high_water_ms=0, explicit_time=True)
     )
     adapter.check_runtime_dependencies = lambda: (True, ())
     adapter._assert_isolated_regtest_node = lambda: None
+    adapter._reserve_domain_b = lambda *args: "fixture-receipt"
     adapter._validate_psbt_and_utxos = lambda *args: (tx.request_id.split(":")[-1], "00")
     monkeypatch.setattr(adapter_module, "compute_governed_signing_message",
                         lambda *args, **kwargs: b"fixture")
@@ -355,3 +356,42 @@ def test_a03_real_runtimes_independently_reject_changed_final_transaction(monkey
         body = json.loads(response.stdout)
         assert body["ok"] is False
         assert any("psbt_artifact_binding_failed" in v for v in body["violations"])
+
+# A-04: independent reservation must precede any local commit.
+def test_a04_domain_b_denial_blocks_governor(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: 1_500_000_000)
+
+    def deny(*args):
+        raise PSBTValidationError("domain_b_reservation_denied")
+
+    adapter._reserve_domain_b = deny
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert not result.accepted and not result.broadcast
+    assert result.reason == "domain_b_reservation_denied"
+    assert seen == []
+
+
+def test_a04_success_reports_independent_receipt(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: 1_500_000_000)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert result.accepted and result.broadcast is False
+    assert result.domain_b_receipt_sha256 == "fixture-receipt"
+    assert seen == [1_500]
+
+
+def test_a04_expiration_during_reservation_denies_local_commit(monkeypatch):
+    adapter, tx, auth, psbt, seen = _clock_boundary_fixture(monkeypatch)
+    clock = [1_500]
+
+    def reserve(*args):
+        clock[0] = 2_001
+        return "fixture-receipt"
+
+    adapter._reserve_domain_b = reserve
+    monkeypatch.setattr(adapter_module.time, "time_ns", lambda: clock[0] * 1_000_000)
+    result = adapter.authorize(tx, auth, psbt, psbt)
+    assert not result.accepted
+    assert result.reason == f"governor_rejected:{Phase5DenialReason.INTENT_EXPIRED.value}"
+    assert seen == [2_001]

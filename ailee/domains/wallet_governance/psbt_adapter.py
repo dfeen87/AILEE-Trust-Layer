@@ -24,6 +24,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import secrets
 from pathlib import Path
 import time
 from typing import Any, Callable, Dict, FrozenSet, Mapping, Optional, Protocol, Sequence, Tuple, Union
@@ -40,6 +41,7 @@ from ailee.domains.wallet_governance.contracts import (
 )
 from ailee.domains.wallet_governance.domain_separation_ipc import (
     CrossRuntimeVerifier,
+    DomainBProcessHandle,
     find_node_daemon_script,
     find_rust_verifier_binary,
 )
@@ -49,6 +51,10 @@ from ailee.domains.wallet_governance.execution_governor import (
 )
 from ailee.domains.wallet_governance.trust_separation import (
     QuorumAuthenticatedIntent,
+    RegisteredApprover,
+    _verify_asymmetric_signature,
+    is_pq_intent_algorithm,
+    quorum_intent_commitment_bytes,
 )
 
 MAX_PSBT_BASE64_LENGTH = 100_000
@@ -436,6 +442,7 @@ class PSBTAuthorizationResult:
     txid: Optional[str] = None
     policy_epoch: Optional[int] = None
     state_seq: Optional[int] = None
+    domain_b_receipt_sha256: Optional[str] = None
     reason: Optional[str] = None
     violations: Tuple[str, ...] = ()
 
@@ -456,6 +463,8 @@ class PSBTAuthorizationResult:
             data["policy_epoch"] = self.policy_epoch
         if self.state_seq is not None:
             data["state_seq"] = self.state_seq
+        if self.domain_b_receipt_sha256 is not None:
+            data["domain_b_receipt_sha256"] = self.domain_b_receipt_sha256
         if self.reason is not None:
             data["reason"] = self.reason
         if self.violations:
@@ -471,6 +480,9 @@ class PSBTGovernanceAdapter:
         governor: IndependentExecutionGovernor,
         rpc: Union[BitcoinCoreRPCConfig, BitcoinCoreRPCProtocol, Callable[..., Any]],
         *,
+        domain_b: DomainBProcessHandle,
+        domain_b_approvers: Sequence[RegisteredApprover],
+        domain_b_min_quorum: int = 2,
         verifier: Optional[CrossRuntimeVerifier] = None,
         max_psbt_base64_length: int = MAX_PSBT_BASE64_LENGTH,
         allowed_input_script_types: FrozenSet[ScriptType] = DEFAULT_ALLOWED_INPUT_SCRIPT_TYPES,
@@ -485,6 +497,20 @@ class PSBTGovernanceAdapter:
             if st not in SCRIPT_TYPE_TO_BITCOIN_CORE:
                 raise ValueError(f"Unsupported PSBT input script type: {st}")
 
+        if not isinstance(domain_b, DomainBProcessHandle):
+            raise TypeError("a dedicated DomainBProcessHandle is required")
+        pinned = tuple(domain_b_approvers)
+        if (not _is_strict_int(domain_b_min_quorum) or domain_b_min_quorum < 2
+                or len(pinned) < domain_b_min_quorum
+                or any(not isinstance(a, RegisteredApprover)
+                       or not is_pq_intent_algorithm(a.algorithm) for a in pinned)
+                or len({a.approver_id for a in pinned}) != len(pinned)
+                or len({a.pubkey_hex for a in pinned}) != len(pinned)):
+            raise ValueError("independently pinned distinct PQ Domain B quorum required")
+        self._domain_b = domain_b
+        self._domain_b_approvers = {a.approver_id: a for a in pinned}
+        self._domain_b_min_quorum = domain_b_min_quorum
+
         self._governor = governor
         if isinstance(rpc, BitcoinCoreRPCConfig):
             self._rpc: BitcoinCoreRPCProtocol = BitcoinCoreRPCClient(rpc)
@@ -496,6 +522,77 @@ class PSBTGovernanceAdapter:
         self._verifier = verifier or CrossRuntimeVerifier()
         self._max_psbt_base64_length = max_psbt_base64_length
         self._allowed_input_script_types = frozenset(allowed_input_script_types)
+
+    def _reserve_domain_b(
+        self, tx: WalletCandidateTx, auth: QuorumAuthenticatedIntent,
+        psbt: str, signed_psbt: str, raw_hex: str,
+    ) -> str:
+        """Verify a fresh, independently pinned PQ reservation receipt."""
+        # Separate keys are required for the external intent and wallet signer.
+        pins = {a.pubkey_hex for a in self._domain_b_approvers.values()}
+        other_keys = {s.pubkey_hex.lower() for s in auth.signatures}
+        other_keys.update(k.lower() for k in (tx.classical_pubkey_hex, tx.pq_pubkey_hex) if k)
+        _require(not pins.intersection(other_keys), "domain_b_key_overlap")
+        challenge = secrets.token_hex(32)
+        txid, final_digest = _finalized_tx_evidence(raw_hex)
+        intent_bytes = quorum_intent_commitment_bytes(
+            intent_id=auth.intent_id, wallet_id=auth.wallet_id,
+            network=auth.network, action_kind=auth.action_kind,
+            issued_at_ms=auth.issued_at_ms, expires_at_ms=auth.expires_at_ms,
+            intent=auth.intent, policy_epoch=auth.policy_epoch,
+        )
+        expected = {
+            "wallet_id": auth.wallet_id,
+            "intent_id": auth.intent_id,
+            "request_id": tx.request_id,
+            "policy_epoch": auth.policy_epoch,
+            "nonce": tx.nonce,
+            "challenge": challenge,
+            "expires_at_ms": auth.expires_at_ms,
+            "bitcoin_txid": txid,
+            "finalized_sha256": final_digest,
+            "tx_commitment_hex": tx.canonical_message_bytes().hex(),
+            "intent_commitment_sha256": hashlib.sha256(intent_bytes).hexdigest(),
+        }
+        try:
+            response = self._domain_b.reserve_psbt_execution(
+                tx=tx, auth=auth, psbt=psbt, signed_psbt=signed_psbt,
+                raw_tx_hex=raw_hex, challenge=challenge,
+            )
+        except Exception as exc:
+            raise PSBTValidationError("domain_b_unavailable_or_ambiguous") from exc
+        _require(type(response) is dict and response.get("ok") is True,
+                 "domain_b_reservation_denied")
+        receipt = response.get("receipt")
+        # Compare canonical bytes, not Python equality (True == 1).
+        commitment = json.dumps(
+            ["ailee-psbt-domain-b-reservation/v1", expected],
+            sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        ).encode("ascii")
+        actual = json.dumps(
+            ["ailee-psbt-domain-b-reservation/v1", receipt],
+            sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        ).encode("ascii")
+        _require(hmac.compare_digest(actual, commitment), "domain_b_receipt_mismatch")
+        signatures = response.get("signatures")
+        _require(type(signatures) is list and len(signatures) <= len(self._domain_b_approvers),
+                 "invalid_domain_b_signatures")
+        verified = set()
+        for sig in signatures:
+            _require(type(sig) is dict, "invalid_domain_b_signature")
+            approver_id = sig.get("approver_id")
+            _require(type(approver_id) is str and approver_id not in verified,
+                     "duplicate_or_invalid_domain_b_approver")
+            pin = self._domain_b_approvers.get(approver_id)
+            _require(pin is not None and sig.get("algorithm") == pin.algorithm.value
+                     and sig.get("pubkey_hex") == pin.pubkey_hex
+                     and type(sig.get("signature_hex")) is str
+                     and _verify_asymmetric_signature(
+                         pin.algorithm, pin.pubkey_hex, commitment, sig["signature_hex"]
+                     ), "invalid_domain_b_signature")
+            verified.add(approver_id)
+        _require(len(verified) >= self._domain_b_min_quorum, "domain_b_quorum_not_met")
+        return hashlib.sha256(commitment).hexdigest()
 
     def check_runtime_dependencies(self) -> Tuple[bool, Tuple[str, ...]]:
         """Verify Rust and Node.js cross-runtime components are discoverable."""
@@ -742,8 +839,10 @@ class PSBTGovernanceAdapter:
                 )
                 self._assert_isolated_regtest_node()
 
-                # Sample after slow RPC and cross-runtime verification, so
-                # verification time counts against the signed validity window.
+                # Check clock availability before consuming the independent
+                # reservation; resample after Domain B before local commit.
+                _read_host_time_ms()
+                receipt_digest = self._reserve_domain_b(tx, auth, psbt, signed_psbt, raw_hex)
                 eval_time_ms = _read_host_time_ms()
                 decision = self._governor.evaluate(
                     tx, auth, current_time_ms=eval_time_ms
@@ -770,6 +869,7 @@ class PSBTGovernanceAdapter:
                     txid=original_txid,
                     policy_epoch=state.policy_epoch,
                     state_seq=after_state.state_seq,
+                    domain_b_receipt_sha256=receipt_digest,
                 )
 
         except PSBTValidationError as exc:

@@ -1033,6 +1033,7 @@ class DomainBProcessHandle:
         approvers: Sequence[Tuple[str, str]],
         min_quorum: Optional[int],
         policy_epoch: int,
+        psbt_execution_only: bool = False,
     ) -> Path:
         state_dir.mkdir(parents=True, exist_ok=True)
         cfg_path = state_dir / "init_config.json"
@@ -1043,6 +1044,8 @@ class DomainBProcessHandle:
                 if policy
                 else ["REGTEST"],
                 "policy_epoch": policy_epoch,
+                "psbt_execution_only": psbt_execution_only,
+                "max_age_ms": policy.max_age_ms if policy else 60_000,
                 "min_quorum": min_quorum if min_quorum is not None else len(approvers),
                 "max_spend_sats": policy.max_spend_sats if policy else 50_000_000,
                 "daily_velocity_limit_sats": policy.daily_velocity_limit_sats
@@ -1075,6 +1078,7 @@ class DomainBProcessHandle:
         min_quorum: Optional[int] = None,
         policy_epoch: int = 1,
         node_bin: Optional[str] = None,
+        psbt_execution_only: bool = False,
     ) -> DomainBProcessHandle:
         node = node_bin or shutil.which("node")
         if not node:
@@ -1089,6 +1093,7 @@ class DomainBProcessHandle:
             approvers=approvers,
             min_quorum=min_quorum,
             policy_epoch=policy_epoch,
+            psbt_execution_only=psbt_execution_only,
         )
         proc = subprocess.Popen(
             [
@@ -1129,6 +1134,7 @@ class DomainBProcessHandle:
         ),
         min_quorum: Optional[int] = None,
         policy_epoch: int = 1,
+        psbt_execution_only: bool = False,
         host: str = "127.0.0.1",
         port: int = 0,
         node_bin: Optional[str] = None,
@@ -1144,6 +1150,7 @@ class DomainBProcessHandle:
             approvers=approvers,
             min_quorum=min_quorum,
             policy_epoch=policy_epoch,
+            psbt_execution_only=psbt_execution_only,
         )
         env = dict(os.environ)
         env[AUTH_TOKEN_ENV_VAR] = tls_bundle.auth_token_hex
@@ -1274,6 +1281,38 @@ class DomainBProcessHandle:
             policy_epoch=policy_epoch,
         )
         return True, auth, "APPROVED"
+
+    def reserve_psbt_execution(
+        self, *, tx: WalletCandidateTx, auth: QuorumAuthenticatedIntent,
+        psbt: str, signed_psbt: str, raw_tx_hex: str, challenge: str,
+    ) -> Dict[str, Any]:
+        """Request a one-use reservation from a dedicated persistent Domain B."""
+        intent = auth.intent
+        return self._rpc({
+            "op": "reserve_psbt_execution",
+            "tx": _tx_to_json(tx),
+            "intent_id": auth.intent_id,
+            "wallet_id": auth.wallet_id,
+            "issued_at_ms": auth.issued_at_ms,
+            "expires_at_ms": auth.expires_at_ms,
+            "policy_epoch": auth.policy_epoch,
+            "intent": {
+                "request_id": intent.request_id,
+                "expected_recipient_address": intent.expected_recipient_address,
+                "expected_spend_sats": intent.expected_spend_sats,
+                "max_fee_sats": intent.max_fee_sats,
+                "owned_change_addresses": list(intent.owned_change_addresses),
+                "required_quorum_approvals": intent.required_quorum_approvals,
+                "environment_attested_clean": intent.environment_attested_clean,
+                "current_time_ms": intent.current_time_ms,
+                "expected_inputs_digest": intent.expected_inputs_digest,
+                "expected_outputs_digest": intent.expected_outputs_digest,
+            },
+            "psbt_base64": psbt,
+            "signed_psbt_base64": signed_psbt,
+            "raw_tx_hex": raw_tx_hex,
+            "challenge": challenge,
+        }, timeout_s=30.0)
 
     def request_policy_coauth(
         self,

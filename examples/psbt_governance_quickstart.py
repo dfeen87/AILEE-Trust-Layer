@@ -25,6 +25,7 @@ from typing import Any, Dict, Sequence, Tuple
 from ailee.domains.wallet_governance import (
     AsymmetricIntentApprover,
     CrossRuntimeVerifier,
+    DomainBProcessHandle,
     FileContinuityWitness,
     IntentApprovalAlgorithm,
     IntentRecord,
@@ -313,11 +314,20 @@ def run_quickstart_mock() -> Dict[str, Any]:
                 ]
             raise RuntimeError(f"Unexpected RPC method: {method}")
 
-        adapter = PSBTGovernanceAdapter(gov, mock_rpc, verifier=CrossRuntimeVerifier())
-        result = adapter.authorize(
-            signed_tx, auth, psbt_b64, psbt_b64
-        )
-        return result.to_dict()
+        # Local demo provisioning only; deployments pin Domain B public keys
+        # out-of-band and run the daemon in a separate trust domain.
+        with DomainBProcessHandle.start(
+            socket_path=root / "domain-b.sock", state_dir=root / "domain-b",
+            wallet_id="psbt-quickstart-wallet", policy=policy,
+            psbt_execution_only=True,
+        ) as domain_b:
+            adapter = PSBTGovernanceAdapter(
+                gov, mock_rpc, domain_b=domain_b,
+                domain_b_approvers=domain_b.registered_approvers(),
+                verifier=CrossRuntimeVerifier(),
+            )
+            result = adapter.authorize(signed_tx, auth, psbt_b64, psbt_b64)
+            return result.to_dict()
 
 
 def main() -> None:
