@@ -18,3 +18,7 @@ bitcoin = { version = "=0.32.7", default-features = false, features = ["std"] }
 [[bin]]
 name = "ailee-domain-c-schnorr-preview"
 path = "src/bin/ailee_domain_c_schnorr.rs"
+
+[[bin]]
+name = "ailee-domain-c-custody-preview"
+path = "src/bin/ailee_domain_c_custody.rs"
