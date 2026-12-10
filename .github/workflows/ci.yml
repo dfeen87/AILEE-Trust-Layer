@@ -312,7 +312,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install -e ".[dev]" "cryptography>=45.0.0" ecdsa
+          python -m pip install -e ".[dev]" "cryptography>=47.0.0" ecdsa
           python -m pip check
 
       - name: Build pure-Rust commitment & policy verifier
@@ -324,6 +324,7 @@ jobs:
       - name: Run Phase 5-6 wallet governance & kappa>=2 suites
         env:
           AILEE_REQUIRE_PSBT_RUNTIMES: '1'
+          AILEE_REQUIRE_DOMAIN_C_PQ: '1'
         run: >-
           PYTHONPATH=. python -m pytest -v
           tests/test_kappa2_multidomain_prototype.py
@@ -334,6 +335,7 @@ jobs:
           tests/test_wallet_psbt_transaction_binding.py
           tests/test_domain_c_descriptor.py
           tests/test_domain_c_receipt.py
+          tests/test_domain_c_authorization.py
           tests/test_phase5d_implementation_conformance.py
           tests/test_phase5e_implementation_trace.py
           tests/test_release_metadata.py
