@@ -315,6 +315,9 @@ pub(super) fn run(
 ) -> Result<(), &'static str> {
     let uid = private_directory(dir)?;
     let pins = fingerprint(enrollment_bytes);
+    if enrollment.fixture_cosign != enrollment.custody.is_some() {
+        return Err("fixture_requires_custody_binding");
+    }
     if enrollment.fixture_cosign && enrollment.ipc_client_key.is_none() {
         return Err("fixture_requires_authenticated_ipc");
     }
@@ -342,6 +345,7 @@ pub(super) fn run(
         if let Some(a) = &anchor {
             a.require_unbound()?;
         }
+        let _custody = if enrollment.fixture_cosign { Some(super::fixture::enrolled(enrollment)?) } else { None };
         let lock = create_private(&lock_path)?;
         lock.try_lock().map_err(|_| "state_lock_unavailable")?;
         lock.sync_all().map_err(|_| "lock_sync_failure")?;
@@ -461,10 +465,12 @@ pub(super) fn run(
             verify(enrollment, &request)?;
             // Only the fixed synthetic fixture can produce co-signature bytes.
             // Keep them private until durable consumption and final freshness.
-            let signed_psbt = psbt_hex
-                .as_deref()
-                .map(|hex| super::fixture::cosign(hex, r))
-                .transpose()?;
+            let custody = if psbt_hex.is_some() { Some(super::fixture::enrolled(enrollment)?) } else { None };
+            let signed_psbt = match (psbt_hex.as_deref(), custody.as_ref()) {
+                (Some(hex), Some(session)) => Some(super::fixture::cosign(hex, r, session)?),
+                (None, None) => None,
+                _ => return Err("missing_custody_session"),
+            };
             let end = current(&state)?;
             clock::progress(&now, &end)?;
             clock::challenge_current(&end, challenge.expires, challenge.expires_boot_ms)?;
@@ -504,6 +510,9 @@ pub(super) fn run(
             } else {
                 writeln!(output, "{{\"consumed\":true,\"authorization_granted\":false,\"signing_enabled\":false}}").map_err(|_| "release_write_failure")?;
             }
+            // Keep custody locked through authenticated response delivery.
+            output.flush().map_err(|_| "release_flush_failure")?;
+            drop(custody);
         }
         _ => return Err("unsupported_state_operation"),
     }

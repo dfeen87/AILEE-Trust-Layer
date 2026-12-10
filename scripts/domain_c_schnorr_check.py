@@ -17,13 +17,22 @@ from tests.test_domain_c_rust_boundary import _fixture
 from tests.test_domain_c_rust_psbt import _assemble, _entry, _psbt_fixture, _tagged
 
 
-def signed_fixture():
-    descriptor = build_domain_c_descriptor(KEYS[0], KEYS[1], KEYS[2:])
+def signed_fixture(roles=KEYS, enrolled=False, operator=None):
+    descriptor = build_domain_c_descriptor(roles[0], roles[1], roles[2:])
     script = bytes.fromhex(descriptor.script_pubkey_hex)
     op_leaf = bytes.fromhex(descriptor.operational_tapleaf_hash)
-    operator = PrivateKey.from_int(2)
+    operator = operator or PrivateKey.from_int(2)
     request, glob, ins, outs, commitments = _psbt_fixture()
     raw_tx = bytes.fromhex(_fixture()[0]["unsigned_tx_hex"])
+    request["role_keys"] = list(roles)
+    if enrolled:
+        tx = bytearray(raw_tx)
+        for i, start in enumerate((5, 46)):
+            tx[start:start + 32] = hashlib.sha256(b"ailee-domain-c-synthetic-outpoint/v1\x00" + bytes.fromhex(roles[0]) + bytes([i])).digest()[::-1]
+        raw_tx = bytes(tx)
+        glob = _entry(b"\x00", raw_tx)
+        commitments["unsigned_txid"] = hashlib.sha256(hashlib.sha256(raw_tx).digest()).digest()[::-1].hex()
+        commitments["sha_prevouts"] = hashlib.sha256(raw_tx[5:41] + raw_tx[46:82]).hexdigest()
     # Independent BIP341/342 message using Python hashlib and struct.
     # The transaction fixture has two inputs and two outputs.
     commitments["sha_scriptpubkeys"] = hashlib.sha256((b"\x22" + script) * 2).hexdigest()
@@ -39,9 +48,10 @@ def signed_fixture():
                   b"\x02" + struct.pack("<I", i) + op_leaf + b"\x00" + b"\xff" * 4)
         sighash = _tagged(b"TapSighash", common)
         sig = operator.sign_schnorr(sighash, aux_randomness=bytes(32))
-        ins[i][2] = _entry(b"\x14" + bytes.fromhex(KEYS[1]) + op_leaf, sig)
+        ins[i][2] = _entry(b"\x14" + bytes.fromhex(roles[1]) + op_leaf, sig)
         ins[i][3] = _entry(b"\x15" + bytes.fromhex(descriptor.operational_control_block_hex),
                           bytes.fromhex(descriptor.operational_script_hex) + b"\xc0")
+        ins[i][5] = _entry(b"\x18", bytes.fromhex(descriptor.merkle_root))
 
     return request, glob, ins, outs, commitments, raw_tx, script
 

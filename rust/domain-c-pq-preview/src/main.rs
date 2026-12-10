@@ -9,6 +9,10 @@ mod operator;
 mod fixture;
 
 #[cfg(target_os = "linux")]
+#[allow(dead_code)] // Shared with the separate provisioning executable.
+mod custody_shared;
+
+#[cfg(target_os = "linux")]
 mod state;
 
 #[cfg(target_os = "linux")]
@@ -55,6 +59,16 @@ struct Enrollment {
     ipc_client_key: Option<String>,
     #[serde(default)]
     ipc_server_key: Option<String>,
+    #[serde(default)]
+    custody: Option<CustodyBinding>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CustodyBinding {
+    config_path: String,
+    directory: String,
+    manifest_sha256: String,
 }
 
 #[derive(Deserialize)]
@@ -324,7 +338,7 @@ fn run() -> Result<(), &'static str> {
             return Err("unsupported_state_platform");
         }
     }
-    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign || enrollment.ipc_client_key.is_some() || enrollment.ipc_server_key.is_some() {
+    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign || enrollment.ipc_client_key.is_some() || enrollment.ipc_server_key.is_some() || enrollment.custody.is_some() {
         return Err("stateful_enrollment_requires_state");
     }
     let request: Request = serde_json::from_slice(&bounded_read(io::stdin(), MAX_REQUEST)?)

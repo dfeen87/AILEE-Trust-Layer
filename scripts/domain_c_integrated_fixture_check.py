@@ -12,7 +12,7 @@ import tempfile
 import time
 from threading import Barrier
 
-from coincurve import PublicKeyXOnly
+from coincurve import PrivateKey, PublicKeyXOnly
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, NoEncryption
 
@@ -106,6 +106,39 @@ def main():
         def exchange(*args, **kwargs):
             return ipc_exchange(*args, server_key_path=server_key_path, **kwargs)
 
+        # Native custody owns the generated enforcer scalar. The harness
+        # creates independent ephemeral operator and recovery keys.
+        operator_key = PrivateKey()
+        recovery = [PrivateKey().public_key_xonly.format().hex() for _ in range(3)]
+        custody_dir = root / "custody"
+        custody_dir.mkdir(mode=0o700)
+        custody_config = root / "custody-config.json"
+        custody_config.write_bytes(canonical({
+            "network": "regtest", "wallet_id": pins["wallet_id"],
+            "policy_epoch": pins["policy_epoch"],
+            "policy_commitment_sha256": pins["policy_commitment_sha256"],
+            "operator_key": operator_key.public_key_xonly.format().hex(),
+            "recovery_keys": recovery,
+            **{k: pins[k] for k in ("reservation_keys", "policy_key", "chain_key", "runtime_key", "quorum")},
+        }))
+        custody_config.chmod(0o600)
+        custody_exe = Path(exe).resolve().with_name("ailee-domain-c-custody-preview")
+        provision = subprocess.run([str(custody_exe), str(custody_config), str(custody_dir), "provision"],
+                                   text=True, capture_output=True, timeout=20)
+        assert provision.returncode == 0, provision.stderr
+        manifest = json.loads(provision.stdout)
+        roles = manifest["role_keys"]
+        assert roles[0] != KEYS[0]
+        base, glob, ins, outs, commitments, tx, script = signed_fixture(roles, True, operator_key)
+        for field in ("descriptor_sha256", "operational_tapleaf_hash", "domain_c_key_id"):
+            pins[field] = manifest[field]
+            base["receipt"][field] = manifest[field]
+        base["receipt"]["intent_commitment_sha256"] = local_commitment("intent", intent)
+        base["receipt"]["policy_commitment_sha256"] = pins["policy_commitment_sha256"]
+        leaf = bytes.fromhex(base["receipt"]["operational_tapleaf_hash"])
+        psbt = _assemble(glob, ins, outs)
+        pins["custody"] = {"config_path": str(custody_config), "directory": str(custody_dir),
+                           "manifest_sha256": hashlib.sha256((custody_dir / "enrollment.json").read_bytes()).hexdigest()}
         enrollment = root / "enrollment.json"
         anchor = root / "anchor"
         anchor.mkdir(mode=0o700)
@@ -117,7 +150,10 @@ def main():
         state = root / "state"
         state.mkdir(mode=0o700)
         source = _fixture()[0]["prevouts"]
-        unspent = [{**row, "script_pubkey_hex": script.hex()} for row in source]
+        unspent = [{**row, "script_pubkey_hex": script.hex(),
+                    "txid": hashlib.sha256(b"ailee-domain-c-synthetic-outpoint/v1\x00" +
+                                            bytes.fromhex(roles[0]) + bytes([i])).hexdigest()}
+                   for i, row in enumerate(source)]
         role_files = {}
         role_names = ("policy", "chain", "runtime")
         source_keys = {role: MLDSA65PrivateKey.generate() for role in role_names}
@@ -146,7 +182,8 @@ def main():
                             "offline_fixture_only": True},
             }[role]
             return {"fixture_only": True, "role": role, "source_keys": dict(source_pubs),
-                    "ipc_client_key": pins["ipc_client_key"], "pins": {k: pins[k] for k in (
+                    "ipc_client_key": pins["ipc_client_key"], "ipc_server_key": pins["ipc_server_key"],
+                    "role_keys": list(roles), "pins": {k: pins[k] for k in (
                 "wallet_id", "descriptor_sha256", "operational_tapleaf_hash",
                 "domain_c_key_id", "policy_commitment_sha256", "policy_epoch")},
                 "enrollment": {k: pins[k] for k in (
@@ -208,8 +245,8 @@ def main():
             assert not report["authorization_granted"]
             signed = parse_maps(bytes.fromhex(report["signed_psbt_hex"]))
             original = parse_maps(psbt)
-            pub = PublicKeyXOnly(bytes.fromhex(KEYS[0]))
-            sig_key = b"\x14" + bytes.fromhex(KEYS[0]) + leaf
+            pub = PublicKeyXOnly(bytes.fromhex(roles[0]))
+            sig_key = b"\x14" + bytes.fromhex(roles[0]) + leaf
             for i in range(2):
                 sig = signed[i + 1].pop(sig_key)
                 assert len(sig) == 64
@@ -333,6 +370,19 @@ def main():
         bad["psbt_hex"] = _assemble(glob, changed, outs).hex()
         denied(invoke("fixture_cosign", bad))
         denied(invoke("consume", req["authorization"]))
+        # The legitimate request remains usable after custody-file denial.
+        before_custody = snapshot()
+        secret_path = custody_dir / "enforcer.key"
+        secret_path.chmod(0o644)
+        denied(invoke("fixture_cosign", req))
+        secret_path.chmod(0o600)
+        assert snapshot() == before_custody
+        original_manifest = (custody_dir / "enrollment.json").read_bytes()
+        (custody_dir / "enrollment.json").write_bytes(original_manifest + b" ")
+        denied(invoke("fixture_cosign", req))
+        (custody_dir / "enrollment.json").write_bytes(original_manifest)
+        assert snapshot() == before_custody
+        print("enrolled custody permission and manifest substitution denied")
         old_state = (state / "state.json").read_bytes()
         report = positive(invoke("fixture_cosign", req))
         current_state = (state / "state.json").read_bytes()

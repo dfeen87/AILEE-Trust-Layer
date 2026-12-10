@@ -89,7 +89,7 @@ def _tagged(tag, data):
     return hashlib.sha256(h + h + data).digest()
 
 
-def _inspect(psbt_hex, receipt):
+def _inspect(psbt_hex, receipt, roles):
     """Independent Python reconstruction; every supported input is governed."""
     _require(type(psbt_hex) is str and 0 < len(psbt_hex) <= 200_000
              and len(psbt_hex) % 2 == 0, "invalid_psbt_size")
@@ -124,10 +124,10 @@ def _inspect(psbt_hex, receipt):
     serialized_outputs = tx[start:r.pos]
     locktime = r.take(4)
     r.end()
-    descriptor = build_domain_c_descriptor(FIXTURE_KEYS[0], FIXTURE_KEYS[1], FIXTURE_KEYS[2:])
+    descriptor = build_domain_c_descriptor(roles[0], roles[1], roles[2:])
     expected_script = bytes.fromhex(descriptor.script_pubkey_hex)
     leaf = bytes.fromhex(descriptor.operational_tapleaf_hash)
-    sig_key = b"\x14" + bytes.fromhex(FIXTURE_KEYS[1]) + leaf
+    sig_key = b"\x14" + bytes.fromhex(roles[1]) + leaf
     control_key = b"\x15" + bytes.fromhex(descriptor.operational_control_block_hex)
     prevouts, amounts, scripts, signatures = [], [], [], []
     for point in points:
@@ -167,17 +167,20 @@ def _inspect(psbt_hex, receipt):
         "sha_sequences": _sha(b"".join(sequences)),
         "sha_outputs": _sha(serialized_outputs),
     }
-    _require(commitments["unsigned_txid"] == FIXTURE_TXID
+    expected_points = [(_sha(b"ailee-domain-c-synthetic-outpoint/v1\x00"
+                            + bytes.fromhex(roles[0]) + bytes([i])), vout)
+                       for i, vout in enumerate((3, 7))]
+    _require([(p["txid"], p["vout"]) for p in prevouts] == expected_points
              and [p["amount_sats"] for p in prevouts] == [120_000, 90_000],
-             "not_fixed_fixture")
+             "not_enrollment_synthetic_outpoints")
     _require(all(receipt[k] == v for k, v in commitments.items()), "receipt_binding_mismatch")
     _require(receipt["descriptor_sha256"] == descriptor.descriptor_sha256
              and receipt["operational_tapleaf_hash"] == descriptor.operational_tapleaf_hash
-             and receipt["domain_c_key_id"] == _sha(bytes.fromhex(FIXTURE_KEYS[0])),
+             and receipt["domain_c_key_id"] == _sha(bytes.fromhex(roles[0])),
              "descriptor_binding_mismatch")
     # Independent BIP341/342 script-path digest reconstruction, no annex.
     from coincurve import PublicKeyXOnly
-    key = PublicKeyXOnly(bytes.fromhex(FIXTURE_KEYS[1]))
+    key = PublicKeyXOnly(bytes.fromhex(roles[1]))
     common = (b"\x00\x00" + version + locktime + b"".join(
         bytes.fromhex(commitments[k]) for k in ("sha_prevouts", "sha_amounts",
             "sha_scriptpubkeys", "sha_sequences", "sha_outputs")) + b"\x02")
@@ -195,7 +198,7 @@ def _clock():
 def produce(role, config, source_envelope, private_key, request):
     """Produce one affirmative fixture attestation only after local checks."""
     _require(role in ("policy", "chain", "runtime"), "unsupported_role")
-    _shape(config, "fixture_only role pins enrollment source_keys ipc_client_key")
+    _shape(config, "fixture_only role pins enrollment source_keys ipc_client_key ipc_server_key role_keys")
     _require(config["role"] == role, "wrong_config_role")
     _require(config["fixture_only"] is True, "fixture_scope_required")
     _shape(request, "psbt_hex receipt approvals")
@@ -214,7 +217,7 @@ def produce(role, config, source_envelope, private_key, request):
     source_keys = config["source_keys"]
     _shape(source_keys, "policy chain runtime")
     all_keys = (*enrollment.reservation_keys, enrollment.policy_key, enrollment.chain_key,
-                enrollment.runtime_key, config["ipc_client_key"], *source_keys.values())
+                enrollment.runtime_key, config["ipc_client_key"], config["ipc_server_key"], *source_keys.values())
     _require(len({pq_key_id(k) for k in all_keys}) == len(all_keys),
              "overlapping_source_or_authority_key")
     local, source_time = verify_snapshot(role, config, source_envelope, message, start)
@@ -235,7 +238,9 @@ def produce(role, config, source_envelope, private_key, request):
         signer = _verify(PQApproval(**item), message, allowed, keys)
         _require(signer not in seen, "duplicate_approval")
         seen.add(signer)
-    commitments, prevouts, outputs, fee = _inspect(request["psbt_hex"], receipt)
+    roles = config["role_keys"]
+    _require(type(roles) is list and len(roles) == 5, "invalid_enrolled_roles")
+    commitments, prevouts, outputs, fee = _inspect(request["psbt_hex"], receipt, roles)
     if role == "policy":
         _shape(local, "intent policy contained")
         _require(local["contained"] is False, "contained")
@@ -285,7 +290,7 @@ def produce(role, config, source_envelope, private_key, request):
         _require(_sha(path.read_bytes()) == local["verifier_sha256"], "verifier_digest_mismatch")
         result = subprocess.run([str(path)], input=json.dumps({
             "operation": "inspect_psbt", "psbt_hex": request["psbt_hex"],
-            "role_keys": list(FIXTURE_KEYS), "receipt": receipt}),
+            "role_keys": roles, "receipt": receipt}),
             text=True, capture_output=True, timeout=10, check=False)
         _require(result.returncode == 0 and len(result.stdout) <= 8192, "runtime_verification_failed")
         report = json.loads(result.stdout)

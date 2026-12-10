@@ -45,3 +45,35 @@ manifest substitution, permissions, symlinks, hardlinks, configuration
 changes and interrupted/missing state. The controlled harness reads the
 ephemeral key only to independently verify the public binding; the native
 binary has no export operation. No actual funds or live consensus tests.
+
+## Enrolled synthetic signer integration
+
+The integrated signer now uses the same native custody implementation as
+the provisioning executable. The trusted enrollment pins the absolute
+config and custody paths and the SHA-256 of the exact canonical manifest.
+The custody loader holds its exclusive lock, checks private file properties,
+reconstructs the manifest from the secret and validated regtest config,
+and compares wallet, policy, quorum, authorities, descriptor, leaf and key
+identity against Domain C enrollment. The custody lock remains held through
+response flush. Missing, changed or insecure custody fails closed. The old
+public scalar is not accepted by the integrated release path. Public golden
+vectors remain in the verifier-only tests.
+
+The integrated qualification generates a fresh enforcer key via native
+custody, and ephemeral operator and recovery keys independently. Both
+synthetic input transaction identifiers are derived from a domain-separated
+hash of the enrolled enforcer public key and input index. The signer and
+Python evidence producer independently enforce those identifiers, vouts
+3 and 7 and fixed fixture amounts. These are synthetic outpoints, not
+observed UTXOs. The transaction and descriptor differ across enrollments.
+The evidence configuration binds the role keys and both IPC public keys.
+Existing signature, continuity and adversarial checks remain in force.
+Additional tests deny insecure secret permissions and modified manifest
+without changing durable authorization state.
+
+This is a restricted regtest-profile synthetic experiment, NOT a live
+regtest spend or a network-enforced restriction on Schnorr signatures.
+Actual Bitcoin Core funding and independently observed UTXOs remain
+separate prerequisites. Plaintext software custody, trusted local UID,
+filesystem and supervisor remain assumptions. No mainnet integration,
+general signing API, automatic migration or real-funds authorization.

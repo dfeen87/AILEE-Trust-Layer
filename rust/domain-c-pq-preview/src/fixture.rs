@@ -1,24 +1,16 @@
-//! Test-only co-signing of one fixed, never-funded synthetic transaction.
-//! The scalar is public. No key loading, real custody or general signing API.
-use super::{boundary, decode_hex, fingerprint, operator, receipt::Receipt, Request};
+//! Test-only co-signing using a locally enrolled key and derived synthetic outpoints.
+//! No live-chain or general signing API.
+use super::{boundary, custody_shared, decode_hex, fingerprint, operator, receipt::Receipt, Enrollment, Request};
 use bitcoin::hashes::Hash;
 use bitcoin::psbt::Psbt;
-use bitcoin::secp256k1::{Keypair, Message, Secp256k1, SecretKey};
+use bitcoin::secp256k1::{Keypair, Message, Secp256k1};
 use bitcoin::sighash::{Prevouts, SighashCache, TapSighashType};
 use bitcoin::taproot::{LeafVersion, Signature, TapLeafHash};
 use bitcoin::{ScriptBuf, TxOut};
 use serde::Deserialize;
 use std::fs::File;
 use std::io::Read;
-
-const TXID: &str = "391a0e156d2f4f47c5790ecd6af74d97729f9824a7675a7114a7ed9fd37c7684";
-const KEYS: [&str; 5] = [
-    "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-    "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
-    "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
-    "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
-    "2f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
-];
+use std::path::Path;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,12 +19,38 @@ pub(super) struct FixtureRequest {
     pub(super) psbt_hex: String,
 }
 
-pub(super) fn cosign(psbt_hex: &str, receipt: &Receipt) -> Result<String, &'static str> {
-    let roles = KEYS.map(str::to_owned);
-    if receipt.unsigned_txid != TXID
-        || receipt.domain_c_key_id != fingerprint(&decode_hex(KEYS[0], 32)?)
+pub(super) fn enrolled(e: &Enrollment) -> Result<custody_shared::Session, &'static str> {
+    let binding = e.custody.as_ref().ok_or("missing_custody_binding")?;
+    decode_hex(&binding.manifest_sha256, 32)?;
+    let session = custody_shared::open_session(Path::new(&binding.config_path), Path::new(&binding.directory))?;
+    let c = &session.config;
+    let m = &session.manifest;
+    if session.manifest_sha256 != binding.manifest_sha256
+        || c.wallet_id != e.wallet_id || c.policy_epoch != e.policy_epoch
+        || c.policy_commitment_sha256 != e.policy_commitment_sha256
+        || c.reservation_keys != e.reservation_keys || c.quorum != e.quorum
+        || c.policy_key != e.policy_key || c.chain_key != e.chain_key || c.runtime_key != e.runtime_key
+        || m.descriptor_sha256 != e.descriptor_sha256
+        || m.operational_tapleaf_hash != e.operational_tapleaf_hash
+        || m.domain_c_key_id != e.domain_c_key_id
     {
-        return Err("not_fixed_synthetic_fixture");
+        return Err("custody_enrollment_mismatch");
+    }
+    Ok(session)
+}
+
+// These derived identifiers are synthetic, not chain observations.
+fn synthetic_txid(key: &str, index: u8) -> Result<String, &'static str> {
+    let mut bytes = b"ailee-domain-c-synthetic-outpoint/v1\0".to_vec();
+    bytes.extend(decode_hex(key, 32)?);
+    bytes.push(index);
+    Ok(fingerprint(&bytes))
+}
+
+pub(super) fn cosign(psbt_hex: &str, receipt: &Receipt, custody: &custody_shared::Session) -> Result<String, &'static str> {
+    let roles = custody.manifest.role_keys.clone();
+    if receipt.domain_c_key_id != custody.manifest.domain_c_key_id {
+        return Err("custody_receipt_mismatch");
     }
     boundary::inspect_psbt(psbt_hex, &roles, receipt)?;
     operator::verify_operator(psbt_hex, &roles)?;
@@ -43,26 +61,32 @@ pub(super) fn cosign(psbt_hex: &str, receipt: &Receipt) -> Result<String, &'stat
         .iter()
         .map(|input| input.witness_utxo.clone().ok_or("missing_witness_utxo"))
         .collect::<Result<_, _>>()?;
+    if psbt.unsigned_tx.input.len() != 2 {
+        return Err("synthetic_input_count");
+    }
+    for (i, input) in psbt.unsigned_tx.input.iter().enumerate() {
+        if input.previous_output.txid.to_string() != synthetic_txid(&roles[0], i as u8)?
+            || input.previous_output.vout != [3, 7][i]
+        {
+            return Err("not_enrollment_synthetic_outpoint");
+        }
+    }
     if prevouts.len() != 2
         || prevouts[0].value.to_sat() != 120_000
         || prevouts[1].value.to_sat() != 90_000
     {
         return Err("not_fixed_fixture_prevout_amounts");
     }
-    // Public scalar 1, corresponding to the known fixture key G.
-    let mut scalar = [0u8; 32];
-    scalar[31] = 1;
     let secp = Secp256k1::new();
-    let secret = SecretKey::from_slice(&scalar).map_err(|_| "fixture_key_failure")?;
-    let keypair = Keypair::from_secret_key(&secp, &secret);
+    let keypair = Keypair::from_secret_key(&secp, &custody.secret);
     let (key, _) = keypair.x_only_public_key();
-    if key.to_string() != KEYS[0] {
-        return Err("fixture_key_mismatch");
+    if key.to_string() != roles[0] {
+        return Err("custody_key_mismatch");
     }
     let mut operational = vec![0x20];
     operational.extend(key.serialize());
     operational.extend([0xad, 0x20]);
-    operational.extend(decode_hex(KEYS[1], 32)?);
+    operational.extend(decode_hex(&roles[1], 32)?);
     operational.push(0xac);
     let leaf = TapLeafHash::from_script(
         &ScriptBuf::from_bytes(operational),
