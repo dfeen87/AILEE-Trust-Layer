@@ -17,6 +17,7 @@ on:
       - 'scripts/domain_c_pq_preview_check.py'
       - 'scripts/domain_c_rust_state_check.py'
       - 'scripts/domain_c_custody_check.py'
+      - 'scripts/domain_c_continuity_check.py'
       - 'ailee/domains/wallet_governance/domain_c_receipt.py'
       - 'tests/test_domain_c_receipt.py'
       - '.github/workflows/domain-c-pq-preview.yml'
@@ -36,6 +37,7 @@ on:
       - 'scripts/domain_c_pq_preview_check.py'
       - 'scripts/domain_c_rust_state_check.py'
       - 'scripts/domain_c_custody_check.py'
+      - 'scripts/domain_c_continuity_check.py'
       - 'ailee/domains/wallet_governance/domain_c_receipt.py'
       - 'tests/test_domain_c_receipt.py'
       - '.github/workflows/domain-c-pq-preview.yml'
@@ -85,3 +87,5 @@ jobs:
         run: PYTHONPATH=. python scripts/domain_c_integrated_fixture_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview rust/domain-c-pq-preview/target/debug/ailee-domain-c-schnorr-preview
       - name: Verify native signer enrollment and local custody
         run: PYTHONPATH=. python scripts/domain_c_custody_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-custody-preview
+      - name: Verify dual-store continuity and rollback rejection
+        run: PYTHONPATH=. python scripts/domain_c_continuity_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview

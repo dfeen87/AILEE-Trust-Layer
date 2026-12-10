@@ -7,6 +7,10 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
+#[path = "continuity.rs"]
+mod continuity;
+pub(super) use continuity::init_anchor;
+
 const MAX_STATE_BYTES: usize = 2_097_152;
 const MAX_CHALLENGES: usize = 4096;
 const CHALLENGE_TTL_MS: u64 = 60_000;
@@ -94,7 +98,12 @@ fn create_private(path: &Path) -> Result<File, &'static str> {
         .map_err(|_| "state_create_failure")
 }
 
-fn write_state(dir: &Path, state: State) -> Result<(), &'static str> {
+fn write_state(
+    dir: &Path,
+    state: State,
+    anchor: &mut Option<continuity::Session>,
+) -> Result<(), &'static str> {
+    let next = anchor.as_ref().map(|a| a.next(&state)).transpose()?;
     let checksum = digest(&state)?;
     let bytes = serde_json::to_vec(&Envelope { state, checksum })
         .map_err(|_| "state_encoding_failure")?;
@@ -108,7 +117,11 @@ fn write_state(dir: &Path, state: State) -> Result<(), &'static str> {
         .map_err(|_| "state_write_failure")?;
     drop(file);
     fs::rename(&pending, dir.join(STATE)).map_err(|_| "state_rename_failure")?;
-    sync_directory(dir)
+    sync_directory(dir)?;
+    if let (Some(anchor), Some(next)) = (anchor, next) {
+        anchor.commit(next)?;
+    }
+    Ok(())
 }
 
 fn validate(state: &State, pins: &str) -> Result<(), &'static str> {
@@ -201,14 +214,26 @@ pub(super) fn run(
     operation: &str,
     enrollment: &Enrollment,
     enrollment_bytes: &[u8],
+    anchor_dir: Option<&Path>,
 ) -> Result<(), &'static str> {
     let uid = private_directory(dir)?;
     let pins = fingerprint(enrollment_bytes);
+    if enrollment.fixture_cosign && enrollment.continuity_anchor_id.is_none() {
+        return Err("fixture_requires_continuity_anchor");
+    }
+    let mut anchor = match (&enrollment.continuity_anchor_id, anchor_dir) {
+        (Some(id), Some(path)) => Some(continuity::Session::open(path, dir, id)?),
+        (None, None) => None,
+        _ => return Err("continuity_anchor_required_or_unexpected"),
+    };
     let lock_path = dir.join(LOCK);
     if operation == "provision" {
         // Administrative operation, not an operator RPC. Never auto-provision.
         if !absent(&dir.join(STATE))? || !absent(&dir.join(PENDING))? {
             return Err("state_already_exists");
+        }
+        if let Some(a) = &anchor {
+            a.require_unbound()?;
         }
         let lock = create_private(&lock_path)?;
         lock.try_lock().map_err(|_| "state_lock_unavailable")?;
@@ -225,6 +250,7 @@ pub(super) fn run(
                 challenges: BTreeMap::new(),
                 consumed: BTreeMap::new(),
             },
+            &mut anchor,
         )?;
         println!("{{\"provisioned\":true,\"signing_enabled\":false}}");
         return Ok(());
@@ -240,12 +266,15 @@ pub(super) fn run(
     // Contention returns no successful result; no automatic retry.
     lock.try_lock().map_err(|_| "state_busy")?;
     let mut state = read_state(dir, uid, &pins)?;
+    if let Some(a) = &anchor {
+        a.require_match(&state)?;
+    }
     match operation {
         "contain" => {
             if !state.contained {
                 state.contained = true;
                 advance(&mut state)?;
-                write_state(dir, state)?;
+                write_state(dir, state, &mut anchor)?;
             }
             println!("{{\"contained\":true,\"signing_enabled\":false}}");
         }
@@ -268,7 +297,7 @@ pub(super) fn run(
             );
             state.high_water = now;
             advance(&mut state)?;
-            write_state(dir, state)?;
+            write_state(dir, state, &mut anchor)?;
             println!("{{\"challenge\":\"{challenge}\",\"signing_enabled\":false}}");
         }
         "consume" | "fixture_cosign" => {
@@ -329,7 +358,7 @@ pub(super) fn run(
             );
             state.high_water = end;
             advance(&mut state)?;
-            write_state(dir, state)?;
+            write_state(dir, state, &mut anchor)?;
             if let Some(signed) = signed_psbt {
                 let release = clock_ms()?;
                 if release < end || release >= challenge_expiry {

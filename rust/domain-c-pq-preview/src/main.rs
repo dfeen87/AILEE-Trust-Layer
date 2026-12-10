@@ -43,6 +43,8 @@ struct Enrollment {
     runtime_key: String,
     #[serde(default)]
     fixture_cosign: bool,
+    #[serde(default)]
+    continuity_anchor_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -231,6 +233,19 @@ fn run() -> Result<(), &'static str> {
     // Path selected by trusted test harness; never an operator IPC field.
     let mut args = std::env::args_os().skip(1);
     let path = args.next().ok_or("missing_enrollment_path")?;
+    if path == "--anchor-init" {
+        let directory = args.next().ok_or("missing_anchor_directory")?;
+        if args.next().is_some() {
+            return Err("unexpected_arguments");
+        }
+        #[cfg(target_os = "linux")]
+        return state::init_anchor(std::path::Path::new(&directory));
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = directory;
+            return Err("unsupported_state_platform");
+        }
+    }
     if path == "--inspect" {
         if args.next().is_some() {
             return Err("unexpected_arguments");
@@ -243,6 +258,7 @@ fn run() -> Result<(), &'static str> {
         serde_json::from_slice(&enrollment_bytes).map_err(|_| "invalid_enrollment")?;
     if let Some(directory) = args.next() {
         let operation = args.next().ok_or("missing_state_operation")?;
+        let anchor = args.next();
         if args.next().is_some() {
             return Err("unexpected_arguments");
         }
@@ -252,12 +268,16 @@ fn run() -> Result<(), &'static str> {
             operation.to_str().ok_or("invalid_operation")?,
             &enrollment,
             &enrollment_bytes,
+            anchor.as_deref().map(std::path::Path::new),
         );
         #[cfg(not(target_os = "linux"))]
         {
-            let _ = (directory, operation);
+            let _ = (directory, operation, anchor);
             return Err("unsupported_state_platform");
         }
+    }
+    if enrollment.continuity_anchor_id.is_some() || enrollment.fixture_cosign {
+        return Err("stateful_enrollment_requires_state");
     }
     let request: Request = serde_json::from_slice(&bounded_read(io::stdin(), MAX_REQUEST)?)
         .map_err(|_| "invalid_request")?;

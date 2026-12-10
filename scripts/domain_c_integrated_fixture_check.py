@@ -84,6 +84,12 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         enrollment = root / "enrollment.json"
+        anchor = root / "anchor"
+        anchor.mkdir(mode=0o700)
+        init = subprocess.run([exe, "--anchor-init", str(anchor)], text=True,
+                              capture_output=True, timeout=20)
+        assert init.returncode == 0, init.stderr
+        pins["continuity_anchor_id"] = json.loads(init.stdout)["anchor_id"]
         enrollment.write_text(json.dumps(pins), encoding="utf-8")
         state = root / "state"
         state.mkdir(mode=0o700)
@@ -124,7 +130,7 @@ def main():
                                   timeout=20)
 
         def invoke(op, payload=None):
-            return subprocess.run([exe, str(enrollment), str(state), op],
+            return subprocess.run([exe, str(enrollment), str(state), op, str(anchor)],
                                   input=json.dumps(payload) if payload is not None else "",
                                   text=True, capture_output=True, timeout=20)
 
@@ -189,7 +195,13 @@ def main():
         bad["psbt_hex"] = _assemble(glob, changed, outs).hex()
         denied(invoke("fixture_cosign", bad))
         denied(invoke("consume", req["authorization"]))
+        old_state = (state / "state.json").read_bytes()
         report = positive(invoke("fixture_cosign", req))
+        current_state = (state / "state.json").read_bytes()
+        (state / "state.json").write_bytes(old_state)
+        denied(invoke("fixture_cosign", req))
+        (state / "state.json").write_bytes(current_state)
+        print("restored pre-release snapshot cannot re-release fixture signatures")
         assert report["fixture_only"] and report["fixture_signature_released"]
         assert report["consumed"] and not report["signing_enabled"]
         assert not report["authorization_granted"]
@@ -216,8 +228,14 @@ def main():
         assert all(not r.stdout for r in results if r.returncode)
         denied(invoke("fixture_cosign", req2))
         req3 = request(3)
+        before_contain = (state / "state.json").read_bytes()
         positive(invoke("contain"))
         denied(invoke("fixture_cosign", req3))
+        after_contain = (state / "state.json").read_bytes()
+        (state / "state.json").write_bytes(before_contain)
+        denied(invoke("fixture_cosign", req3))
+        (state / "state.json").write_bytes(after_contain)
+        print("restored pre-containment snapshot cannot release fixture signatures")
         print("forgery, replay, concurrency, containment and disabled bypass controls passed")
 
 
