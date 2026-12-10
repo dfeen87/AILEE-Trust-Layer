@@ -44,11 +44,16 @@ impl Drop for SocketCleanup {
 struct DeadlineStream {
     socket: UnixStream,
     deadline: Instant,
+    clock_start: super::clock::Sample,
 }
 
 impl DeadlineStream {
     fn remaining(&self) -> io::Result<Duration> {
-        let left = self.deadline.saturating_duration_since(Instant::now());
+        let now = super::clock::sample().map_err(io::Error::other)?;
+        super::clock::progress(&self.clock_start, &now).map_err(io::Error::other)?;
+        let elapsed = Duration::from_millis(now.boot_ms - self.clock_start.boot_ms);
+        let left = self.deadline.saturating_duration_since(Instant::now())
+            .min(SESSION_TIMEOUT.saturating_sub(elapsed));
         if left.is_zero() {
             return Err(io::Error::new(io::ErrorKind::TimedOut, "session_timeout"));
         }
@@ -126,6 +131,7 @@ pub(super) fn serve_once(
     let mut stream = DeadlineStream {
         socket,
         deadline: Instant::now() + SESSION_TIMEOUT,
+        clock_start: super::clock::sample()?,
     };
     let mut nonce = [0u8; 32];
     File::open("/dev/urandom")
