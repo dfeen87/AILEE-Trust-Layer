@@ -156,7 +156,12 @@ def main():
                         details["block_hash"] = block_hash
                     else:
                         assert rpc("getblockcount") == height and rpc("getbestblockhash") == tip
-                        assert "TestBlockValidity" in result.stderr or "block validation" in result.stderr.lower(), result.stderr
+                        # Core 28.1 uses testBlockValidity (lowercase t).
+                        # Require the actual RPC verification error and diagnostic,
+                        # not merely a failed CLI process or transport error.
+                        diagnostic = result.stderr.lower()
+                        assert "error code: -25" in diagnostic.splitlines(), result.stderr
+                        assert "testblockvalidity failed:" in diagnostic, result.stderr
                         details["block_rejection"] = result.stderr.strip()[:500]
                     assert rpc("getrawmempool") == []
                     record(label, **details)
