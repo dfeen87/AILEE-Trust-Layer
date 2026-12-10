@@ -15,6 +15,10 @@ on:
       - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_wheel_lock.py'
       - 'scripts/domain_c_clean_build_check.py'
+      - 'scripts/domain_c_clean_install_check.py'
+      - 'ailee/domains/wallet_governance/domain_c_installation.py'
+      - 'setup.py'
+      - 'MANIFEST.in'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_source.py'
@@ -42,6 +46,10 @@ on:
       - 'scripts/domain_c_dependency_provenance.py'
       - 'scripts/domain_c_wheel_lock.py'
       - 'scripts/domain_c_clean_build_check.py'
+      - 'scripts/domain_c_clean_install_check.py'
+      - 'ailee/domains/wallet_governance/domain_c_installation.py'
+      - 'setup.py'
+      - 'MANIFEST.in'
       - 'scripts/domain_c_evidence_fixture.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_producer.py'
       - 'ailee/domains/wallet_governance/domain_c_evidence_source.py'
@@ -62,7 +70,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -109,7 +117,7 @@ jobs:
           "$RUNNER_TEMP/domain-c-venv/bin/python" -m pip freeze --all > rust/domain-c-pq-preview/python-installed.txt
           echo "$RUNNER_TEMP/domain-c-venv/bin" >> "$GITHUB_PATH"
       - name: Compare two independent clean release build invocations
-        run: python scripts/domain_c_clean_build_check.py rust/domain-c-pq-preview
+        run: python scripts/domain_c_clean_build_check.py rust/domain-c-pq-preview "$RUNNER_TEMP/domain-c-release"
       - name: Verify real ML-DSA signatures and adversarial controls
         run: PYTHONPATH=. python scripts/domain_c_pq_preview_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
       - name: Verify persistent Rust state and containment
@@ -124,6 +132,14 @@ jobs:
         run: PYTHONPATH=. python scripts/domain_c_continuity_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
       - name: Verify persistent temporal fault rejection
         run: PYTHONPATH=. python scripts/domain_c_temporal_check.py rust/domain-c-pq-preview/target/debug/ailee-domain-c-pq-preview
+      - name: Resolve pinned Python packaging tools
+        run: |
+          python -m pip --isolated download --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
+            --dest "$RUNNER_TEMP/domain-c-wheels" setuptools==75.8.0 wheel==0.45.1
+      - name: Qualify clean wheel and source distribution installation
+        run: |
+          python scripts/domain_c_clean_install_check.py "$GITHUB_WORKSPACE" \
+            rust/domain-c-pq-preview "$RUNNER_TEMP/domain-c-wheels" "$RUNNER_TEMP/domain-c-release"
       - name: Install pinned RustSec audit tool
         if: always()
         run: cargo install cargo-audit --version 0.23.0 --locked
@@ -150,4 +166,6 @@ jobs:
             rust/domain-c-pq-preview/qualification-wheel-inventory.json
             rust/domain-c-pq-preview/python-installed.txt
             rust/domain-c-pq-preview/clean-build-comparison.json
+            rust/domain-c-pq-preview/clean-installation-report.json
+            rust/domain-c-pq-preview/installed-falsification.jsonl
           if-no-files-found: error

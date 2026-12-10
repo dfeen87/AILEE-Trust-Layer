@@ -62,6 +62,13 @@ def main():
             json.dumps(result, indent=2, sort_keys=True) + "\n")
         if not result["byte_identical"]:
             raise RuntimeError("clean release builds differ")
+        if len(sys.argv) == 3:
+            destination = Path(sys.argv[2]).resolve()
+            destination.mkdir(mode=0o700, exist_ok=False)
+            for name in BINARIES:
+                shutil.copy2(target / "release" / name, destination / name)
+                if sha(destination / name) != builds[1][name]:
+                    raise RuntimeError("release binary copy mismatch")
         print("All three release binary hashes match across two clean builds")
 
 

@@ -4,3 +4,11 @@ include Cargo.toml
 include Cargo.lock
 include ailee/domains/wallet_governance/domain_b_approver_daemon.mjs
 recursive-include src *.rs
+include ailee/domains/wallet_governance/domain_c_receipt.mjs
+include rust/domain-c-pq-preview/Cargo.toml
+include rust/domain-c-pq-preview/Cargo.lock
+include rust/domain-c-pq-preview/Cargo.lock.sha256
+include rust/domain-c-pq-preview/qualification-requirements.txt
+recursive-include rust/domain-c-pq-preview/src *.rs
+include docs/DOMAIN_C_INSTALLATION_PREVIEW.md
+prune rust/domain-c-pq-preview/target
