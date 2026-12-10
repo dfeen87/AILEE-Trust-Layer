@@ -338,6 +338,7 @@ jobs:
           tests/test_domain_c_authorization.py
           tests/test_domain_c_state.py
           tests/test_domain_c_rust_boundary.py
+          tests/test_domain_c_rust_psbt.py
           tests/test_phase5d_implementation_conformance.py
           tests/test_phase5e_implementation_trace.py
           tests/test_release_metadata.py

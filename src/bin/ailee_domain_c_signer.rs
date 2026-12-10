@@ -3,6 +3,9 @@
 #[path = "../domain_c_receipt.rs"]
 mod receipt;
 
+#[path = "../domain_c_psbt.rs"]
+mod psbt;
+
 use receipt::{encode, Receipt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -18,6 +21,11 @@ const MAX_MONEY: u64 = 2_100_000_000_000_000;
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Status {},
+    InspectPsbt {
+        psbt_hex: String,
+        role_keys: [String; 5],
+        receipt: Box<Receipt>,
+    },
     InspectBinding {
         unsigned_tx_hex: String,
         prevouts: Vec<Prevout>,
@@ -254,6 +262,14 @@ fn run() -> Result<(), &'static str> {
     let request: Request = serde_json::from_slice(&raw).map_err(|_| "invalid_request")?;
     let (status, commitments) = match request {
         Request::Status {} => ("disabled", None),
+        Request::InspectPsbt {
+            psbt_hex,
+            role_keys,
+            receipt,
+        } => (
+            "psbt_structure_matches_only",
+            Some(psbt::inspect_psbt(&psbt_hex, &role_keys, &receipt)?),
+        ),
         Request::InspectBinding {
             unsigned_tx_hex,
             prevouts,
