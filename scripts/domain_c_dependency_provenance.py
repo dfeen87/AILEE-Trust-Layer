@@ -20,7 +20,7 @@ def main():
     metadata = json.loads((root / "dependency-metadata.json").read_text())
     registry = "registry+https://github.com/rust-lang/crates.io-index"
     direct = {"bitcoin": "0.32.7", "ml-dsa": "0.1.2", "serde": "1.0.228",
-              "serde_json": "1.0.145", "sha2": "0.10.9"}
+              "serde_json": "1.0.157", "sha2": "0.10.9"}
     by_id = {(p["name"], p["version"]): p for p in metadata["packages"]}
     assert len(by_id) == len(packages)
     inventory = []
