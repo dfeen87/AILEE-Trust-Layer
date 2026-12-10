@@ -79,6 +79,7 @@ jobs:
         run: |
           cargo clippy --frozen --all-targets -- -D warnings
           cargo build --frozen
+          cargo test --frozen --bin ailee-domain-c-pq-preview
           sha256sum --check Cargo.lock.sha256
       - name: Generate dependency inventory and build provenance
         run: python scripts/domain_c_dependency_provenance.py rust/domain-c-pq-preview

@@ -14,13 +14,16 @@ mod state;
 #[cfg(target_os = "linux")]
 mod ipc;
 
+#[cfg(target_os = "linux")]
+mod clock;
+
 use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature, VerifyingKey};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, Read};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const MAX_ENROLLMENT: usize = 80_000;
 const MAX_REQUEST: usize = 160_000;
@@ -155,6 +158,7 @@ fn verify_approval(
 fn verify(enrollment: &Enrollment, request: &Request) -> Result<(), &'static str> {
     let r = &request.receipt;
     let message = receipt::encode(r)?;
+    let monotonic_start = Instant::now();
     let start = clock_ms()?;
     freshness(r, &request.evidence, start)?;
     if request.evidence.len() != 3 {
@@ -228,10 +232,11 @@ fn verify(enrollment: &Enrollment, request: &Request) -> Result<(), &'static str
         verify_approval(key, &claim.approval, &evidence_message)?;
     }
     let end = clock_ms()?;
-    if end < start {
-        return Err("clock_rollback");
-    }
-    freshness(r, &request.evidence, end)
+    let elapsed = u64::try_from(monotonic_start.elapsed().as_millis()).map_err(|_| "clock_overflow")?;
+    let wall = end.checked_sub(start).ok_or("clock_rollback")?;
+    if wall.abs_diff(elapsed) > 2_000 { return Err("verification_clock_divergence"); }
+    freshness(r, &request.evidence, end)?;
+    freshness(r, &request.evidence, end.max(start.checked_add(elapsed).ok_or("clock_overflow")?))
 }
 
 fn run() -> Result<(), &'static str> {

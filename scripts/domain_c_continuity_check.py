@@ -74,6 +74,7 @@ def main():
         # Same-sequence modification with recomputed local checksum.
         altered = json.loads(new_s)
         altered["state"]["high_water"] += 1
+        altered["state"]["clock_latest"]["wall_ms"] += 1
         body = json.dumps(altered["state"], separators=(",", ":")).encode()
         altered["checksum"] = hashlib.sha256(
             b"ailee-domain-c-local-state/v1\x00" + body).hexdigest()

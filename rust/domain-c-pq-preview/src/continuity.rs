@@ -22,6 +22,7 @@ pub(super) struct Checkpoint {
     state_digest: String,
     previous_state_digest: Option<String>,
     high_water: u64,
+    clock_latest: super::super::clock::Sample,
     contained: bool,
 }
 
@@ -54,7 +55,8 @@ fn validate(record: &Record) -> Result<(), &'static str> {
     if let Some(c) = &record.checkpoint {
         super::super::decode_hex(&c.enrollment_digest, 32)?;
         super::super::decode_hex(&c.state_digest, 32)?;
-        if c.high_water == 0 || (c.sequence == 0) != c.previous_state_digest.is_none() {
+        c.clock_latest.validate()?;
+        if c.high_water == 0 || c.high_water != c.clock_latest.wall_ms || (c.sequence == 0) != c.previous_state_digest.is_none() {
             return Err("invalid_checkpoint");
         }
         if let Some(previous) = &c.previous_state_digest {
@@ -177,6 +179,7 @@ impl Session {
             || c.sequence != state.sequence
             || c.state_digest != digest(state)?
             || c.high_water != state.high_water
+            || c.clock_latest != state.clock_latest
             || c.contained != state.contained
         {
             return Err("continuity_mismatch");
@@ -200,6 +203,7 @@ impl Session {
                 {
                     return Err("nonmonotonic_checkpoint");
                 }
+                super::super::clock::progress(&c.clock_latest, &state.clock_latest)?;
                 Some(c.state_digest.clone())
             }
         };
@@ -209,6 +213,7 @@ impl Session {
             state_digest: digest(state)?,
             previous_state_digest,
             high_water: state.high_water,
+            clock_latest: state.clock_latest.clone(),
             contained: state.contained,
         })
     }
