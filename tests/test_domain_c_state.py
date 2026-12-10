@@ -12,8 +12,8 @@ import pytest
 from ailee.domains.wallet_governance import domain_c_authorization as auth
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
 from ailee.domains.wallet_governance.domain_c_state import DomainCState, DomainCStateError, StatePins
-from test_domain_c_authorization import NOW, _pub, _sign, keypairs
-from test_domain_c_receipt import VECTOR
+from tests.test_domain_c_authorization import NOW, _pub, _sign, keypairs
+from tests.test_domain_c_receipt import VECTOR
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX state reference")
 

@@ -9,7 +9,7 @@ import pytest
 
 from ailee.domains.wallet_governance import domain_c_authorization as auth
 from ailee.domains.wallet_governance.domain_c_receipt import encode_presign_receipt
-from test_domain_c_receipt import VECTOR
+from tests.test_domain_c_receipt import VECTOR
 
 NOW = 1_700_000_010_000
 
