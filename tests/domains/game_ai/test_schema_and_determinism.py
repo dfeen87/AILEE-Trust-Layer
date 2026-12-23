@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import MISSING, FrozenInstanceError, fields as dataclass_fields, replace
 from hashlib import sha256
 import json
 import os
@@ -295,6 +295,40 @@ def test_malformed_and_tampered_inputs_fail_closed_without_exceptions():
         canonical_json_bytes({"x": float("nan")})
     with pytest.raises(SchemaError):
         canonical_json_bytes({"x": 1.25})
+
+
+def test_python311_dataclass_defaults_are_hashable():
+    # Python 3.11 dataclasses reject unhashable default objects (e.g. MappingProxyType)
+    for cls in (
+        IdentityContext,
+        ObservationScope,
+        AsymmetricRule,
+        WorldRulesSnapshot,
+        MutationSpec,
+        ActionProposal,
+        EvaluationContext,
+        InvariantResult,
+        DecisionVerdict,
+    ):
+        for f in dataclass_fields(cls):
+            if f.default is not MISSING:
+                hash(f.default)
+    rule = AsymmetricRule(
+        rule_id="asym-default-check",
+        allowed_roles=("raid_boss",),
+        allowed_action_types=("boss.area_telegraph",),
+        allowed_scopes=("arena:boss-chamber",),
+        rule_version="rules-v1.0",
+    )
+    assert dict(rule.max_resource_override) == {}
+    world = WorldRulesSnapshot(
+        world_state_digest=sha256(b"world-default-check").hexdigest(),
+        rule_set_version="rules-v1.0",
+        resource_bounds={"gold": 10},
+        asymmetric_rules=(),
+    )
+    assert dict(world.authoritative_resource_balances) == {}
+    assert dict(world.authorized_owners) == {}
 
 
 def test_python39_ast_compatibility_and_stdlib_only_imports():

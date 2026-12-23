@@ -9,7 +9,7 @@ exist in this module.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from hashlib import sha256
 import json
@@ -126,6 +126,10 @@ def _require_ident_tuple(
     if sort_unique:
         return tuple(sorted(set(validated)))
     return tuple(validated)
+
+
+def _empty_mapping() -> MappingProxyType:
+    return MappingProxyType({})
 
 
 def _freeze_int_mapping(
@@ -590,7 +594,7 @@ class AsymmetricRule:
     allowed_action_types: Tuple[str, ...]
     allowed_scopes: Tuple[str, ...]
     rule_version: str
-    max_resource_override: Mapping[str, int] = MappingProxyType({})
+    max_resource_override: Mapping[str, int] = field(default_factory=_empty_mapping)
     require_continuity_guard: bool = False
     description: str = ""
 
@@ -682,8 +686,8 @@ class WorldRulesSnapshot:
     world_id: str = "world-default"
     authority_epoch: int = 1
     snapshot_epoch: int = 0
-    authoritative_resource_balances: Mapping[str, int] = MappingProxyType({})
-    authorized_owners: Mapping[str, str] = MappingProxyType({})
+    authoritative_resource_balances: Mapping[str, int] = field(default_factory=_empty_mapping)
+    authorized_owners: Mapping[str, str] = field(default_factory=_empty_mapping)
     continuity_guard_enabled: bool = False
     continuity_guard_verified: bool = False
     evidence_consistent: bool = True
