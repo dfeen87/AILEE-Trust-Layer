@@ -17,7 +17,7 @@ inventory and public interface boundaries. Keep that starting evidence
 separate from later feature-branch results. Existing behavior and unrelated
 findings remain untouched.
 
-## Phase 1 — specification foundation (this draft)
+## Phase 1 — specification foundation (completed; historical scope)
 
 Deliver only the inert package marker and the six domain documents. Review
 the [contracts](CONTRACTS.md), [14 invariants](INVARIANTS.md),
@@ -62,7 +62,7 @@ this phase.
   execution authorization or a bearer credential.
 - Verified via `tests/domains/game_ai/` (`test_schema_and_determinism.py`,
   `test_invariants_14.py`, `test_asymmetry_and_overrestriction.py`,
-  `test_isolation_and_replay.py`, `test_microbenchmark.py`): 28/28 tests pass,
+  `test_isolation_and_replay.py`, `test_microbenchmark.py`): the PR reports 29 tests passing (21 test functions, including one nine-case parameterization),
   14/14 invariants covered in both positive and adversarial paths, 0 false
   `ALLOW` results, and legitimate declared asymmetric rules preserved without
   overrestriction. See [BENCHMARKS.md](BENCHMARKS.md) for measured offline

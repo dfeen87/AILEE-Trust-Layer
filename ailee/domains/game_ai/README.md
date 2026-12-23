@@ -1,6 +1,6 @@
 # AILEE Game AI Governance — experimental domain
 
-**Phase 1: architectural foundation and specifications only.**
+**Phases 1–3: architectural specifications, immutable contracts, and offline deterministic evaluation.**
 
 **Design down. Prove up. Govern intelligence. Preserve play.**
 
@@ -10,15 +10,17 @@ game simulations. It governs the boundaries of an agent's decisions, not how
 the agent thinks. Behavior trees, state machines, utility systems, learned
 policies, and narrative systems remain independent of AILEE.
 
-This phase adds an inert Python package marker and documentation. There is no
-governor, executable policy, engine adapter, authorization token, external AI
-provider, game integration, or performance result. Importing this package does
-not make Game AI an available operational AILEE domain. No changes to existing
-domains, public exports, registries, dependencies, or release metadata are
-required. The specifications are proposed for maintainer review before any
-implementation.
+Phase 1 introduced the specifications and package marker. Phases 2 and 3
+add immutable domain-local contracts, manifest-verified synthetic fixtures,
+a deterministic evaluator, and an in-process consume-binding helper.
+`ALLOW` is scoped eligibility only, never execution authorization.
+There is no live game-engine adapter, external authentication provider,
+persistent transaction engine, or production enforcement. The opt-in
+domain is not registered as an operational AILEE domain. Existing root
+exports, registry entries, and mandatory dependencies remain unchanged;
+release metadata is aligned to v11.1.0.
 
-## Phase 0 — verified architectural baseline
+## Phase 0 — historical architectural baseline
 
 Audit recorded on 2026-11-28, before adding domain files.
 
@@ -77,7 +79,7 @@ claim about every possible use of general-purpose AILEE middleware.
 
 ```mermaid
 flowchart TD
-    A[Game AI proposes] --> G[Future AILEE evaluation]
+    A[Game AI proposes] --> G[AILEE offline evaluator]
     T[Trusted engine evidence] --> G
     G -->|ALLOW| E[Engine revalidates and decides]
     G -->|REVIEW or DENY| N[No execution authorization]
@@ -140,4 +142,4 @@ integration between the repositories is introduced here.
 - [BENCHMARKS.md](BENCHMARKS.md) — pre-measurement evaluation and performance plan.
 - [ROADMAP.md](ROADMAP.md) — explicit phase gates and unresolved research questions.
 
-No operational or empirical claims are made by these specifications.
+Phase 2/3 offline fixture and microbenchmark evidence is reported in [BENCHMARKS.md](BENCHMARKS.md). No live engine, player-study, or production performance claim follows from that evidence.

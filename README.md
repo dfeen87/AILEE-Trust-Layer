@@ -1902,9 +1902,9 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v11.1.0 (Game AI governance domain; PR #102)
+### Current: v11.1.0 (Game AI Governance — Research Preview)
 
-The source version on the Game AI governance branch is **v11.1.0**.
+The source version is **v11.1.0**.
 This opt-in, engine-independent domain (`ailee.domains.game_ai`) adds
 Phase 1 architectural specifications, Phase 2 frozen concrete contracts and
 SHA-256-manifested defensive fixtures, and Phase 3 pure deterministic
@@ -1914,7 +1914,7 @@ authorization or a bearer credential. See the
 [Game AI domain record](ailee/domains/game_ai/README.md),
 [roadmap](ailee/domains/game_ai/ROADMAP.md), and
 [benchmarks](ailee/domains/game_ai/BENCHMARKS.md).
-**No merge to `main` or release tag has occurred for v11.1.0.**
+**Scope:** Offline research preview; no live game-engine integration or production authorization is established.
 
 ### Previous: v11.0.0 (Bitcoin Execution Governance — Research Preview)
 

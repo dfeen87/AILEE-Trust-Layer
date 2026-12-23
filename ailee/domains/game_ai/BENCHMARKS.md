@@ -123,7 +123,7 @@ strictly inside the test harness (zero timing calls inside `ailee/domains/game_a
     14/14 invariant IDs `GAI-01`..`GAI-14` covered, `0` false `ALLOW` results).
   - `consume_and_toctou.json`: 7/7 consume-boundary TOCTOU/replay/expiry cases
     passed via `verify_consume_binding(...)`.
-  - Overall `tests/domains/game_ai/` suite: **28 passed, 0 failed**.
+  - Earlier recorded `tests/domains/game_ai/` run: **28 passed, 0 failed**. The later PR summary reports **29 passed, 0 failed**, consistent with the current 21 test functions including one nine-case parameterization.
 - **Measured pure evaluator microbenchmark (`evaluate_game_action`):**
   - Protocol: 33-scenario typed mixed corpus (`6 ALLOW`, `4 REVIEW`, `23 DENY`),
     33-eval deterministic warmup followed by `60` measured rounds (`1,980`
@@ -133,6 +133,13 @@ strictly inside the test harness (zero timing calls inside `ailee/domains/game_a
   - Throughput: `7,761.7 evals/sec` (pure in-process Python evaluation).
   - Determinism & safety: `0` replay/digest mismatches across `1,980` runs and
     `PYTHONHASHSEED` values (`0`, `7`, `42`); `0` false `ALLOW` results.
+
+The earlier recorded microbenchmark above is retained as historical evidence.
+The PR reports a separate later offline run on the same stated platform and
+1,980-evaluation workload: p50 = 118.12 us, p95 = 152.88 us,
+p99 = 337.04 us, 7,783.0 evaluations/sec, and zero replay mismatches.
+These are run-specific observations, not a fixed performance guarantee or
+independently repeated measurements in this documentation update.
 
 ### Remaining explicit limitations
 
