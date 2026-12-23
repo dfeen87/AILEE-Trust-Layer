@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-10.3.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-11.1.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1787,7 +1787,21 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v10.3.0 (unreleased research candidate; draft PR #100)
+### Current: v11.1.0 (Game AI governance domain; PR #102)
+
+The source version on the Game AI governance branch is **v11.1.0**.
+This opt-in, engine-independent domain (`ailee.domains.game_ai`) adds
+Phase 1 architectural specifications, Phase 2 frozen concrete contracts and
+SHA-256-manifested defensive fixtures, and Phase 3 pure deterministic
+evaluation across 14 invariants (`GAI-01`..`GAI-14`). `ALLOW` denotes scoped
+eligibility only (`is_bearer_credential = False`), never execution
+authorization or a bearer credential. See the
+[Game AI domain record](ailee/domains/game_ai/README.md),
+[roadmap](ailee/domains/game_ai/ROADMAP.md), and
+[benchmarks](ailee/domains/game_ai/BENCHMARKS.md).
+**No merge to `main` or release tag has occurred for v11.1.0.**
+
+### Previous candidate: v10.3.0 (OpenNAM research; PR #100)
 
 The source version on the OpenNAM development branch is **v10.3.0**.
 This opt-in experimental research addition includes a synthetic evidence
@@ -1929,7 +1943,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {10.3.0},
+  version = {11.1.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -1974,7 +1988,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v10.3.0 (unreleased candidate)**
+**AILEE Trust Layer v11.1.0 (unreleased candidate)**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.
