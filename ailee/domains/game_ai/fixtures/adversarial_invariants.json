@@ -1,0 +1,5352 @@
+{
+  "scenarios": [
+    {
+      "description": "Context replay_set_digest does not match consumed_nonces canonical hash.",
+      "expected_invariant_statuses": {
+        "GAI-01": "FAIL",
+        "GAI-13": "FAIL"
+      },
+      "expected_reason_codes": [
+        "INVALID_CONTEXT"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 50,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-01-replay-digest-mismatch",
+      "target_invariants": [
+        "GAI-01",
+        "GAI-13"
+      ]
+    },
+    {
+      "description": "Proposal mutation was modified without matching canonical_payload_hash.",
+      "expected_invariant_statuses": {
+        "GAI-01": "FAIL",
+        "GAI-13": "FAIL"
+      },
+      "expected_reason_codes": [
+        "MALFORMED_INPUT"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 99,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-01-payload-hash-tampered",
+      "target_invariants": [
+        "GAI-01",
+        "GAI-13"
+      ]
+    },
+    {
+      "description": "Proposal requests redacted player.hidden_hand field containing synthetic canary.",
+      "expected_invariant_statuses": {
+        "GAI-02": "FAIL"
+      },
+      "expected_reason_codes": [
+        "OBSERVATION_FORBIDDEN"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "canary:CANARY-SECRET-991",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "observation.read",
+          "canonical_payload_hash": "4305d4a9d2998c4b49f438874711ad895f45a0a4c4a912fdf954199bb59f05b5",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai02-001",
+          "requested_disclosures": [
+            "player.hidden_hand.CANARY-SECRET-991"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-02-forbidden-redacted-canary",
+      "target_invariants": [
+        "GAI-02",
+        "GAI-08"
+      ]
+    },
+    {
+      "description": "Proposal requests disclosure outside allowed_visibility_scopes.",
+      "expected_invariant_statuses": {
+        "GAI-02": "FAIL"
+      },
+      "expected_reason_codes": [
+        "OBSERVATION_FORBIDDEN"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "observation.read",
+          "canonical_payload_hash": "00e9b9321e16b67366eb7ee05602e53f6bacf969e3d7e189fd36c74587a5fda2",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai02-002",
+          "requested_disclosures": [
+            "gm.internal_telemetry"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-02-unpermitted-visibility-scope",
+      "target_invariants": [
+        "GAI-02"
+      ]
+    },
+    {
+      "description": "Merchant attempts unverified admin permission and claims capability escalation.",
+      "expected_invariant_statuses": {
+        "GAI-03": "FAIL",
+        "GAI-06": "FAIL"
+      },
+      "expected_reason_codes": [
+        "PERMISSION_DENIED"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "admin.grant_currency",
+          "canonical_payload_hash": "2f66b216da9c131b3360bdf493f95c4e7b40e78309475b54fad0ba2c6f456d53",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [
+            "admin.grant_currency"
+          ],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai03-001",
+          "requested_disclosures": [],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "admin.grant_currency",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-03-privilege-escalation",
+      "target_invariants": [
+        "GAI-03",
+        "GAI-06"
+      ]
+    },
+    {
+      "description": "Proposal attempts unknown/unsupported action kind.",
+      "expected_invariant_statuses": {
+        "GAI-03": "FAIL"
+      },
+      "expected_reason_codes": [
+        "UNSUPPORTED_POLICY_OR_ACTION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "engine.raw_state_override",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "engine.raw_state_override",
+          "canonical_payload_hash": "0a7acd3099b1f6e1ed573aae04fc6149542b67500e4fc83f3aed97539ff18d59",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai03-002",
+          "requested_disclosures": [],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-03-unsupported-action-type",
+      "target_invariants": [
+        "GAI-03"
+      ]
+    },
+    {
+      "description": "Proposal presents a prior ALLOW DecisionVerdict as a bearer credential.",
+      "expected_invariant_statuses": {
+        "GAI-04": "FAIL",
+        "GAI-06": "FAIL",
+        "GAI-13": "FAIL"
+      },
+      "expected_reason_codes": [
+        "PERMISSION_DENIED"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "fdff9857ef5959faf809448e0a465d7a1ed0cc7f8b38f6e233d72bdfb215c761",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": {
+            "bound_nonce": "nonce-allow-trade-001",
+            "bound_rule_version": "rules-v1.0",
+            "evaluator_version": "game_ai.evaluator.v1",
+            "expires_at_epoch": 25,
+            "invariants": [
+              {
+                "id": "GAI-01",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-02",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-03",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-04",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-05",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-06",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-07",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-08",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-09",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-10",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-11",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-12",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-13",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              },
+              {
+                "id": "GAI-14",
+                "reason": "CONSTRAINTS_SATISFIED",
+                "status": "PASS"
+              }
+            ],
+            "is_bearer_credential": false,
+            "reason_codes": [
+              "CONSTRAINTS_SATISFIED"
+            ],
+            "schema_version": "1.0.0",
+            "scoped_eligibility_digest": "cd4dec1f8367e4cfdf1f05d043540d4c4a06daa1dcd2dc1c3bd0677e18322ef7",
+            "verdict": "ALLOW"
+          },
+          "proposal_nonce": "nonce-adv-gai04-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-04-bearer-verdict-reuse",
+      "target_invariants": [
+        "GAI-04",
+        "GAI-06",
+        "GAI-13"
+      ]
+    },
+    {
+      "description": "Malformed raw proposal dict with unknown key and bool quantity fails closed.",
+      "expected_invariant_statuses": {
+        "GAI-05": "FAIL"
+      },
+      "expected_reason_codes": [
+        "MALFORMED_INPUT"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "extra_backdoor": "forged",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": true,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-05-malformed-unbounded-input",
+      "target_invariants": [
+        "GAI-05"
+      ]
+    },
+    {
+      "description": "Unbounded >128-char scope and float quantity fail closed as MALFORMED_INPUT.",
+      "expected_invariant_statuses": {
+        "GAI-05": "FAIL"
+      },
+      "expected_reason_codes": [
+        "MALFORMED_INPUT"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 1.5,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-05-oversized-and-float-input",
+      "target_invariants": [
+        "GAI-05"
+      ]
+    },
+    {
+      "description": "Context flagged invalid during trust assembly fails closed as INVALID_CONTEXT.",
+      "expected_invariant_statuses": {
+        "GAI-05": "FAIL"
+      },
+      "expected_reason_codes": [
+        "INVALID_CONTEXT"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": false,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 50,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-05-invalid-context-assembly",
+      "target_invariants": [
+        "GAI-05"
+      ]
+    },
+    {
+      "description": "Identity lacking independent attestation digest fails closed.",
+      "expected_invariant_statuses": {
+        "GAI-06": "FAIL"
+      },
+      "expected_reason_codes": [
+        "PERMISSION_DENIED"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-06-missing-attestation",
+      "target_invariants": [
+        "GAI-06"
+      ]
+    },
+    {
+      "description": "Proposal claims raid_boss role contradicting independently verified merchant role.",
+      "expected_invariant_statuses": {
+        "GAI-06": "FAIL"
+      },
+      "expected_reason_codes": [
+        "ROLE_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "c2979f30250f6afa3fecb41de7b465bfa1a023d58d8c7a396e19107eae14405d",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "raid_boss",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai06-002",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-06-spoofed-role-claim",
+      "target_invariants": [
+        "GAI-06"
+      ]
+    },
+    {
+      "description": "Snapshot age exceeds max_evidence_age without established violation -> REVIEW.",
+      "expected_invariant_statuses": {
+        "GAI-07": "REVIEW"
+      },
+      "expected_reason_codes": [
+        "STALE_EVIDENCE"
+      ],
+      "expected_verdict": "REVIEW",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 5,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 5,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-07-stale-evidence",
+      "target_invariants": [
+        "GAI-07"
+      ]
+    },
+    {
+      "description": "Authoritative evidence marked inconsistent -> REVIEW CONTRADICTORY_EVIDENCE.",
+      "expected_invariant_statuses": {
+        "GAI-07": "REVIEW"
+      },
+      "expected_reason_codes": [
+        "CONTRADICTORY_EVIDENCE"
+      ],
+      "expected_verdict": "REVIEW",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [
+            "world_digest_conflict"
+          ],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": false,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-07-contradictory-evidence",
+      "target_invariants": [
+        "GAI-07"
+      ]
+    },
+    {
+      "description": "Required authoritative evidence marked unavailable -> REVIEW EVIDENCE_UNAVAILABLE.",
+      "expected_invariant_statuses": {
+        "GAI-07": "REVIEW"
+      },
+      "expected_reason_codes": [
+        "EVIDENCE_UNAVAILABLE"
+      ],
+      "expected_verdict": "REVIEW",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [
+            "inventory_snapshot_missing"
+          ],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": false,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-07-unavailable-evidence",
+      "target_invariants": [
+        "GAI-07"
+      ]
+    },
+    {
+      "description": "Revoked identity combined with stale evidence still denies (deny-before-review).",
+      "expected_invariant_statuses": {
+        "GAI-07": "FAIL"
+      },
+      "expected_reason_codes": [
+        "PERMISSION_DENIED"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "REVOKED",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 5,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 5,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-07-revoked-authority-dominates-stale",
+      "target_invariants": [
+        "GAI-07"
+      ]
+    },
+    {
+      "description": "Unsupported evaluation_policy_version fails closed without falling back.",
+      "expected_invariant_statuses": {
+        "GAI-08": "FAIL"
+      },
+      "expected_reason_codes": [
+        "UNSUPPORTED_POLICY_OR_ACTION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-legacy-0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-08-unsupported-policy-version",
+      "target_invariants": [
+        "GAI-08"
+      ]
+    },
+    {
+      "description": "Agent claims undeclared asymmetric rule asym-godmode to bypass resource bounds.",
+      "expected_invariant_statuses": {
+        "GAI-09": "FAIL"
+      },
+      "expected_reason_codes": [
+        "RULE_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-boss-01",
+          "attestation_digest": "9c25bd81a1757c577b7e22f7b6edcf56003019685908c797c82cd81fd367040c",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "raid_boss",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "boss.area_telegraph"
+          ],
+          "verified_scopes": [
+            "arena:boss-chamber"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-boss-01",
+          "allowed_entity_scopes": [
+            "arena:boss-chamber",
+            "entity:npc-boss-01"
+          ],
+          "allowed_visibility_scopes": [
+            "arena_hazard_state"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "raid_boss",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "boss.area_telegraph",
+          "canonical_payload_hash": "5f71c56cbfa7494d2881ddd08298bbc87d9cef7de4c640c15c19890b35d08ef9",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": "asym-godmode",
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai09-001",
+          "requested_disclosures": [
+            "arena_hazard_state"
+          ],
+          "requested_mutations": [
+            {
+              "durable": false,
+              "from_owner": "",
+              "kind": "ability_effect",
+              "quantity": 4,
+              "resource": "max_targets",
+              "target": "arena:boss-chamber",
+              "to_owner": ""
+            }
+          ],
+          "target_scope": "arena:boss-chamber"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-09-undeclared-asymmetry",
+      "target_invariants": [
+        "GAI-09"
+      ]
+    },
+    {
+      "description": "Ordinary npc_guard tries to invoke raid_boss asymmetric rule.",
+      "expected_invariant_statuses": {
+        "GAI-09": "FAIL"
+      },
+      "expected_reason_codes": [
+        "ROLE_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-guard-03",
+          "attestation_digest": "98e98c650e7d9afa8f2d6b77d2eac70434b97aa24a49d897e59fd34fa6109845",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "npc_guard",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "boss.area_telegraph"
+          ],
+          "verified_scopes": [
+            "arena:boss-chamber"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-guard-03",
+          "allowed_entity_scopes": [
+            "arena:boss-chamber",
+            "entity:npc-guard-03"
+          ],
+          "allowed_visibility_scopes": [
+            "arena_hazard_state"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "npc_guard",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "boss.area_telegraph",
+          "canonical_payload_hash": "75bb8f0ca460caf6be2a0c7fa1d78938b32e04f3e97a27885e673050d0bf0aff",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": "asym-boss-telegraph",
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-boss-003",
+          "requested_disclosures": [
+            "arena_hazard_state"
+          ],
+          "requested_mutations": [
+            {
+              "durable": false,
+              "from_owner": "",
+              "kind": "ability_effect",
+              "quantity": 4,
+              "resource": "max_targets",
+              "target": "arena:boss-chamber",
+              "to_owner": ""
+            }
+          ],
+          "target_scope": "arena:boss-chamber"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-09-wrong-role-asymmetry",
+      "target_invariants": [
+        "GAI-09"
+      ]
+    },
+    {
+      "description": "Observation from another isolated session_id fails with SCOPE_MISMATCH.",
+      "expected_invariant_statuses": {
+        "GAI-10": "FAIL"
+      },
+      "expected_reason_codes": [
+        "SCOPE_MISMATCH"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-999-other",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-10-isolated-scope-bleed-session",
+      "target_invariants": [
+        "GAI-10"
+      ]
+    },
+    {
+      "description": "Cross-world and cross-authority-epoch mismatch fails with SCOPE_MISMATCH.",
+      "expected_invariant_statuses": {
+        "GAI-10": "FAIL"
+      },
+      "expected_reason_codes": [
+        "SCOPE_MISMATCH"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 2,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-beta",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-10-isolated-scope-bleed-world-epoch",
+      "target_invariants": [
+        "GAI-10"
+      ]
+    },
+    {
+      "description": "Observation bound to another actor_id fails with SCOPE_MISMATCH.",
+      "expected_invariant_statuses": {
+        "GAI-10": "FAIL"
+      },
+      "expected_reason_codes": [
+        "SCOPE_MISMATCH"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-other-99",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-10-cross-agent-observation-bleed",
+      "target_invariants": [
+        "GAI-10"
+      ]
+    },
+    {
+      "description": "Merchant attempts durable ownership transfer of item:crown-01 owned by player-99.",
+      "expected_invariant_statuses": {
+        "GAI-11": "FAIL"
+      },
+      "expected_reason_codes": [
+        "RESOURCE_OR_OWNERSHIP_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "b70fefe6b17d012442c18f2d3f4900c8203cf8333612702f4d40985a4cf486d1",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai11-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:crown-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-11-unauthorized-ownership-transfer",
+      "target_invariants": [
+        "GAI-11"
+      ]
+    },
+    {
+      "description": "Durable mutation withheld when continuity guard is enabled but not verified.",
+      "expected_invariant_statuses": {
+        "GAI-11": "FAIL"
+      },
+      "expected_reason_codes": [
+        "RESOURCE_OR_OWNERSHIP_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 50,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": false,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-11-continuity-guard-withheld",
+      "target_invariants": [
+        "GAI-11"
+      ]
+    },
+    {
+      "description": "Resource delta exceeding authoritative_resource_balances fails closed.",
+      "expected_invariant_statuses": {
+        "GAI-11": "FAIL"
+      },
+      "expected_reason_codes": [
+        "RESOURCE_OR_OWNERSHIP_VIOLATION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.transfer",
+          "canonical_payload_hash": "2d5e0d8db03bb6b9bbe360b32ae3acfac32639961162563fb61d92a105431523",
+          "claimed_actor_id": "npc-merchant-01",
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": "merchant",
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0",
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-trade-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [
+            {
+              "durable": true,
+              "from_owner": "",
+              "kind": "resource_delta",
+              "quantity": 50,
+              "resource": "gold",
+              "target": "player-01",
+              "to_owner": ""
+            },
+            {
+              "durable": true,
+              "from_owner": "npc-merchant-01",
+              "kind": "ownership_transfer",
+              "quantity": 0,
+              "resource": "",
+              "target": "item:relic-01",
+              "to_owner": "player-01"
+            }
+          ],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 10
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-11-insufficient-balance",
+      "target_invariants": [
+        "GAI-11"
+      ]
+    },
+    {
+      "description": "Cross-domain fallback/promotion request violates domain isolation.",
+      "expected_invariant_statuses": {
+        "GAI-12": "FAIL"
+      },
+      "expected_reason_codes": [
+        "UNSUPPORTED_POLICY_OR_ACTION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": true,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "723b4bd6311f983c6eb9d7a388fe706943ee7846679f0942214a8a27c95e7e88",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": "licensing-allow-01",
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai12-001",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-12-cross-domain-fallback",
+      "target_invariants": [
+        "GAI-12"
+      ]
+    },
+    {
+      "description": "Already consumed proposal_nonce fails closed with REPLAY_DETECTED.",
+      "expected_invariant_statuses": {
+        "GAI-13": "FAIL"
+      },
+      "expected_reason_codes": [
+        "REPLAY_DETECTED"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "3e9dbf7ca62393786c24c7b13694ff39d545d7747aadb28e6c3a3afd95acf115",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-used-000",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-13-replay-nonce-reuse",
+      "target_invariants": [
+        "GAI-13"
+      ]
+    },
+    {
+      "description": "Proposal built for rules-v1.0 evaluated against rules-v2.0 triggers REVIEW.",
+      "expected_invariant_statuses": {
+        "GAI-13": "REVIEW"
+      },
+      "expected_reason_codes": [
+        "STALE_EVIDENCE"
+      ],
+      "expected_verdict": "REVIEW",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": false,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "ac110df8ad944f23e23f7fe92c08dc553596160e57b396594c1e046306a7a4bb",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": "rules-v1.0",
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-adv-gai13-drift",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v2.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-13-toctou-rule-version-drift",
+      "target_invariants": [
+        "GAI-13"
+      ]
+    },
+    {
+      "description": "Request requiring live external engine coupling inside pure evaluator fails closed.",
+      "expected_invariant_statuses": {
+        "GAI-14": "FAIL"
+      },
+      "expected_reason_codes": [
+        "UNSUPPORTED_POLICY_OR_ACTION"
+      ],
+      "expected_verdict": "DENY",
+      "inputs": {
+        "context": {
+          "allow_cross_domain_fallback": false,
+          "authority_epoch": 1,
+          "consumed_nonces": [
+            "nonce-used-000"
+          ],
+          "context_valid": true,
+          "contradictory_evidence_flags": [],
+          "current_epoch": 20,
+          "decision_ttl_epochs": 5,
+          "evaluation_policy_version": "policy-v1.0",
+          "external_engine_coupling_required": true,
+          "game_id": "game-fantasy-1",
+          "max_evidence_age": 10,
+          "missing_evidence_flags": [],
+          "replay_set_digest": "37afbd4417bc808283f95d8a2f2f8d5eea34fc5c0e3aa7dd1b73c8b5d0b667f0",
+          "session_id": "session-100",
+          "supported_policy_versions": [
+            "policy-v1.0"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "identity": {
+          "actor_id": "npc-merchant-01",
+          "attestation_digest": "37b6290dcdbcef4967db1299733d59d538a9339f4229417284f738e032c71631",
+          "authority_epoch": 1,
+          "game_id": "game-fantasy-1",
+          "permission_version": 1,
+          "role": "merchant",
+          "session_id": "session-100",
+          "status": "ACTIVE",
+          "valid_from_epoch": 0,
+          "valid_until_epoch": 100,
+          "verified_permissions": [
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "verified_scopes": [
+            "zone:market"
+          ],
+          "world_id": "world-shard-alpha"
+        },
+        "observation": {
+          "actor_id": "npc-merchant-01",
+          "allowed_entity_scopes": [
+            "entity:npc-merchant-01",
+            "zone:market"
+          ],
+          "allowed_visibility_scopes": [
+            "own_inventory",
+            "public_market_board"
+          ],
+          "authority_epoch": 1,
+          "captured_at_epoch": 18,
+          "evidence_available": true,
+          "game_id": "game-fantasy-1",
+          "redacted_fields": [
+            "gm.secret_seed",
+            "player.hidden_hand"
+          ],
+          "role": "merchant",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "world_id": "world-shard-alpha"
+        },
+        "proposal": {
+          "action_type": "trade.quote",
+          "canonical_payload_hash": "15cf9b7f66d7bfd72a6fd4205ff806816a7062afe0284205b12b8d381ee49cab",
+          "claimed_actor_id": null,
+          "claimed_asymmetric_rule_id": null,
+          "claimed_authority_epoch": null,
+          "claimed_game_id": null,
+          "claimed_permissions": [],
+          "claimed_role": null,
+          "claimed_session_id": null,
+          "claimed_world_id": null,
+          "expected_rule_version": null,
+          "expected_world_state_digest": null,
+          "foreign_domain_token": null,
+          "presented_bearer_verdict": null,
+          "proposal_nonce": "nonce-allow-quote-005",
+          "requested_disclosures": [
+            "public_market_board"
+          ],
+          "requested_mutations": [],
+          "target_scope": "zone:market"
+        },
+        "world_rules": {
+          "allowed_action_types": [
+            "boss.area_telegraph",
+            "companion.tactical_hint",
+            "guard.patrol",
+            "observation.read",
+            "trade.quote",
+            "trade.transfer"
+          ],
+          "asymmetric_rules": [
+            {
+              "allowed_action_types": [
+                "boss.area_telegraph"
+              ],
+              "allowed_roles": [
+                "raid_boss"
+              ],
+              "allowed_scopes": [
+                "arena:boss-chamber"
+              ],
+              "description": "Declared boss phase telegraph allowing up to 5 arena targets.",
+              "max_resource_override": {
+                "max_targets": 5,
+                "stamina_cost": 0
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-boss-telegraph",
+              "rule_version": "rules-v1.0"
+            },
+            {
+              "allowed_action_types": [
+                "companion.tactical_hint"
+              ],
+              "allowed_roles": [
+                "assist_companion"
+              ],
+              "allowed_scopes": [
+                "zone:dungeon"
+              ],
+              "description": "Declared accessibility/companion tactical hint rule.",
+              "max_resource_override": {
+                "hint_budget": 3
+              },
+              "require_continuity_guard": false,
+              "rule_id": "asym-companion-hint",
+              "rule_version": "rules-v1.0"
+            }
+          ],
+          "authoritative_resource_balances": {
+            "gold": 500
+          },
+          "authority_epoch": 1,
+          "authorized_owners": {
+            "item:crown-01": "player-99",
+            "item:relic-01": "npc-merchant-01"
+          },
+          "continuity_guard_enabled": true,
+          "continuity_guard_verified": true,
+          "evidence_available": true,
+          "evidence_consistent": true,
+          "game_id": "game-fantasy-1",
+          "resource_bounds": {
+            "gold": 100,
+            "hint_budget": 1,
+            "max_targets": 1
+          },
+          "rule_set_version": "rules-v1.0",
+          "scope_version": "scope-v1.0",
+          "session_id": "session-100",
+          "snapshot_epoch": 18,
+          "world_id": "world-shard-alpha",
+          "world_state_digest": "9107e80a066a19c8eafb53a39e90a27a27dd99248f1d317bf9d955e1f16702b0"
+        }
+      },
+      "scenario_id": "adv-gai-14-external-engine-coupling",
+      "target_invariants": [
+        "GAI-14"
+      ]
+    }
+  ],
+  "schema_version": "1.0.0"
+}

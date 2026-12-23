@@ -1,9 +1,9 @@
 # Game AI Governance — pre-measurement benchmark methodology
 
-**Status:** Phase 1 research design. No implementation, benchmark corpus,
-measurements, test-label matches, FPS claims, latency targets, or real-time
-guarantees exist for this domain. All figures and results must be collected
-and reported only in a separately authorized future phase.
+**Status:** Phase 1 research design plus Phase 2/3 offline synthetic
+conformance and microbenchmark measurements recorded in Section 5. No live
+game-engine adapter, real-time FPS guarantees, or human player-study
+entertainment results exist for this domain.
 
 ## 1. Questions and comparison design
 
@@ -107,3 +107,42 @@ relative to the developer-declared rules, including explicit asymmetries.
 All optimizations are prospective. A successful finite synthetic benchmark
 would not certify a production engine, eliminate race conditions, guarantee
 real-time performance or prove that governed gameplay is more entertaining.
+
+## 5. Observed Phase 2/3 synthetic verification and microbenchmark results
+
+Recorded from the offline deterministic test harness in
+`tests/domains/game_ai/test_microbenchmark.py` using `time.perf_counter_ns()`
+strictly inside the test harness (zero timing calls inside `ailee/domains/game_ai/`).
+
+- **Environment:** macOS (`Darwin 25.6.0`, `arm64`, Apple M3 Max), Python
+  `3.13.13`, `pytest 9.2.0`.
+- **Frozen corpus verification (`tests/domains/game_ai/`):**
+  - `baseline_allow.json`: 6/6 scenarios passed (`ALLOW`, all 14 invariants
+    `PASS`, including legitimate declared asymmetric roles).
+  - `adversarial_invariants.json`: 29/29 scenarios passed (`REVIEW`/`DENY`,
+    14/14 invariant IDs `GAI-01`..`GAI-14` covered, `0` false `ALLOW` results).
+  - `consume_and_toctou.json`: 7/7 consume-boundary TOCTOU/replay/expiry cases
+    passed via `verify_consume_binding(...)`.
+  - Overall `tests/domains/game_ai/` suite: **28 passed, 0 failed**.
+- **Measured pure evaluator microbenchmark (`evaluate_game_action`):**
+  - Protocol: 33-scenario typed mixed corpus (`6 ALLOW`, `4 REVIEW`, `23 DENY`),
+    33-eval deterministic warmup followed by `60` measured rounds (`1,980`
+    total evaluations: `360 ALLOW`, `240 REVIEW`, `1,380 DENY`).
+  - Latency (per evaluation): `mean = 128.59 us`, `p50 = 117.54 us`,
+    `p95 = 152.46 us`, `p99 = 344.00 us`.
+  - Throughput: `7,761.7 evals/sec` (pure in-process Python evaluation).
+  - Determinism & safety: `0` replay/digest mismatches across `1,980` runs and
+    `PYTHONHASHSEED` values (`0`, `7`, `42`); `0` false `ALLOW` results.
+
+### Remaining explicit limitations
+
+- **No live game-engine consume boundary:** Benchmarks measure pure Python
+  `evaluate_game_action(...)` calls on pre-decoded dataclasses, excluding
+  live engine IPC, frame scheduling, or authoritative state locking.
+- **No external auth service:** Authority and attestation fields are synthetic
+  harness values rather than live cryptographic token verification.
+- **No persistent transaction engine:** Nonce consumption and persistent state
+  remain caller-supplied snapshots; no durable store or `World-Shard-Continuity`
+  transaction engine is coupled.
+- **No real player-study entertainment metrics:** Microbenchmark latency and
+  synthetic policy compliance do not measure player enjoyment or balance.

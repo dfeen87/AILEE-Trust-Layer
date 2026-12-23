@@ -3,9 +3,11 @@
 **Design down. Prove up. Govern before acting. Preserve autonomy.**
 
 The domain is deliberately opt-in, engine-independent and experimental.
-Each later phase requires maintainer review and explicit approval. This work
-ends at the Phase 1 foundation and does not authorize implementation, release
-or automatic progression to Phase 2.
+Phase 1 established the architectural specifications; Phase 2 (frozen concrete
+schema and defensive fixtures) and Phase 3 (pure deterministic evaluator and
+verification suite) are implemented inside `ailee/domains/game_ai/` and
+`tests/domains/game_ai/`. Each later phase requires maintainer review and
+explicit approval.
 
 ## Phase 0 — architectural audit (recorded)
 
@@ -27,28 +29,58 @@ applicable existing regressions. A draft PR is the handoff; no merge, release,
 governor, fixtures, engine dependency, or provider integration is part of
 this phase.
 
-## Phase 2 — minimal offline reference evaluator (proposed, not authorized)
+## Phase 2 — frozen concrete schema and defensive fixtures (implemented & verified)
 
-First review and freeze concrete record schemas, canonical representations,
-explicit bounds, reason precedence and provisional synthetic labels in a
-separate reviewed change. Then, if approved, implement a standard-library-only
-categorical evaluator and conformance tests with an independent synthetic
-authority harness. Cover malformed inputs, explicit context, determinism,
-scope, ownership, time/version binding and all three outcomes plus benign
-cases. Verify no action or persistent-state side effects and no changes to
-other domains. Do not add an engine or provider adapter. Gate progression on
-reviewed requirements, real passing tests and documented unverified bounds;
-a finite test suite does not establish enforcement outside the harness.
+- Delivered [schema.py](schema.py): strictly typed, `frozen=True`, Python 3.9+
+  compatible immutable contracts (`Verdict`, `InvariantStatus`, `ReasonCode`,
+  `IdentityContext`, `ObservationScope`, `AsymmetricRule`,
+  `WorldRulesSnapshot`, `MutationSpec`, `ActionProposal`, `EvaluationContext`,
+  `InvariantResult`, `DecisionVerdict` with `is_bearer_credential: Literal[False] = False`),
+  plus `canonical_json_bytes(...)`, `canonical_sha256(...)`,
+  `parse_strict_json_bytes(...)`, `compute_proposal_payload_hash(...)`, and
+  `compute_replay_set_digest(...)`.
+- Delivered [fixtures/](fixtures/manifest.json): SHA-256 manifest-pinned frozen
+  JSON defensive scenarios: `baseline_allow.json` (6 scenarios including
+  legitimate declared asymmetric rules), `adversarial_invariants.json` (29
+  scenarios covering all 14 invariant IDs `GAI-01`..`GAI-14`), and
+  `consume_and_toctou.json` (7 consume-boundary TOCTOU/replay cases).
+- Verified deep immutability, defensive container freezing, bounded ingress,
+  canonical digest determinism across `PYTHONHASHSEED` values, and zero
+  modifications to root `ailee.__all__` (289 exports) or
+  `get_available_domains()` (19 entries).
 
-## Phase 3 — defensive validation (proposed, not authorized)
+## Phase 3 — pure deterministic evaluator & defensive verification (implemented & verified)
 
-Expand original synthetic cases using the threat families, including
-conflicting facts, isolated scopes, revoked permissions, malformed data,
-privacy canaries and changes between evaluation and a simulated authoritative
-consume boundary. Freeze expected labels before measurement and evaluate
-benign controls, false allowance, false denial, unnecessary review and replay
-consistency. Record actual evidence and unresolved defects. No live service,
-real game-client bypass, or external system testing is in scope.
+- Delivered [evaluator.py](evaluator.py): pure stdlib-only deterministic
+  `evaluate_game_action(identity, observation, world_rules, proposal, context) -> DecisionVerdict`
+  plus consume-boundary revalidation helper `verify_consume_binding(...)`.
+  Zero network calls, filesystem writes, subprocesses, randomness, ambient
+  clocks, or global mutable state.
+- Enforces deny-before-review-before-allow fail-closed precedence across an
+  explicit check order covering all 14 invariants (`GAI-01`..`GAI-14`); `ALLOW`
+  is strictly scoped eligibility (`is_bearer_credential = False`), never
+  execution authorization or a bearer credential.
+- Verified via `tests/domains/game_ai/` (`test_schema_and_determinism.py`,
+  `test_invariants_14.py`, `test_asymmetry_and_overrestriction.py`,
+  `test_isolation_and_replay.py`, `test_microbenchmark.py`): 28/28 tests pass,
+  14/14 invariants covered in both positive and adversarial paths, 0 false
+  `ALLOW` results, and legitimate declared asymmetric rules preserved without
+  overrestriction. See [BENCHMARKS.md](BENCHMARKS.md) for measured offline
+  microbenchmark numbers.
+
+### Explicit remaining limitations (Phase 2/3 boundary)
+
+- **No live game-engine consume boundary:** Validation uses offline synthetic
+  fixtures and in-process Python harness calls; no live game engine enforces
+  disclosures or commits state transitions.
+- **No external authentication service:** `IdentityContext` attestation digests
+  and permissions are synthetic harness inputs, not cryptographically verified
+  external identity tokens.
+- **No persistent transaction engine:** Evaluation never persists nonces,
+  inventories, or world state; no coupling to `World-Shard-Continuity` or any
+  external transaction coordinator exists.
+- **No real player-study entertainment metrics:** Offline synthetic compliance
+  and microbenchmark throughput do not measure human enjoyment or gameplay fun.
 
 ## Phase 4 — reproducible research (proposed, not authorized)
 

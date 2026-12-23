@@ -1,0 +1,9 @@
+{
+  "format": "game-ai-frozen-fixtures-manifest-v1",
+  "schema_version": "1.0.0",
+  "sha256": {
+    "adversarial_invariants.json": "edc9e0df1f3b6401249c35a1f6697ba31b4c7c647c4a6fb66c54b83b10899a30",
+    "baseline_allow.json": "2594f84ba62128da98f42cd5902637c1ae9602d98ea3865895a47b2e2a723744",
+    "consume_and_toctou.json": "4ff392ee17c07867cfe9da88d588bb0da9577f62c0238be5d56112f4a2e1946f"
+  }
+}
