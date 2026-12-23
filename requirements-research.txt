@@ -1,0 +1,5 @@
+# Research test dependencies compatible with the Python 3.9–3.12 CI environments.
+# Separate from the minimal core and historical macOS benchmark environment.
+networkx==3.2.1
+numpy==1.26.4
+scipy==1.13.1

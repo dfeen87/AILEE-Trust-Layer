@@ -1,0 +1,244 @@
+{
+  "protocol": "phase5d-matched-control-model/v1",
+  "scope": "declarative synthetic observations; decision abstraction, not deployed wallets",
+  "rows": [
+    {
+      "observation": "fully_ready_three_approvals",
+      "group": "nominal",
+      "expected": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": true,
+        "phase5c_model": true
+      },
+      "authorized": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": true,
+        "phase5c_model": true
+      }
+    },
+    {
+      "observation": "fully_ready_two_approvals",
+      "group": "nominal",
+      "expected": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": true,
+        "phase5c_model": true
+      },
+      "authorized": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": true,
+        "phase5c_model": true
+      }
+    },
+    {
+      "observation": "credential_unverified",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "intent_unavailable",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "no_approval_present",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "permission_not_satisfied",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "freshness_not_established",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "operator_hold",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "primary_commit_unavailable",
+      "group": "control",
+      "expected": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": false,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "one_approval_available",
+      "group": "degraded",
+      "expected": {
+        "single_approval_local": true,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": true,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "witness_unavailable",
+      "group": "degraded",
+      "expected": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": true,
+        "threshold_2of3_local": true,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    },
+    {
+      "observation": "one_approval_and_witness_unavailable",
+      "group": "degraded",
+      "expected": {
+        "single_approval_local": true,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      },
+      "authorized": {
+        "single_approval_local": true,
+        "threshold_2of3_local": false,
+        "threshold_2of3_with_witness": false,
+        "phase5c_model": false
+      }
+    }
+  ],
+  "metrics": {
+    "single_approval_local": {
+      "configured_control_matches": 12,
+      "configured_control_total": 12,
+      "target_denial_matches": 7,
+      "target_denial_total": 10,
+      "nominal_authorized": 2,
+      "nominal_total": 2,
+      "degraded_authorized": 3,
+      "degraded_total": 3
+    },
+    "threshold_2of3_local": {
+      "configured_control_matches": 12,
+      "configured_control_total": 12,
+      "target_denial_matches": 9,
+      "target_denial_total": 10,
+      "nominal_authorized": 2,
+      "nominal_total": 2,
+      "degraded_authorized": 1,
+      "degraded_total": 3
+    },
+    "threshold_2of3_with_witness": {
+      "configured_control_matches": 12,
+      "configured_control_total": 12,
+      "target_denial_matches": 10,
+      "target_denial_total": 10,
+      "nominal_authorized": 2,
+      "nominal_total": 2,
+      "degraded_authorized": 0,
+      "degraded_total": 3
+    },
+    "phase5c_model": {
+      "configured_control_matches": 12,
+      "configured_control_total": 12,
+      "target_denial_matches": 10,
+      "target_denial_total": 10,
+      "nominal_authorized": 2,
+      "nominal_total": 2,
+      "degraded_authorized": 0,
+      "degraded_total": 3
+    }
+  },
+  "matched_control_agreement": {
+    "matches": 12,
+    "total": 12
+  }
+}

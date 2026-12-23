@@ -13,6 +13,9 @@ setup(
     python_requires=">=3.9",
     packages=find_packages(exclude=("tests",)),
     include_package_data=True,
+    package_data={
+        "ailee.domains.wallet_governance": ["*.mjs"],
+    },
     install_requires=[
         # Intentionally minimal.
         # Core AILEE pipeline has no hard external dependencies.
@@ -22,10 +25,11 @@ setup(
         "serialization": [],
         "replay": [],
         "domains": [],
+        "wallet": ["cryptography>=45.0.0", "ecdsa"],
         "dev": ["pytest", "black", "mypy"],
     },
     classifiers=[
-        "Development Status :: 5 - Production/Stable",
+        "Development Status :: 4 - Beta",
         "Intended Audience :: Developers",
         "Intended Audience :: Science/Research",
         "Intended Audience :: Information Technology",

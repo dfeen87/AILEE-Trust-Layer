@@ -1,0 +1,19 @@
+{
+  "protocol": "phase6-kappa2-multidomain-inductive-safety-liveness/v1",
+  "solver": "Z3 version 4.16.0 - 64 bit",
+  "model_path": "verification/phase6_kappa2_multidomain.smt2",
+  "all_passed": true,
+  "safety_unsat_count": 5,
+  "safety_total": 5,
+  "liveness_sat_count": 2,
+  "liveness_total": 2,
+  "checks": {
+    "kappa2_comp_a_alone_cannot_execute_unauthorized": "unsat",
+    "kappa2_comp_b_alone_cannot_execute_unauthorized": "unsat",
+    "kappa2_comp_r_alone_cannot_execute_or_rotate": "unsat",
+    "kappa2_single_witness_compromise_cannot_rollback_or_exec": "unsat",
+    "kappa2_remediation_under_host_wipe_preserves_watermarks": "unsat",
+    "kappa2_liveness_under_one_witness_outage": "sat",
+    "kappa2_exact_bound_two_domains_can_collude": "sat"
+  }
+}

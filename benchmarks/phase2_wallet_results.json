@@ -1,0 +1,316 @@
+{
+  "end_to_end_pipeline_fixtures": {
+    "all_expectations_matched": true,
+    "fixtures": {
+      "abnormal_signing_sequence": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "AUTHORITY_OR_VELOCITY_EXCEEDED"
+      },
+      "compromised_wallet_state": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": true,
+        "outcome": "REJECTED_POLICY",
+        "reason": "ENVIRONMENT_COMPROMISED"
+      },
+      "coordinated_low_amplitude_tx": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": true,
+        "l3_geo": false,
+        "l4_contained": false,
+        "outcome": "REJECTED_GEOMETRIC",
+        "reason": "GEOMETRIC_WINDOW_OUTSIDE"
+      },
+      "downgrade_attempt": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": true,
+        "outcome": "REJECTED_POLICY",
+        "reason": "DOWNGRADE_ATTEMPT"
+      },
+      "legitimate_wallet_op": {
+        "actual_authorized": true,
+        "expected_authorized": true,
+        "l1_crypto": true,
+        "l2_policy": true,
+        "l3_geo": true,
+        "l4_contained": false,
+        "outcome": "AUTHORIZED_SIMULATION",
+        "reason": "NONE"
+      },
+      "permission_escalation": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "AUTHORITY_OR_VELOCITY_EXCEEDED"
+      },
+      "pubkey_exposure_p2tr": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "QUANTUM_EXPOSED_SCRIPT_FORBIDDEN"
+      },
+      "replay_attempt": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "REPLAY_OR_STALE_STATE"
+      },
+      "tx_output_manipulation": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "INTENT_MISMATCH"
+      },
+      "unauthorized_tx_request": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "INTENT_MISMATCH"
+      },
+      "unsafe_address_reuse": {
+        "actual_authorized": false,
+        "expected_authorized": false,
+        "l1_crypto": true,
+        "l2_policy": false,
+        "l3_geo": null,
+        "l4_contained": false,
+        "outcome": "REJECTED_POLICY",
+        "reason": "UNSAFE_ADDRESS_REUSE"
+      }
+    },
+    "median_e2e_secp256k1_latency_us": 210.83,
+    "total_fixtures": 11,
+    "unauthorized_executions": 0
+  },
+  "entropy_preservation": {
+    "anti_pattern_filtered": {
+      "acceptance_prob": 0.494140625,
+      "entropy_loss_bits": 1.017006,
+      "max_bucket_bias_ratio": 2.229249
+    },
+    "compliant_zero_filtering": {
+      "acceptance_prob": 1.0,
+      "accepted_min_entropy_bits": 3.860449,
+      "entropy_loss_bits": -0.0,
+      "input_min_entropy_bits": 3.860449
+    }
+  },
+  "environment": {
+    "numpy": "2.5.1",
+    "python": "3.13.13"
+  },
+  "protocol": "phase2-bitcoin-wallet-governance/v1",
+  "stealth_subthreshold_benchmarks": {
+    "abnormal_signing_velocity_cadence": {
+      "L1_L2_deterministic_only": {
+        "far": 1.0,
+        "frr": 0.0,
+        "pr_auc": 0.5,
+        "roc_auc": 0.5,
+        "tpr": 0.0
+      },
+      "L1_L2_plus_5D_zonotope": {
+        "far": 0.0577,
+        "frr": 0.053833,
+        "pr_auc": 0.987886,
+        "roc_auc": 0.988114,
+        "tpr": 0.9423
+      },
+      "L1_L2_plus_8D_mahalanobis": {
+        "far": 0.0,
+        "frr": 0.0523,
+        "pr_auc": 1.0,
+        "roc_auc": 1.0,
+        "tpr": 1.0
+      },
+      "L1_L2_plus_8D_sqrt2": {
+        "far": 0.0,
+        "frr": 0.0509,
+        "pr_auc": 1.0,
+        "roc_auc": 1.0,
+        "tpr": 1.0
+      },
+      "L1_L2_plus_iforest": {
+        "far": 0.0002,
+        "frr": 0.0518,
+        "pr_auc": 0.998034,
+        "roc_auc": 0.998487,
+        "tpr": 0.9998
+      },
+      "L1_L2_plus_two_space_hybrid": {
+        "far": 0.0,
+        "frr": 0.049167,
+        "pr_auc": 0.99996,
+        "roc_auc": 0.999961,
+        "tpr": 1.0
+      }
+    },
+    "adaptive_window_evasion_tx": {
+      "L1_L2_deterministic_only": {
+        "far": 1.0,
+        "frr": 0.0,
+        "pr_auc": 0.5,
+        "roc_auc": 0.5,
+        "tpr": 0.0
+      },
+      "L1_L2_plus_5D_zonotope": {
+        "far": 0.998467,
+        "frr": 0.053833,
+        "pr_auc": 0.465804,
+        "roc_auc": 0.486073,
+        "tpr": 0.001533
+      },
+      "L1_L2_plus_8D_mahalanobis": {
+        "far": 0.0,
+        "frr": 0.0523,
+        "pr_auc": 1.0,
+        "roc_auc": 1.0,
+        "tpr": 1.0
+      },
+      "L1_L2_plus_8D_sqrt2": {
+        "far": 0.214533,
+        "frr": 0.0509,
+        "pr_auc": 0.936886,
+        "roc_auc": 0.906817,
+        "tpr": 0.785467
+      },
+      "L1_L2_plus_iforest": {
+        "far": 0.0,
+        "frr": 0.0518,
+        "pr_auc": 0.999996,
+        "roc_auc": 0.999996,
+        "tpr": 1.0
+      },
+      "L1_L2_plus_two_space_hybrid": {
+        "far": 0.203433,
+        "frr": 0.049167,
+        "pr_auc": 0.942997,
+        "roc_auc": 0.917914,
+        "tpr": 0.796567
+      }
+    },
+    "coordinated_low_amplitude_tampering": {
+      "L1_L2_deterministic_only": {
+        "far": 1.0,
+        "frr": 0.0,
+        "pr_auc": 0.5,
+        "roc_auc": 0.5,
+        "tpr": 0.0
+      },
+      "L1_L2_plus_5D_zonotope": {
+        "far": 0.324733,
+        "frr": 0.053833,
+        "pr_auc": 0.93086,
+        "roc_auc": 0.93624,
+        "tpr": 0.675267
+      },
+      "L1_L2_plus_8D_mahalanobis": {
+        "far": 3.3e-05,
+        "frr": 0.0523,
+        "pr_auc": 0.99999,
+        "roc_auc": 0.999989,
+        "tpr": 0.999967
+      },
+      "L1_L2_plus_8D_sqrt2": {
+        "far": 0.0301,
+        "frr": 0.0509,
+        "pr_auc": 0.992476,
+        "roc_auc": 0.992919,
+        "tpr": 0.9699
+      },
+      "L1_L2_plus_iforest": {
+        "far": 6.7e-05,
+        "frr": 0.0518,
+        "pr_auc": 0.999854,
+        "roc_auc": 0.999854,
+        "tpr": 0.999933
+      },
+      "L1_L2_plus_two_space_hybrid": {
+        "far": 0.002933,
+        "frr": 0.049167,
+        "pr_auc": 0.998722,
+        "roc_auc": 0.99875,
+        "tpr": 0.997067
+      }
+    },
+    "stealth_pubkey_exposure_drift": {
+      "L1_L2_deterministic_only": {
+        "far": 1.0,
+        "frr": 0.0,
+        "pr_auc": 0.5,
+        "roc_auc": 0.5,
+        "tpr": 0.0
+      },
+      "L1_L2_plus_5D_zonotope": {
+        "far": 0.843633,
+        "frr": 0.053833,
+        "pr_auc": 0.667482,
+        "roc_auc": 0.690372,
+        "tpr": 0.156367
+      },
+      "L1_L2_plus_8D_mahalanobis": {
+        "far": 0.0,
+        "frr": 0.0523,
+        "pr_auc": 1.0,
+        "roc_auc": 1.0,
+        "tpr": 1.0
+      },
+      "L1_L2_plus_8D_sqrt2": {
+        "far": 0.9238,
+        "frr": 0.0509,
+        "pr_auc": 0.547992,
+        "roc_auc": 0.550896,
+        "tpr": 0.0762
+      },
+      "L1_L2_plus_iforest": {
+        "far": 0.142067,
+        "frr": 0.0518,
+        "pr_auc": 0.96067,
+        "roc_auc": 0.973371,
+        "tpr": 0.857933
+      },
+      "L1_L2_plus_two_space_hybrid": {
+        "far": 0.0389,
+        "frr": 0.049167,
+        "pr_auc": 0.990726,
+        "roc_auc": 0.991511,
+        "tpr": 0.9611
+      }
+    }
+  }
+}

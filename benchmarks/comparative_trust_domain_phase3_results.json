@@ -1,0 +1,5727 @@
+{
+  "protocol": "comparative-trust-domain-phase3-audit/v1",
+  "environment": {
+    "os": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 16,
+    "python_version": "3.13.13",
+    "packages": {
+      "numpy": "2.5.1",
+      "scipy": "1.18.0",
+      "matplotlib": "3.11.1",
+      "networkx": "3.6.1",
+      "pytest": "9.2.0",
+      "sympy": "1.14.0"
+    }
+  },
+  "timeout_s": 3.0,
+  "edge_cases_and_certificates": {
+    "edge_cases": [
+      {
+        "case": "empty_model",
+        "oracle_kappa": null,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          }
+        }
+      },
+      {
+        "case": "tautological_k0",
+        "oracle_kappa": 0,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          }
+        }
+      },
+      {
+        "case": "unsatisfiable_bot",
+        "oracle_kappa": null,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          }
+        }
+      },
+      {
+        "case": "empty_bad_sets",
+        "oracle_kappa": null,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          }
+        }
+      },
+      {
+        "case": "empty_mset",
+        "oracle_kappa": 0,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          }
+        }
+      },
+      {
+        "case": "unknown_comp_in_mset",
+        "oracle_kappa": null,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          }
+        }
+      },
+      {
+        "case": "disconnected_unused_root",
+        "oracle_kappa": 1,
+        "semantic_valid_hitting_set": true,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 1,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": false
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 1,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": false
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 1,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": false
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 1,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 1,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": false
+          }
+        }
+      },
+      {
+        "case": "threshold_k0",
+        "oracle_kappa": 0,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": 0,
+            "matches_oracle": true,
+            "cert_valid": true,
+            "independently_verified": true
+          }
+        }
+      },
+      {
+        "case": "threshold_k_gt_n",
+        "oracle_kappa": null,
+        "semantic_valid_hitting_set": false,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "optimized_hitting_set": {
+            "crashed": false,
+            "supported": false,
+            "kappa": null,
+            "matches_oracle": null,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "bdd_fta_phase2": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "smt_z3": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          },
+          "milp_highs": {
+            "crashed": false,
+            "supported": true,
+            "kappa": null,
+            "matches_oracle": true,
+            "cert_valid": null,
+            "independently_verified": null
+          }
+        }
+      }
+    ],
+    "certificate_audit": {
+      "forged_suboptimal_accepted_without_independent_lb": true,
+      "forged_suboptimal_rejected_with_independent_lb": true,
+      "bogus_root_rejected": true
+    }
+  },
+  "manuscript_and_eq10_audit": {
+    "topologies_audit": [
+      {
+        "name": "v10_5_baseline_shared_host",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 5,
+        "all_inclusion_minimal_cut_count": 6,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0216,
+        "p95_solve_ms_50x": 0.0227,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "v10_6_localhost_ipc_full",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 7,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0253,
+        "p95_solve_ms_50x": 0.0272,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "v10_6_localhost_pruned_protocol",
+        "def1_valid": true,
+        "reported_kappa": 2,
+        "oracle_kappa": 2,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 6,
+        "all_inclusion_minimal_cut_count": 6,
+        "omits_higher_cardinality_mcs": false,
+        "median_solve_ms_50x": 0.0728,
+        "p95_solve_ms_50x": 0.0795,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "target_separated_deployment",
+        "def1_valid": true,
+        "reported_kappa": 2,
+        "oracle_kappa": 2,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 12,
+        "all_inclusion_minimal_cut_count": 12,
+        "omits_higher_cardinality_mcs": false,
+        "median_solve_ms_50x": 0.0685,
+        "p95_solve_ms_50x": 0.0786,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "diagnostic_shared_cloud_iam_collapse",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 13,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0238,
+        "p95_solve_ms_50x": 0.0246,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "deploy_separated_isolated",
+        "def1_valid": true,
+        "reported_kappa": 2,
+        "oracle_kappa": 2,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 18,
+        "all_inclusion_minimal_cut_count": 18,
+        "omits_higher_cardinality_mcs": false,
+        "median_solve_ms_50x": 0.0831,
+        "p95_solve_ms_50x": 0.0946,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "deploy_diagnostic_shared_cloud_iam",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 19,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0259,
+        "p95_solve_ms_50x": 0.0268,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "deploy_diagnostic_shared_supply_chain",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 19,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0266,
+        "p95_solve_ms_50x": 0.0269,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "deploy_diagnostic_shared_admin",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 11,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.0231,
+        "p95_solve_ms_50x": 0.0237,
+        "under_0_1_ms_median": true
+      },
+      {
+        "name": "deploy_diagnostic_shared_hsm_vendor",
+        "def1_valid": true,
+        "reported_kappa": 1,
+        "oracle_kappa": 1,
+        "kappa_match": true,
+        "min_cardinality_cut_count": 1,
+        "all_inclusion_minimal_cut_count": 9,
+        "omits_higher_cardinality_mcs": true,
+        "median_solve_ms_50x": 0.022,
+        "p95_solve_ms_50x": 0.0286,
+        "under_0_1_ms_median": true
+      }
+    ],
+    "eq10_exhaustive_matrix_count": 10,
+    "eq10_falsifications": [
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcome": "unauth_rotate",
+        "z3_result": "sat"
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcome": "unauth_rotate",
+        "z3_result": "sat"
+      }
+    ],
+    "eq10_matrix": [
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 2,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 3,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "sat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "sat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      }
+    ],
+    "deploy_architecture_single_infra_checks": {
+      "unauth_exec": "unsat",
+      "unauth_rotate": "unsat",
+      "unauth_remediate": "unsat",
+      "watermark_nonce_regress": "unsat",
+      "watermark_spent_regress": "unsat",
+      "l1_unauth_direct_spend": "unsat"
+    },
+    "deploy_architecture_w2_quorum_compromise_unauth": "unsat"
+  },
+  "hardened_factor_sweeps": {
+    "dev_vs_heldout_30seeds": [
+      {
+        "family": "dev_30seeds_p0.15",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.7083,
+              "iqr": 0.2957,
+              "p95": 1.0692,
+              "mean": 0.6977,
+              "min": 0.2482,
+              "max": 1.0785
+            },
+            "construction_ms": {
+              "median": 0.076,
+              "iqr": 0.0154,
+              "p95": 0.0872,
+              "mean": 0.0751,
+              "min": 0.0571,
+              "max": 0.0921
+            },
+            "optimization_ms": {
+              "median": 0.5173,
+              "iqr": 0.2682,
+              "p95": 0.8525,
+              "mean": 0.4989,
+              "min": 0.0791,
+              "max": 0.8742
+            },
+            "verification_ms": {
+              "median": 0.0245,
+              "iqr": 0.005,
+              "p95": 0.0297,
+              "mean": 0.0252,
+              "min": 0.0192,
+              "max": 0.0318
+            },
+            "peak_memory_kb": {
+              "median": 4.955,
+              "iqr": 0.89,
+              "p95": 6.15,
+              "mean": 5.1227,
+              "min": 4.09,
+              "max": 6.23
+            },
+            "representation_size": {
+              "median": 12.0,
+              "iqr": 3.0,
+              "p95": 14.0,
+              "mean": 11.7,
+              "min": 9.0,
+              "max": 15.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3822,
+              "iqr": 0.0404,
+              "p95": 0.4599,
+              "mean": 0.3819,
+              "min": 0.288,
+              "max": 0.4807
+            },
+            "construction_ms": {
+              "median": 0.1636,
+              "iqr": 0.0307,
+              "p95": 0.1846,
+              "mean": 0.1571,
+              "min": 0.1041,
+              "max": 0.1878
+            },
+            "optimization_ms": {
+              "median": 0.1004,
+              "iqr": 0.0398,
+              "p95": 0.1625,
+              "mean": 0.111,
+              "min": 0.0351,
+              "max": 0.2254
+            },
+            "verification_ms": {
+              "median": 0.0239,
+              "iqr": 0.0046,
+              "p95": 0.0299,
+              "mean": 0.0247,
+              "min": 0.0192,
+              "max": 0.0312
+            },
+            "peak_memory_kb": {
+              "median": 6.53,
+              "iqr": 1.045,
+              "p95": 7.45,
+              "mean": 6.6408,
+              "min": 5.23,
+              "max": 8.95
+            },
+            "representation_size": {
+              "median": 6.0,
+              "iqr": 2.0,
+              "p95": 8.0,
+              "mean": 6.0,
+              "min": 3.0,
+              "max": 9.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.6062,
+              "iqr": 0.3315,
+              "p95": 1.0296,
+              "mean": 0.6395,
+              "min": 0.3075,
+              "max": 1.199
+            },
+            "construction_ms": {
+              "median": 0.4395,
+              "iqr": 0.2739,
+              "p95": 0.8397,
+              "mean": 0.4664,
+              "min": 0.1728,
+              "max": 0.979
+            },
+            "optimization_ms": {
+              "median": 0.0087,
+              "iqr": 0.004,
+              "p95": 0.0153,
+              "mean": 0.0098,
+              "min": 0.0046,
+              "max": 0.0199
+            },
+            "verification_ms": {
+              "median": 0.0242,
+              "iqr": 0.0043,
+              "p95": 0.0309,
+              "mean": 0.0249,
+              "min": 0.0186,
+              "max": 0.0342
+            },
+            "peak_memory_kb": {
+              "median": 11.635,
+              "iqr": 4.28,
+              "p95": 18.95,
+              "mean": 12.0123,
+              "min": 6.77,
+              "max": 20.96
+            },
+            "representation_size": {
+              "median": 53.0,
+              "iqr": 25.0,
+              "p95": 102.0,
+              "mean": 57.9,
+              "min": 20.0,
+              "max": 114.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 25.0017,
+              "iqr": 1.3552,
+              "p95": 25.8028,
+              "mean": 24.6253,
+              "min": 20.8209,
+              "max": 25.8509
+            },
+            "construction_ms": {
+              "median": 0.1454,
+              "iqr": 0.0143,
+              "p95": 0.1564,
+              "mean": 0.1435,
+              "min": 0.1257,
+              "max": 0.1597
+            },
+            "optimization_ms": {
+              "median": 11.8839,
+              "iqr": 0.3849,
+              "p95": 12.3683,
+              "mean": 11.7965,
+              "min": 10.5764,
+              "max": 12.4949
+            },
+            "verification_ms": {
+              "median": 12.79,
+              "iqr": 0.7313,
+              "p95": 13.1268,
+              "mean": 12.2598,
+              "min": 9.5053,
+              "max": 13.2083
+            },
+            "peak_memory_kb": {
+              "median": 113.08,
+              "iqr": 1.01,
+              "p95": 114.805,
+              "mean": 113.4237,
+              "min": 112.15,
+              "max": 115.005
+            },
+            "representation_size": {
+              "median": 33.0,
+              "iqr": 9.0,
+              "p95": 46.0,
+              "mean": 34.9,
+              "min": 24.0,
+              "max": 47.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.1005,
+              "iqr": 0.6108,
+              "p95": 10.1085,
+              "mean": 9.3223,
+              "min": 8.559,
+              "max": 11.7082
+            },
+            "construction_ms": {
+              "median": 0.7184,
+              "iqr": 0.1122,
+              "p95": 0.8369,
+              "mean": 0.7246,
+              "min": 0.5719,
+              "max": 0.8808
+            },
+            "optimization_ms": {
+              "median": 8.2262,
+              "iqr": 0.503,
+              "p95": 9.2546,
+              "mean": 8.4231,
+              "min": 7.6721,
+              "max": 10.6205
+            },
+            "verification_ms": {
+              "median": 0.0264,
+              "iqr": 0.0054,
+              "p95": 0.033,
+              "mean": 0.027,
+              "min": 0.0206,
+              "max": 0.0343
+            },
+            "peak_memory_kb": {
+              "median": 38.895,
+              "iqr": 10.07,
+              "p95": 49.69,
+              "mean": 40.185,
+              "min": 28.75,
+              "max": 51.98
+            },
+            "representation_size": {
+              "median": 44.5,
+              "iqr": 12.0,
+              "p95": 59.0,
+              "mean": 46.0333,
+              "min": 32.0,
+              "max": 60.0
+            }
+          }
+        }
+      },
+      {
+        "family": "heldout_30seeds_p0.15",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.7974,
+              "iqr": 0.3595,
+              "p95": 1.2595,
+              "mean": 0.8614,
+              "min": 0.2978,
+              "max": 2.1352
+            },
+            "construction_ms": {
+              "median": 0.0774,
+              "iqr": 0.0186,
+              "p95": 0.0919,
+              "mean": 0.078,
+              "min": 0.0501,
+              "max": 0.1169
+            },
+            "optimization_ms": {
+              "median": 0.6007,
+              "iqr": 0.3205,
+              "p95": 1.0373,
+              "mean": 0.6596,
+              "min": 0.0958,
+              "max": 1.9428
+            },
+            "verification_ms": {
+              "median": 0.024,
+              "iqr": 0.0052,
+              "p95": 0.0292,
+              "mean": 0.0245,
+              "min": 0.0193,
+              "max": 0.0308
+            },
+            "peak_memory_kb": {
+              "median": 5.035,
+              "iqr": 0.72,
+              "p95": 5.68,
+              "mean": 4.9848,
+              "min": 4.06,
+              "max": 5.77
+            },
+            "representation_size": {
+              "median": 11.5,
+              "iqr": 3.0,
+              "p95": 15.0,
+              "mean": 11.9333,
+              "min": 7.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3661,
+              "iqr": 0.0577,
+              "p95": 0.4753,
+              "mean": 0.3881,
+              "min": 0.2974,
+              "max": 0.7611
+            },
+            "construction_ms": {
+              "median": 0.1565,
+              "iqr": 0.0344,
+              "p95": 0.193,
+              "mean": 0.1583,
+              "min": 0.1116,
+              "max": 0.2064
+            },
+            "optimization_ms": {
+              "median": 0.0925,
+              "iqr": 0.049,
+              "p95": 0.1769,
+              "mean": 0.1057,
+              "min": 0.0542,
+              "max": 0.2027
+            },
+            "verification_ms": {
+              "median": 0.0242,
+              "iqr": 0.005,
+              "p95": 0.0285,
+              "mean": 0.0242,
+              "min": 0.0189,
+              "max": 0.03
+            },
+            "peak_memory_kb": {
+              "median": 6.6425,
+              "iqr": 1.16,
+              "p95": 7.57,
+              "mean": 6.5685,
+              "min": 5.085,
+              "max": 8.45
+            },
+            "representation_size": {
+              "median": 6.0,
+              "iqr": 1.0,
+              "p95": 7.0,
+              "mean": 5.7333,
+              "min": 4.0,
+              "max": 8.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.6365,
+              "iqr": 0.2204,
+              "p95": 1.0314,
+              "mean": 0.6646,
+              "min": 0.3825,
+              "max": 1.1957
+            },
+            "construction_ms": {
+              "median": 0.4664,
+              "iqr": 0.2302,
+              "p95": 0.8306,
+              "mean": 0.4887,
+              "min": 0.2404,
+              "max": 0.9826
+            },
+            "optimization_ms": {
+              "median": 0.0109,
+              "iqr": 0.0042,
+              "p95": 0.0181,
+              "mean": 0.0119,
+              "min": 0.0065,
+              "max": 0.0215
+            },
+            "verification_ms": {
+              "median": 0.0238,
+              "iqr": 0.0042,
+              "p95": 0.0278,
+              "mean": 0.0238,
+              "min": 0.019,
+              "max": 0.0292
+            },
+            "peak_memory_kb": {
+              "median": 12.005,
+              "iqr": 2.25,
+              "p95": 19.03,
+              "mean": 12.5355,
+              "min": 7.53,
+              "max": 21.23
+            },
+            "representation_size": {
+              "median": 64.0,
+              "iqr": 24.0,
+              "p95": 110.0,
+              "mean": 65.0667,
+              "min": 28.0,
+              "max": 139.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 24.36,
+              "iqr": 2.2219,
+              "p95": 25.655,
+              "mean": 24.0678,
+              "min": 21.0668,
+              "max": 25.7555
+            },
+            "construction_ms": {
+              "median": 0.141,
+              "iqr": 0.0114,
+              "p95": 0.1522,
+              "mean": 0.1411,
+              "min": 0.122,
+              "max": 0.16
+            },
+            "optimization_ms": {
+              "median": 11.606,
+              "iqr": 0.9702,
+              "p95": 12.0165,
+              "mean": 11.4108,
+              "min": 10.0704,
+              "max": 12.3054
+            },
+            "verification_ms": {
+              "median": 12.1805,
+              "iqr": 0.9945,
+              "p95": 13.098,
+              "mean": 12.0873,
+              "min": 9.6825,
+              "max": 13.5356
+            },
+            "peak_memory_kb": {
+              "median": 113.0725,
+              "iqr": 0.905,
+              "p95": 114.02,
+              "mean": 113.0875,
+              "min": 111.775,
+              "max": 114.175
+            },
+            "representation_size": {
+              "median": 33.5,
+              "iqr": 7.0,
+              "p95": 41.0,
+              "mean": 33.3,
+              "min": 24.0,
+              "max": 42.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.2855,
+              "iqr": 0.5846,
+              "p95": 9.8355,
+              "mean": 9.2871,
+              "min": 8.6227,
+              "max": 9.9776
+            },
+            "construction_ms": {
+              "median": 0.7236,
+              "iqr": 0.1017,
+              "p95": 0.7896,
+              "mean": 0.7052,
+              "min": 0.5748,
+              "max": 0.8032
+            },
+            "optimization_ms": {
+              "median": 8.3848,
+              "iqr": 0.5157,
+              "p95": 8.9049,
+              "mean": 8.408,
+              "min": 7.7254,
+              "max": 9.0791
+            },
+            "verification_ms": {
+              "median": 0.0272,
+              "iqr": 0.004,
+              "p95": 0.0314,
+              "mean": 0.0275,
+              "min": 0.0216,
+              "max": 0.044
+            },
+            "peak_memory_kb": {
+              "median": 39.56,
+              "iqr": 9.525,
+              "p95": 46.865,
+              "mean": 38.6993,
+              "min": 28.8,
+              "max": 47.745
+            },
+            "representation_size": {
+              "median": 45.0,
+              "iqr": 10.0,
+              "p95": 53.0,
+              "mean": 44.1667,
+              "min": 32.0,
+              "max": 54.0
+            }
+          }
+        }
+      },
+      {
+        "family": "dev_30seeds_p0.35",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3858,
+              "iqr": 0.0237,
+              "p95": 1.1827,
+              "mean": 0.4742,
+              "min": 0.346,
+              "max": 1.4575
+            },
+            "construction_ms": {
+              "median": 0.093,
+              "iqr": 0.0067,
+              "p95": 0.0995,
+              "mean": 0.0934,
+              "min": 0.0844,
+              "max": 0.1051
+            },
+            "optimization_ms": {
+              "median": 0.1381,
+              "iqr": 0.0096,
+              "p95": 0.9519,
+              "mean": 0.2305,
+              "min": 0.1111,
+              "max": 1.2145
+            },
+            "verification_ms": {
+              "median": 0.0389,
+              "iqr": 0.0037,
+              "p95": 0.0438,
+              "mean": 0.0393,
+              "min": 0.032,
+              "max": 0.0447
+            },
+            "peak_memory_kb": {
+              "median": 7.78,
+              "iqr": 0.52,
+              "p95": 8.55,
+              "mean": 7.7473,
+              "min": 6.28,
+              "max": 8.81
+            },
+            "representation_size": {
+              "median": 16.0,
+              "iqr": 1.0,
+              "p95": 16.0,
+              "mean": 15.4667,
+              "min": 13.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4519,
+              "iqr": 0.0595,
+              "p95": 0.4793,
+              "mean": 0.4332,
+              "min": 0.3479,
+              "max": 0.5318
+            },
+            "construction_ms": {
+              "median": 0.2096,
+              "iqr": 0.0177,
+              "p95": 0.2189,
+              "mean": 0.2063,
+              "min": 0.1825,
+              "max": 0.2341
+            },
+            "optimization_ms": {
+              "median": 0.0957,
+              "iqr": 0.0629,
+              "p95": 0.1341,
+              "mean": 0.0879,
+              "min": 0.0332,
+              "max": 0.1678
+            },
+            "verification_ms": {
+              "median": 0.0385,
+              "iqr": 0.0052,
+              "p95": 0.0466,
+              "mean": 0.0396,
+              "min": 0.0296,
+              "max": 0.0481
+            },
+            "peak_memory_kb": {
+              "median": 9.095,
+              "iqr": 1.065,
+              "p95": 10.69,
+              "mean": 9.2287,
+              "min": 6.72,
+              "max": 10.925
+            },
+            "representation_size": {
+              "median": 7.0,
+              "iqr": 2.0,
+              "p95": 10.0,
+              "mean": 7.1,
+              "min": 4.0,
+              "max": 11.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.6879,
+              "iqr": 0.6392,
+              "p95": 2.431,
+              "mean": 1.7628,
+              "min": 1.0242,
+              "max": 3.0262
+            },
+            "construction_ms": {
+              "median": 1.4652,
+              "iqr": 0.6162,
+              "p95": 2.1741,
+              "mean": 1.5272,
+              "min": 0.8286,
+              "max": 2.7783
+            },
+            "optimization_ms": {
+              "median": 0.0182,
+              "iqr": 0.0071,
+              "p95": 0.022,
+              "mean": 0.0168,
+              "min": 0.0089,
+              "max": 0.0243
+            },
+            "verification_ms": {
+              "median": 0.0384,
+              "iqr": 0.0048,
+              "p95": 0.0438,
+              "mean": 0.0388,
+              "min": 0.029,
+              "max": 0.0461
+            },
+            "peak_memory_kb": {
+              "median": 32.52,
+              "iqr": 10.75,
+              "p95": 53.335,
+              "mean": 32.7975,
+              "min": 19.3,
+              "max": 60.095
+            },
+            "representation_size": {
+              "median": 156.0,
+              "iqr": 64.0,
+              "p95": 237.0,
+              "mean": 168.2667,
+              "min": 92.0,
+              "max": 251.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 22.3323,
+              "iqr": 1.837,
+              "p95": 24.2581,
+              "mean": 22.3889,
+              "min": 20.3301,
+              "max": 25.3414
+            },
+            "construction_ms": {
+              "median": 0.1676,
+              "iqr": 0.0118,
+              "p95": 0.182,
+              "mean": 0.1677,
+              "min": 0.1494,
+              "max": 0.2038
+            },
+            "optimization_ms": {
+              "median": 11.0888,
+              "iqr": 0.9445,
+              "p95": 12.013,
+              "mean": 11.1908,
+              "min": 10.17,
+              "max": 12.3286
+            },
+            "verification_ms": {
+              "median": 10.1768,
+              "iqr": 0.6473,
+              "p95": 12.3701,
+              "mean": 10.4375,
+              "min": 9.5599,
+              "max": 13.3538
+            },
+            "peak_memory_kb": {
+              "median": 116.685,
+              "iqr": 0.695,
+              "p95": 117.5,
+              "mean": 116.5203,
+              "min": 114.67,
+              "max": 117.79
+            },
+            "representation_size": {
+              "median": 65.0,
+              "iqr": 6.0,
+              "p95": 74.0,
+              "mean": 64.6333,
+              "min": 48.0,
+              "max": 77.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.2917,
+              "iqr": 0.6466,
+              "p95": 16.2303,
+              "mean": 10.4228,
+              "min": 8.6349,
+              "max": 18.6601
+            },
+            "construction_ms": {
+              "median": 1.0963,
+              "iqr": 0.126,
+              "p95": 1.2014,
+              "mean": 1.1007,
+              "min": 0.9093,
+              "max": 1.5478
+            },
+            "optimization_ms": {
+              "median": 7.983,
+              "iqr": 0.5984,
+              "p95": 14.8582,
+              "mean": 9.1075,
+              "min": 7.3821,
+              "max": 17.2323
+            },
+            "verification_ms": {
+              "median": 0.0421,
+              "iqr": 0.0053,
+              "p95": 0.0474,
+              "mean": 0.042,
+              "min": 0.0354,
+              "max": 0.0493
+            },
+            "peak_memory_kb": {
+              "median": 66.46,
+              "iqr": 7.76,
+              "p95": 72.095,
+              "mean": 65.401,
+              "min": 49.655,
+              "max": 74.02
+            },
+            "representation_size": {
+              "median": 78.0,
+              "iqr": 6.0,
+              "p95": 87.0,
+              "mean": 77.5667,
+              "min": 60.0,
+              "max": 90.0
+            }
+          }
+        }
+      },
+      {
+        "family": "heldout_30seeds_p0.35",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.383,
+              "iqr": 0.0256,
+              "p95": 1.374,
+              "mean": 0.5905,
+              "min": 0.3366,
+              "max": 1.4489
+            },
+            "construction_ms": {
+              "median": 0.0927,
+              "iqr": 0.0036,
+              "p95": 0.0973,
+              "mean": 0.0918,
+              "min": 0.0791,
+              "max": 0.1008
+            },
+            "optimization_ms": {
+              "median": 0.1383,
+              "iqr": 0.0072,
+              "p95": 1.1444,
+              "mean": 0.3488,
+              "min": 0.1108,
+              "max": 1.2065
+            },
+            "verification_ms": {
+              "median": 0.0397,
+              "iqr": 0.0065,
+              "p95": 0.0457,
+              "mean": 0.0396,
+              "min": 0.033,
+              "max": 0.0495
+            },
+            "peak_memory_kb": {
+              "median": 7.655,
+              "iqr": 1.29,
+              "p95": 8.64,
+              "mean": 7.7413,
+              "min": 6.58,
+              "max": 9.24
+            },
+            "representation_size": {
+              "median": 16.0,
+              "iqr": 1.0,
+              "p95": 16.0,
+              "mean": 15.4667,
+              "min": 13.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4207,
+              "iqr": 0.0409,
+              "p95": 0.4715,
+              "mean": 0.4269,
+              "min": 0.3659,
+              "max": 0.5261
+            },
+            "construction_ms": {
+              "median": 0.205,
+              "iqr": 0.0096,
+              "p95": 0.2213,
+              "mean": 0.2046,
+              "min": 0.1711,
+              "max": 0.2251
+            },
+            "optimization_ms": {
+              "median": 0.0912,
+              "iqr": 0.0573,
+              "p95": 0.1452,
+              "mean": 0.0843,
+              "min": 0.0353,
+              "max": 0.1572
+            },
+            "verification_ms": {
+              "median": 0.0397,
+              "iqr": 0.0052,
+              "p95": 0.045,
+              "mean": 0.0395,
+              "min": 0.032,
+              "max": 0.047
+            },
+            "peak_memory_kb": {
+              "median": 8.7925,
+              "iqr": 0.805,
+              "p95": 9.935,
+              "mean": 8.8608,
+              "min": 7.375,
+              "max": 11.235
+            },
+            "representation_size": {
+              "median": 8.0,
+              "iqr": 1.0,
+              "p95": 10.0,
+              "mean": 7.5667,
+              "min": 3.0,
+              "max": 11.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.6359,
+              "iqr": 0.5347,
+              "p95": 2.5453,
+              "mean": 1.814,
+              "min": 1.1176,
+              "max": 2.9006
+            },
+            "construction_ms": {
+              "median": 1.4053,
+              "iqr": 0.4735,
+              "p95": 2.3036,
+              "mean": 1.5724,
+              "min": 0.8691,
+              "max": 2.6256
+            },
+            "optimization_ms": {
+              "median": 0.0176,
+              "iqr": 0.0059,
+              "p95": 0.0232,
+              "mean": 0.0177,
+              "min": 0.0095,
+              "max": 0.0283
+            },
+            "verification_ms": {
+              "median": 0.0398,
+              "iqr": 0.0065,
+              "p95": 0.0454,
+              "mean": 0.0391,
+              "min": 0.0325,
+              "max": 0.0476
+            },
+            "peak_memory_kb": {
+              "median": 31.98,
+              "iqr": 8.515,
+              "p95": 57.935,
+              "mean": 33.5783,
+              "min": 19.88,
+              "max": 64.135
+            },
+            "representation_size": {
+              "median": 164.5,
+              "iqr": 46.0,
+              "p95": 238.0,
+              "mean": 177.1667,
+              "min": 101.0,
+              "max": 297.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 22.7965,
+              "iqr": 1.9448,
+              "p95": 25.613,
+              "mean": 22.9249,
+              "min": 20.6193,
+              "max": 25.9548
+            },
+            "construction_ms": {
+              "median": 0.1622,
+              "iqr": 0.0131,
+              "p95": 0.1752,
+              "mean": 0.1626,
+              "min": 0.1511,
+              "max": 0.1763
+            },
+            "optimization_ms": {
+              "median": 11.4001,
+              "iqr": 1.0502,
+              "p95": 12.1948,
+              "mean": 11.2924,
+              "min": 10.3378,
+              "max": 12.4548
+            },
+            "verification_ms": {
+              "median": 10.6796,
+              "iqr": 0.8548,
+              "p95": 12.7774,
+              "mean": 10.8616,
+              "min": 9.0973,
+              "max": 13.2554
+            },
+            "peak_memory_kb": {
+              "median": 116.32,
+              "iqr": 1.29,
+              "p95": 117.795,
+              "mean": 116.464,
+              "min": 114.65,
+              "max": 118.25
+            },
+            "representation_size": {
+              "median": 63.5,
+              "iqr": 15.0,
+              "p95": 75.0,
+              "mean": 64.4,
+              "min": 51.0,
+              "max": 82.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.1873,
+              "iqr": 0.658,
+              "p95": 15.8921,
+              "mean": 10.4662,
+              "min": 8.193,
+              "max": 23.7873
+            },
+            "construction_ms": {
+              "median": 1.0541,
+              "iqr": 0.1456,
+              "p95": 1.2786,
+              "mean": 1.071,
+              "min": 0.8421,
+              "max": 1.319
+            },
+            "optimization_ms": {
+              "median": 7.8513,
+              "iqr": 0.4054,
+              "p95": 14.575,
+              "mean": 9.181,
+              "min": 7.1077,
+              "max": 22.3717
+            },
+            "verification_ms": {
+              "median": 0.0425,
+              "iqr": 0.006,
+              "p95": 0.0476,
+              "mean": 0.0418,
+              "min": 0.0353,
+              "max": 0.051
+            },
+            "peak_memory_kb": {
+              "median": 65.425,
+              "iqr": 9.885,
+              "p95": 77.655,
+              "mean": 65.4812,
+              "min": 50.875,
+              "max": 83.445
+            },
+            "representation_size": {
+              "median": 76.5,
+              "iqr": 15.0,
+              "p95": 88.0,
+              "mean": 77.3333,
+              "min": 62.0,
+              "max": 95.0
+            }
+          }
+        }
+      },
+      {
+        "family": "dev_30seeds_p0.6",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4251,
+              "iqr": 0.0163,
+              "p95": 0.444,
+              "mean": 0.425,
+              "min": 0.3967,
+              "max": 0.4457
+            },
+            "construction_ms": {
+              "median": 0.1008,
+              "iqr": 0.0035,
+              "p95": 0.1071,
+              "mean": 0.1015,
+              "min": 0.0925,
+              "max": 0.1076
+            },
+            "optimization_ms": {
+              "median": 0.1509,
+              "iqr": 0.006,
+              "p95": 0.1609,
+              "mean": 0.151,
+              "min": 0.1421,
+              "max": 0.1615
+            },
+            "verification_ms": {
+              "median": 0.0558,
+              "iqr": 0.0039,
+              "p95": 0.0609,
+              "mean": 0.0559,
+              "min": 0.0509,
+              "max": 0.062
+            },
+            "peak_memory_kb": {
+              "median": 11.0,
+              "iqr": 1.015,
+              "p95": 11.99,
+              "mean": 11.1087,
+              "min": 9.9,
+              "max": 12.825
+            },
+            "representation_size": {
+              "median": 16.0,
+              "iqr": 0.0,
+              "p95": 16.0,
+              "mean": 16.0,
+              "min": 16.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4148,
+              "iqr": 0.0146,
+              "p95": 0.4667,
+              "mean": 0.4236,
+              "min": 0.3962,
+              "max": 0.4782
+            },
+            "construction_ms": {
+              "median": 0.2169,
+              "iqr": 0.0065,
+              "p95": 0.2283,
+              "mean": 0.2182,
+              "min": 0.2004,
+              "max": 0.2454
+            },
+            "optimization_ms": {
+              "median": 0.0378,
+              "iqr": 0.0026,
+              "p95": 0.0852,
+              "mean": 0.0468,
+              "min": 0.0336,
+              "max": 0.0883
+            },
+            "verification_ms": {
+              "median": 0.0546,
+              "iqr": 0.005,
+              "p95": 0.0608,
+              "mean": 0.0549,
+              "min": 0.0492,
+              "max": 0.0614
+            },
+            "peak_memory_kb": {
+              "median": 12.8925,
+              "iqr": 1.61,
+              "p95": 14.815,
+              "mean": 12.874,
+              "min": 9.78,
+              "max": 15.88
+            },
+            "representation_size": {
+              "median": 5.0,
+              "iqr": 2.0,
+              "p95": 8.0,
+              "mean": 4.5333,
+              "min": 1.0,
+              "max": 9.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 2.8608,
+              "iqr": 0.6067,
+              "p95": 3.5056,
+              "mean": 2.884,
+              "min": 2.1341,
+              "max": 3.9241
+            },
+            "construction_ms": {
+              "median": 2.5681,
+              "iqr": 0.608,
+              "p95": 3.2241,
+              "mean": 2.5998,
+              "min": 1.844,
+              "max": 3.6309
+            },
+            "optimization_ms": {
+              "median": 0.0137,
+              "iqr": 0.0044,
+              "p95": 0.0188,
+              "mean": 0.0141,
+              "min": 0.0072,
+              "max": 0.0224
+            },
+            "verification_ms": {
+              "median": 0.0548,
+              "iqr": 0.0018,
+              "p95": 0.0597,
+              "mean": 0.055,
+              "min": 0.0484,
+              "max": 0.0602
+            },
+            "peak_memory_kb": {
+              "median": 53.045,
+              "iqr": 21.6,
+              "p95": 74.035,
+              "mean": 54.5708,
+              "min": 34.23,
+              "max": 97.51
+            },
+            "representation_size": {
+              "median": 297.5,
+              "iqr": 65.0,
+              "p95": 353.0,
+              "mean": 297.1,
+              "min": 224.0,
+              "max": 372.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 22.4815,
+              "iqr": 1.0051,
+              "p95": 23.7634,
+              "mean": 22.7102,
+              "min": 21.5326,
+              "max": 24.4144
+            },
+            "construction_ms": {
+              "median": 0.1793,
+              "iqr": 0.0053,
+              "p95": 0.1872,
+              "mean": 0.1801,
+              "min": 0.1688,
+              "max": 0.1914
+            },
+            "optimization_ms": {
+              "median": 11.421,
+              "iqr": 0.5088,
+              "p95": 12.0601,
+              "mean": 11.4419,
+              "min": 10.696,
+              "max": 12.2114
+            },
+            "verification_ms": {
+              "median": 10.542,
+              "iqr": 0.5631,
+              "p95": 11.0164,
+              "mean": 10.5153,
+              "min": 10.0228,
+              "max": 11.1616
+            },
+            "peak_memory_kb": {
+              "median": 120.31,
+              "iqr": 0.88,
+              "p95": 121.635,
+              "mean": 120.3988,
+              "min": 119.04,
+              "max": 121.71
+            },
+            "representation_size": {
+              "median": 101.5,
+              "iqr": 9.0,
+              "p95": 112.0,
+              "mean": 102.0667,
+              "min": 91.0,
+              "max": 114.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 10.0643,
+              "iqr": 0.9716,
+              "p95": 13.5189,
+              "mean": 10.5605,
+              "min": 9.3316,
+              "max": 16.6059
+            },
+            "construction_ms": {
+              "median": 1.4739,
+              "iqr": 0.1052,
+              "p95": 1.6086,
+              "mean": 1.4882,
+              "min": 1.3128,
+              "max": 2.0104
+            },
+            "optimization_ms": {
+              "median": 8.328,
+              "iqr": 0.9723,
+              "p95": 11.7006,
+              "mean": 8.8108,
+              "min": 7.6482,
+              "max": 14.8477
+            },
+            "verification_ms": {
+              "median": 0.0589,
+              "iqr": 0.0035,
+              "p95": 0.0638,
+              "mean": 0.0589,
+              "min": 0.0525,
+              "max": 0.0683
+            },
+            "peak_memory_kb": {
+              "median": 95.255,
+              "iqr": 6.37,
+              "p95": 104.325,
+              "mean": 95.2193,
+              "min": 83.335,
+              "max": 110.15
+            },
+            "representation_size": {
+              "median": 114.5,
+              "iqr": 9.0,
+              "p95": 125.0,
+              "mean": 115.0667,
+              "min": 104.0,
+              "max": 127.0
+            }
+          }
+        }
+      },
+      {
+        "family": "heldout_30seeds_p0.6",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4206,
+              "iqr": 0.019,
+              "p95": 0.4449,
+              "mean": 0.4221,
+              "min": 0.3995,
+              "max": 0.4461
+            },
+            "construction_ms": {
+              "median": 0.1006,
+              "iqr": 0.0037,
+              "p95": 0.1067,
+              "mean": 0.101,
+              "min": 0.0954,
+              "max": 0.1095
+            },
+            "optimization_ms": {
+              "median": 0.1482,
+              "iqr": 0.0058,
+              "p95": 0.1584,
+              "mean": 0.1496,
+              "min": 0.1409,
+              "max": 0.1641
+            },
+            "verification_ms": {
+              "median": 0.0566,
+              "iqr": 0.004,
+              "p95": 0.0611,
+              "mean": 0.0563,
+              "min": 0.0485,
+              "max": 0.0625
+            },
+            "peak_memory_kb": {
+              "median": 10.98,
+              "iqr": 0.715,
+              "p95": 11.65,
+              "mean": 10.942,
+              "min": 9.73,
+              "max": 12.755
+            },
+            "representation_size": {
+              "median": 16.0,
+              "iqr": 0.0,
+              "p95": 16.0,
+              "mean": 16.0,
+              "min": 16.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.411,
+              "iqr": 0.0252,
+              "p95": 0.4756,
+              "mean": 0.4252,
+              "min": 0.3906,
+              "max": 0.502
+            },
+            "construction_ms": {
+              "median": 0.215,
+              "iqr": 0.0096,
+              "p95": 0.2259,
+              "mean": 0.2147,
+              "min": 0.1955,
+              "max": 0.2326
+            },
+            "optimization_ms": {
+              "median": 0.0382,
+              "iqr": 0.0047,
+              "p95": 0.1028,
+              "mean": 0.0526,
+              "min": 0.0335,
+              "max": 0.1096
+            },
+            "verification_ms": {
+              "median": 0.0551,
+              "iqr": 0.0032,
+              "p95": 0.0596,
+              "mean": 0.0554,
+              "min": 0.0484,
+              "max": 0.0639
+            },
+            "peak_memory_kb": {
+              "median": 13.07,
+              "iqr": 1.545,
+              "p95": 14.52,
+              "mean": 12.8355,
+              "min": 10.725,
+              "max": 15.335
+            },
+            "representation_size": {
+              "median": 4.0,
+              "iqr": 5.0,
+              "p95": 9.0,
+              "mean": 4.3333,
+              "min": 1.0,
+              "max": 10.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 2.9138,
+              "iqr": 0.7048,
+              "p95": 3.6132,
+              "mean": 2.9709,
+              "min": 2.1375,
+              "max": 3.6498
+            },
+            "construction_ms": {
+              "median": 2.6448,
+              "iqr": 0.7057,
+              "p95": 3.3182,
+              "mean": 2.6862,
+              "min": 1.8656,
+              "max": 3.3568
+            },
+            "optimization_ms": {
+              "median": 0.0135,
+              "iqr": 0.0037,
+              "p95": 0.02,
+              "mean": 0.0146,
+              "min": 0.0101,
+              "max": 0.0228
+            },
+            "verification_ms": {
+              "median": 0.0559,
+              "iqr": 0.0032,
+              "p95": 0.0583,
+              "mean": 0.0551,
+              "min": 0.0479,
+              "max": 0.0607
+            },
+            "peak_memory_kb": {
+              "median": 60.2725,
+              "iqr": 23.315,
+              "p95": 85.145,
+              "mean": 57.8828,
+              "min": 33.99,
+              "max": 100.06
+            },
+            "representation_size": {
+              "median": 309.5,
+              "iqr": 54.0,
+              "p95": 369.0,
+              "mean": 309.4333,
+              "min": 239.0,
+              "max": 424.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 22.4076,
+              "iqr": 1.5291,
+              "p95": 23.8505,
+              "mean": 22.5548,
+              "min": 21.1131,
+              "max": 24.4436
+            },
+            "construction_ms": {
+              "median": 0.1803,
+              "iqr": 0.0068,
+              "p95": 0.1893,
+              "mean": 0.1805,
+              "min": 0.1708,
+              "max": 0.1908
+            },
+            "optimization_ms": {
+              "median": 11.2782,
+              "iqr": 0.9376,
+              "p95": 12.1848,
+              "mean": 11.376,
+              "min": 10.5392,
+              "max": 13.1359
+            },
+            "verification_ms": {
+              "median": 10.4825,
+              "iqr": 0.4874,
+              "p95": 11.0031,
+              "mean": 10.4388,
+              "min": 9.4162,
+              "max": 11.1247
+            },
+            "peak_memory_kb": {
+              "median": 120.475,
+              "iqr": 1.095,
+              "p95": 121.25,
+              "mean": 120.3757,
+              "min": 119.09,
+              "max": 121.45
+            },
+            "representation_size": {
+              "median": 102.5,
+              "iqr": 7.0,
+              "p95": 110.0,
+              "mean": 101.5667,
+              "min": 89.0,
+              "max": 112.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 10.1574,
+              "iqr": 0.959,
+              "p95": 16.7342,
+              "mean": 11.4274,
+              "min": 9.2344,
+              "max": 23.9644
+            },
+            "construction_ms": {
+              "median": 1.4737,
+              "iqr": 0.0952,
+              "p95": 1.792,
+              "mean": 1.5319,
+              "min": 1.2866,
+              "max": 2.0847
+            },
+            "optimization_ms": {
+              "median": 8.2833,
+              "iqr": 0.899,
+              "p95": 14.9521,
+              "mean": 9.6363,
+              "min": 7.6197,
+              "max": 22.2768
+            },
+            "verification_ms": {
+              "median": 0.0595,
+              "iqr": 0.0052,
+              "p95": 0.0634,
+              "mean": 0.0591,
+              "min": 0.0517,
+              "max": 0.0673
+            },
+            "peak_memory_kb": {
+              "median": 94.195,
+              "iqr": 6.695,
+              "p95": 102.63,
+              "mean": 94.8318,
+              "min": 83.09,
+              "max": 115.255
+            },
+            "representation_size": {
+              "median": 115.5,
+              "iqr": 7.0,
+              "p95": 123.0,
+              "mean": 114.5667,
+              "min": 102.0,
+              "max": 125.0
+            }
+          }
+        }
+      }
+    ],
+    "component_count_sweep": [
+      {
+        "family": "components_n4_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3557,
+              "iqr": 0.4634,
+              "p95": 1.0529,
+              "mean": 0.5598,
+              "min": 0.2417,
+              "max": 1.304
+            },
+            "construction_ms": {
+              "median": 0.0687,
+              "iqr": 0.0113,
+              "p95": 0.0827,
+              "mean": 0.0687,
+              "min": 0.0509,
+              "max": 0.0845
+            },
+            "optimization_ms": {
+              "median": 0.1311,
+              "iqr": 0.4576,
+              "p95": 0.8399,
+              "mean": 0.3555,
+              "min": 0.0711,
+              "max": 1.0757
+            },
+            "verification_ms": {
+              "median": 0.0349,
+              "iqr": 0.007,
+              "p95": 0.0398,
+              "mean": 0.0341,
+              "min": 0.0263,
+              "max": 0.0418
+            },
+            "peak_memory_kb": {
+              "median": 6.465,
+              "iqr": 1.12,
+              "p95": 7.2,
+              "mean": 6.398,
+              "min": 4.88,
+              "max": 7.71
+            },
+            "representation_size": {
+              "median": 12.0,
+              "iqr": 2.0,
+              "p95": 15.0,
+              "mean": 12.0667,
+              "min": 8.0,
+              "max": 16.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.323,
+              "iqr": 0.0211,
+              "p95": 0.3528,
+              "mean": 0.3213,
+              "min": 0.2413,
+              "max": 0.3882
+            },
+            "construction_ms": {
+              "median": 0.1346,
+              "iqr": 0.0182,
+              "p95": 0.1523,
+              "mean": 0.1321,
+              "min": 0.097,
+              "max": 0.1576
+            },
+            "optimization_ms": {
+              "median": 0.065,
+              "iqr": 0.0169,
+              "p95": 0.0996,
+              "mean": 0.0643,
+              "min": 0.0351,
+              "max": 0.107
+            },
+            "verification_ms": {
+              "median": 0.0345,
+              "iqr": 0.0054,
+              "p95": 0.0406,
+              "mean": 0.034,
+              "min": 0.0262,
+              "max": 0.0442
+            },
+            "peak_memory_kb": {
+              "median": 6.4825,
+              "iqr": 1.115,
+              "p95": 7.2,
+              "mean": 6.4272,
+              "min": 4.88,
+              "max": 7.71
+            },
+            "representation_size": {
+              "median": 3.0,
+              "iqr": 2.0,
+              "p95": 4.0,
+              "mean": 3.0,
+              "min": 1.0,
+              "max": 5.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.1564,
+              "iqr": 0.5944,
+              "p95": 1.687,
+              "mean": 1.1574,
+              "min": 0.567,
+              "max": 1.7704
+            },
+            "construction_ms": {
+              "median": 0.9502,
+              "iqr": 0.5888,
+              "p95": 1.4396,
+              "mean": 0.9335,
+              "min": 0.3968,
+              "max": 1.5405
+            },
+            "optimization_ms": {
+              "median": 0.013,
+              "iqr": 0.0044,
+              "p95": 0.0155,
+              "mean": 0.0127,
+              "min": 0.0083,
+              "max": 0.0195
+            },
+            "verification_ms": {
+              "median": 0.0345,
+              "iqr": 0.0065,
+              "p95": 0.0383,
+              "mean": 0.0336,
+              "min": 0.0256,
+              "max": 0.0407
+            },
+            "peak_memory_kb": {
+              "median": 20.43,
+              "iqr": 6.42,
+              "p95": 33.615,
+              "mean": 20.9327,
+              "min": 11.92,
+              "max": 42.025
+            },
+            "representation_size": {
+              "median": 110.0,
+              "iqr": 59.0,
+              "p95": 156.0,
+              "mean": 103.7333,
+              "min": 51.0,
+              "max": 160.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 23.8229,
+              "iqr": 2.3363,
+              "p95": 26.3163,
+              "mean": 23.8993,
+              "min": 20.8026,
+              "max": 26.8492
+            },
+            "construction_ms": {
+              "median": 0.1621,
+              "iqr": 0.0068,
+              "p95": 0.1755,
+              "mean": 0.1625,
+              "min": 0.141,
+              "max": 0.1824
+            },
+            "optimization_ms": {
+              "median": 11.7263,
+              "iqr": 0.5161,
+              "p95": 12.4988,
+              "mean": 11.717,
+              "min": 10.5017,
+              "max": 12.6075
+            },
+            "verification_ms": {
+              "median": 10.9101,
+              "iqr": 2.4648,
+              "p95": 13.2217,
+              "mean": 11.6174,
+              "min": 9.8429,
+              "max": 13.4129
+            },
+            "peak_memory_kb": {
+              "median": 116.4,
+              "iqr": 1.43,
+              "p95": 117.37,
+              "mean": 116.2522,
+              "min": 114.6,
+              "max": 117.855
+            },
+            "representation_size": {
+              "median": 55.5,
+              "iqr": 13.0,
+              "p95": 64.0,
+              "mean": 54.8333,
+              "min": 38.0,
+              "max": 70.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.3173,
+              "iqr": 0.7229,
+              "p95": 15.393,
+              "mean": 10.0546,
+              "min": 8.7332,
+              "max": 16.089
+            },
+            "construction_ms": {
+              "median": 0.983,
+              "iqr": 0.1225,
+              "p95": 1.0809,
+              "mean": 0.9756,
+              "min": 0.8129,
+              "max": 1.1741
+            },
+            "optimization_ms": {
+              "median": 8.2546,
+              "iqr": 0.8045,
+              "p95": 13.9993,
+              "mean": 8.8783,
+              "min": 7.5046,
+              "max": 14.8918
+            },
+            "verification_ms": {
+              "median": 0.0371,
+              "iqr": 0.005,
+              "p95": 0.0421,
+              "mean": 0.0363,
+              "min": 0.0272,
+              "max": 0.0435
+            },
+            "peak_memory_kb": {
+              "median": 60.3275,
+              "iqr": 10.675,
+              "p95": 68.805,
+              "mean": 59.9758,
+              "min": 46.375,
+              "max": 73.15
+            },
+            "representation_size": {
+              "median": 68.5,
+              "iqr": 13.0,
+              "p95": 77.0,
+              "mean": 67.6333,
+              "min": 49.0,
+              "max": 83.0
+            }
+          }
+        }
+      },
+      {
+        "family": "components_n8_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.8267,
+              "iqr": 1.0939,
+              "p95": 1.5635,
+              "mean": 0.9336,
+              "min": 0.3408,
+              "max": 1.7012
+            },
+            "construction_ms": {
+              "median": 0.0968,
+              "iqr": 0.0084,
+              "p95": 0.1066,
+              "mean": 0.0971,
+              "min": 0.0804,
+              "max": 0.1105
+            },
+            "optimization_ms": {
+              "median": 0.5825,
+              "iqr": 1.0993,
+              "p95": 1.3205,
+              "mean": 0.6927,
+              "min": 0.1157,
+              "max": 1.4579
+            },
+            "verification_ms": {
+              "median": 0.0355,
+              "iqr": 0.0058,
+              "p95": 0.0408,
+              "mean": 0.0357,
+              "min": 0.0294,
+              "max": 0.0458
+            },
+            "peak_memory_kb": {
+              "median": 7.005,
+              "iqr": 0.86,
+              "p95": 7.95,
+              "mean": 7.005,
+              "min": 5.8,
+              "max": 8.3
+            },
+            "representation_size": {
+              "median": 17.0,
+              "iqr": 1.0,
+              "p95": 18.0,
+              "mean": 16.4667,
+              "min": 13.0,
+              "max": 18.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4291,
+              "iqr": 0.0356,
+              "p95": 0.4905,
+              "mean": 0.4378,
+              "min": 0.3667,
+              "max": 0.5135
+            },
+            "construction_ms": {
+              "median": 0.2078,
+              "iqr": 0.0167,
+              "p95": 0.2293,
+              "mean": 0.2095,
+              "min": 0.1824,
+              "max": 0.2322
+            },
+            "optimization_ms": {
+              "median": 0.0955,
+              "iqr": 0.0132,
+              "p95": 0.1426,
+              "mean": 0.0967,
+              "min": 0.0369,
+              "max": 0.1701
+            },
+            "verification_ms": {
+              "median": 0.0347,
+              "iqr": 0.0061,
+              "p95": 0.0406,
+              "mean": 0.0348,
+              "min": 0.0274,
+              "max": 0.0411
+            },
+            "peak_memory_kb": {
+              "median": 8.7625,
+              "iqr": 1.045,
+              "p95": 9.37,
+              "mean": 8.5718,
+              "min": 7.02,
+              "max": 11.115
+            },
+            "representation_size": {
+              "median": 7.0,
+              "iqr": 1.0,
+              "p95": 9.0,
+              "mean": 7.5333,
+              "min": 5.0,
+              "max": 9.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.5461,
+              "iqr": 0.5423,
+              "p95": 2.4791,
+              "mean": 1.6283,
+              "min": 0.7281,
+              "max": 2.8045
+            },
+            "construction_ms": {
+              "median": 1.2853,
+              "iqr": 0.4999,
+              "p95": 2.1532,
+              "mean": 1.3858,
+              "min": 0.5436,
+              "max": 2.4968
+            },
+            "optimization_ms": {
+              "median": 0.0207,
+              "iqr": 0.0064,
+              "p95": 0.0282,
+              "mean": 0.0198,
+              "min": 0.0095,
+              "max": 0.0341
+            },
+            "verification_ms": {
+              "median": 0.0352,
+              "iqr": 0.0062,
+              "p95": 0.041,
+              "mean": 0.0351,
+              "min": 0.029,
+              "max": 0.0417
+            },
+            "peak_memory_kb": {
+              "median": 29.63,
+              "iqr": 14.43,
+              "p95": 50.515,
+              "mean": 30.2853,
+              "min": 12.39,
+              "max": 58.86
+            },
+            "representation_size": {
+              "median": 159.5,
+              "iqr": 67.0,
+              "p95": 227.0,
+              "mean": 162.3333,
+              "min": 65.0,
+              "max": 266.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 23.3978,
+              "iqr": 2.6467,
+              "p95": 26.1571,
+              "mean": 23.4806,
+              "min": 20.9993,
+              "max": 26.8896
+            },
+            "construction_ms": {
+              "median": 0.1619,
+              "iqr": 0.0075,
+              "p95": 0.1757,
+              "mean": 0.1628,
+              "min": 0.1476,
+              "max": 0.1844
+            },
+            "optimization_ms": {
+              "median": 11.3589,
+              "iqr": 0.8317,
+              "p95": 12.5249,
+              "mean": 11.4743,
+              "min": 10.6571,
+              "max": 12.8152
+            },
+            "verification_ms": {
+              "median": 11.2251,
+              "iqr": 2.5485,
+              "p95": 13.2299,
+              "mean": 11.4858,
+              "min": 9.6996,
+              "max": 13.4343
+            },
+            "peak_memory_kb": {
+              "median": 116.3,
+              "iqr": 1.075,
+              "p95": 117.395,
+              "mean": 116.3145,
+              "min": 114.78,
+              "max": 118.19
+            },
+            "representation_size": {
+              "median": 56.0,
+              "iqr": 10.0,
+              "p95": 67.0,
+              "mean": 56.0,
+              "min": 42.0,
+              "max": 71.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.4012,
+              "iqr": 1.692,
+              "p95": 16.2311,
+              "mean": 11.0219,
+              "min": 8.6478,
+              "max": 20.9387
+            },
+            "construction_ms": {
+              "median": 0.9812,
+              "iqr": 0.1083,
+              "p95": 1.1253,
+              "mean": 0.9785,
+              "min": 0.7903,
+              "max": 1.1428
+            },
+            "optimization_ms": {
+              "median": 8.2075,
+              "iqr": 1.7976,
+              "p95": 15.1713,
+              "mean": 9.836,
+              "min": 7.4972,
+              "max": 19.5707
+            },
+            "verification_ms": {
+              "median": 0.0388,
+              "iqr": 0.0059,
+              "p95": 0.0442,
+              "mean": 0.0389,
+              "min": 0.0309,
+              "max": 0.0505
+            },
+            "peak_memory_kb": {
+              "median": 60.8125,
+              "iqr": 9.52,
+              "p95": 68.835,
+              "mean": 60.566,
+              "min": 48.75,
+              "max": 72.69
+            },
+            "representation_size": {
+              "median": 69.0,
+              "iqr": 10.0,
+              "p95": 80.0,
+              "mean": 68.8333,
+              "min": 55.0,
+              "max": 84.0
+            }
+          }
+        }
+      },
+      {
+        "family": "components_n12_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4365,
+              "iqr": 1.1433,
+              "p95": 1.7304,
+              "mean": 0.9043,
+              "min": 0.3804,
+              "max": 1.7539
+            },
+            "construction_ms": {
+              "median": 0.1128,
+              "iqr": 0.0062,
+              "p95": 0.1213,
+              "mean": 0.1123,
+              "min": 0.097,
+              "max": 0.125
+            },
+            "optimization_ms": {
+              "median": 0.1582,
+              "iqr": 1.1658,
+              "p95": 1.4702,
+              "mean": 0.6424,
+              "min": 0.1376,
+              "max": 1.4937
+            },
+            "verification_ms": {
+              "median": 0.0348,
+              "iqr": 0.0048,
+              "p95": 0.0423,
+              "mean": 0.0351,
+              "min": 0.0273,
+              "max": 0.0481
+            },
+            "peak_memory_kb": {
+              "median": 7.24,
+              "iqr": 0.93,
+              "p95": 8.15,
+              "mean": 7.3132,
+              "min": 5.85,
+              "max": 9.22
+            },
+            "representation_size": {
+              "median": 18.0,
+              "iqr": 1.0,
+              "p95": 18.0,
+              "mean": 17.4667,
+              "min": 16.0,
+              "max": 18.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4938,
+              "iqr": 0.0388,
+              "p95": 0.5898,
+              "mean": 0.495,
+              "min": 0.4156,
+              "max": 0.6316
+            },
+            "construction_ms": {
+              "median": 0.2429,
+              "iqr": 0.0149,
+              "p95": 0.2524,
+              "mean": 0.2416,
+              "min": 0.2155,
+              "max": 0.2572
+            },
+            "optimization_ms": {
+              "median": 0.1151,
+              "iqr": 0.0166,
+              "p95": 0.2035,
+              "mean": 0.1169,
+              "min": 0.0363,
+              "max": 0.2891
+            },
+            "verification_ms": {
+              "median": 0.0341,
+              "iqr": 0.0039,
+              "p95": 0.0408,
+              "mean": 0.0337,
+              "min": 0.0274,
+              "max": 0.0411
+            },
+            "peak_memory_kb": {
+              "median": 10.49,
+              "iqr": 0.7,
+              "p95": 11.41,
+              "mean": 10.5662,
+              "min": 8.42,
+              "max": 12.83
+            },
+            "representation_size": {
+              "median": 11.0,
+              "iqr": 2.0,
+              "p95": 13.0,
+              "mean": 11.1,
+              "min": 7.0,
+              "max": 15.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.4156,
+              "iqr": 0.5503,
+              "p95": 2.3362,
+              "mean": 1.5489,
+              "min": 0.786,
+              "max": 3.113
+            },
+            "construction_ms": {
+              "median": 1.18,
+              "iqr": 0.5378,
+              "p95": 2.1075,
+              "mean": 1.3191,
+              "min": 0.605,
+              "max": 2.8529
+            },
+            "optimization_ms": {
+              "median": 0.0178,
+              "iqr": 0.0069,
+              "p95": 0.0287,
+              "mean": 0.0195,
+              "min": 0.0101,
+              "max": 0.0369
+            },
+            "verification_ms": {
+              "median": 0.0339,
+              "iqr": 0.0054,
+              "p95": 0.0391,
+              "mean": 0.0332,
+              "min": 0.0268,
+              "max": 0.044
+            },
+            "peak_memory_kb": {
+              "median": 22.1,
+              "iqr": 13.15,
+              "p95": 47.105,
+              "mean": 28.446,
+              "min": 12.2,
+              "max": 68.29
+            },
+            "representation_size": {
+              "median": 144.0,
+              "iqr": 67.0,
+              "p95": 266.0,
+              "mean": 155.7667,
+              "min": 76.0,
+              "max": 282.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 23.8379,
+              "iqr": 1.2141,
+              "p95": 25.971,
+              "mean": 23.8277,
+              "min": 21.2054,
+              "max": 26.5084
+            },
+            "construction_ms": {
+              "median": 0.1598,
+              "iqr": 0.0068,
+              "p95": 0.1705,
+              "mean": 0.1606,
+              "min": 0.1491,
+              "max": 0.1903
+            },
+            "optimization_ms": {
+              "median": 11.7619,
+              "iqr": 0.7135,
+              "p95": 12.3087,
+              "mean": 11.6984,
+              "min": 10.4629,
+              "max": 12.6583
+            },
+            "verification_ms": {
+              "median": 10.9267,
+              "iqr": 1.847,
+              "p95": 13.3019,
+              "mean": 11.4862,
+              "min": 9.9914,
+              "max": 13.4176
+            },
+            "peak_memory_kb": {
+              "median": 115.845,
+              "iqr": 1.1,
+              "p95": 116.83,
+              "mean": 115.8235,
+              "min": 114.55,
+              "max": 117.67
+            },
+            "representation_size": {
+              "median": 52.5,
+              "iqr": 10.0,
+              "p95": 62.0,
+              "mean": 52.7,
+              "min": 41.0,
+              "max": 70.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.3003,
+              "iqr": 1.812,
+              "p95": 15.9309,
+              "mean": 10.524,
+              "min": 8.6058,
+              "max": 18.5003
+            },
+            "construction_ms": {
+              "median": 0.9556,
+              "iqr": 0.1105,
+              "p95": 1.147,
+              "mean": 0.9664,
+              "min": 0.7852,
+              "max": 1.5739
+            },
+            "optimization_ms": {
+              "median": 8.2082,
+              "iqr": 1.7745,
+              "p95": 14.8619,
+              "mean": 9.3565,
+              "min": 7.414,
+              "max": 17.3449
+            },
+            "verification_ms": {
+              "median": 0.0371,
+              "iqr": 0.0052,
+              "p95": 0.0436,
+              "mean": 0.0373,
+              "min": 0.0298,
+              "max": 0.0463
+            },
+            "peak_memory_kb": {
+              "median": 57.9275,
+              "iqr": 6.565,
+              "p95": 69.245,
+              "mean": 57.7162,
+              "min": 44.23,
+              "max": 73.54
+            },
+            "representation_size": {
+              "median": 65.0,
+              "iqr": 10.0,
+              "p95": 75.0,
+              "mean": 65.3333,
+              "min": 51.0,
+              "max": 83.0
+            }
+          }
+        }
+      },
+      {
+        "family": "components_n16_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.4463,
+              "iqr": 0.0253,
+              "p95": 1.8125,
+              "mean": 0.7568,
+              "min": 0.4039,
+              "max": 1.8466
+            },
+            "construction_ms": {
+              "median": 0.1239,
+              "iqr": 0.0083,
+              "p95": 0.1326,
+              "mean": 0.1246,
+              "min": 0.1144,
+              "max": 0.1413
+            },
+            "optimization_ms": {
+              "median": 0.1588,
+              "iqr": 0.0063,
+              "p95": 1.5276,
+              "mean": 0.4762,
+              "min": 0.1482,
+              "max": 1.5599
+            },
+            "verification_ms": {
+              "median": 0.0352,
+              "iqr": 0.0048,
+              "p95": 0.0395,
+              "mean": 0.035,
+              "min": 0.0285,
+              "max": 0.0421
+            },
+            "peak_memory_kb": {
+              "median": 9.225,
+              "iqr": 0.98,
+              "p95": 10.73,
+              "mean": 9.2162,
+              "min": 7.48,
+              "max": 10.93
+            },
+            "representation_size": {
+              "median": 18.0,
+              "iqr": 0.0,
+              "p95": 18.0,
+              "mean": 17.9,
+              "min": 17.0,
+              "max": 18.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.5653,
+              "iqr": 0.1043,
+              "p95": 0.6648,
+              "mean": 0.5694,
+              "min": 0.4065,
+              "max": 0.7464
+            },
+            "construction_ms": {
+              "median": 0.2616,
+              "iqr": 0.0101,
+              "p95": 0.2769,
+              "mean": 0.2621,
+              "min": 0.2429,
+              "max": 0.2799
+            },
+            "optimization_ms": {
+              "median": 0.1439,
+              "iqr": 0.1053,
+              "p95": 0.2455,
+              "mean": 0.1631,
+              "min": 0.0357,
+              "max": 0.3297
+            },
+            "verification_ms": {
+              "median": 0.0344,
+              "iqr": 0.0036,
+              "p95": 0.039,
+              "mean": 0.0345,
+              "min": 0.0278,
+              "max": 0.0421
+            },
+            "peak_memory_kb": {
+              "median": 13.145,
+              "iqr": 1.545,
+              "p95": 14.455,
+              "mean": 13.1082,
+              "min": 10.395,
+              "max": 15.02
+            },
+            "representation_size": {
+              "median": 14.0,
+              "iqr": 2.0,
+              "p95": 16.0,
+              "mean": 14.2667,
+              "min": 11.0,
+              "max": 17.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 1.835,
+              "iqr": 0.6405,
+              "p95": 2.7319,
+              "mean": 1.823,
+              "min": 0.9868,
+              "max": 3.3493
+            },
+            "construction_ms": {
+              "median": 1.5967,
+              "iqr": 0.6208,
+              "p95": 2.4661,
+              "mean": 1.5845,
+              "min": 0.7897,
+              "max": 3.0975
+            },
+            "optimization_ms": {
+              "median": 0.0238,
+              "iqr": 0.0113,
+              "p95": 0.0376,
+              "mean": 0.0242,
+              "min": 0.0139,
+              "max": 0.0431
+            },
+            "verification_ms": {
+              "median": 0.035,
+              "iqr": 0.0041,
+              "p95": 0.0386,
+              "mean": 0.0345,
+              "min": 0.0288,
+              "max": 0.0415
+            },
+            "peak_memory_kb": {
+              "median": 32.925,
+              "iqr": 17.61,
+              "p95": 63.545,
+              "mean": 35.6105,
+              "min": 18.84,
+              "max": 82.35
+            },
+            "representation_size": {
+              "median": 195.5,
+              "iqr": 82.0,
+              "p95": 289.0,
+              "mean": 193.5333,
+              "min": 106.0,
+              "max": 337.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 23.0416,
+              "iqr": 1.8041,
+              "p95": 25.6373,
+              "mean": 23.2124,
+              "min": 20.9919,
+              "max": 26.4122
+            },
+            "construction_ms": {
+              "median": 0.1611,
+              "iqr": 0.0086,
+              "p95": 0.1697,
+              "mean": 0.1601,
+              "min": 0.1477,
+              "max": 0.1752
+            },
+            "optimization_ms": {
+              "median": 11.5376,
+              "iqr": 0.8667,
+              "p95": 12.3044,
+              "mean": 11.5617,
+              "min": 10.6347,
+              "max": 12.639
+            },
+            "verification_ms": {
+              "median": 10.6208,
+              "iqr": 0.9348,
+              "p95": 12.9623,
+              "mean": 11.0086,
+              "min": 9.7231,
+              "max": 13.1678
+            },
+            "peak_memory_kb": {
+              "median": 116.055,
+              "iqr": 1.05,
+              "p95": 116.94,
+              "mean": 116.0142,
+              "min": 114.625,
+              "max": 117.525
+            },
+            "representation_size": {
+              "median": 54.5,
+              "iqr": 8.0,
+              "p95": 63.0,
+              "mean": 54.6,
+              "min": 43.0,
+              "max": 66.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.0599,
+              "iqr": 0.7409,
+              "p95": 14.9251,
+              "mean": 10.1279,
+              "min": 8.3942,
+              "max": 18.3852
+            },
+            "construction_ms": {
+              "median": 0.9665,
+              "iqr": 0.0942,
+              "p95": 1.0601,
+              "mean": 0.9643,
+              "min": 0.822,
+              "max": 1.1713
+            },
+            "optimization_ms": {
+              "median": 7.8593,
+              "iqr": 0.8075,
+              "p95": 13.8859,
+              "mean": 8.9593,
+              "min": 7.2748,
+              "max": 17.2099
+            },
+            "verification_ms": {
+              "median": 0.0386,
+              "iqr": 0.0053,
+              "p95": 0.043,
+              "mean": 0.0382,
+              "min": 0.0309,
+              "max": 0.0471
+            },
+            "peak_memory_kb": {
+              "median": 59.5825,
+              "iqr": 7.835,
+              "p95": 67.06,
+              "mean": 59.3017,
+              "min": 47.275,
+              "max": 72.645
+            },
+            "representation_size": {
+              "median": 67.5,
+              "iqr": 8.0,
+              "p95": 76.0,
+              "mean": 67.3,
+              "min": 54.0,
+              "max": 79.0
+            }
+          }
+        }
+      }
+    ],
+    "common_mode_freq_sweep": [
+      {
+        "family": "cm_freq_0.0_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.8529,
+              "iqr": 0.0122,
+              "p95": 0.8724,
+              "mean": 0.8555,
+              "min": 0.8286,
+              "max": 0.8763
+            },
+            "construction_ms": {
+              "median": 0.0524,
+              "iqr": 0.0012,
+              "p95": 0.0546,
+              "mean": 0.0529,
+              "min": 0.0501,
+              "max": 0.0596
+            },
+            "optimization_ms": {
+              "median": 0.7321,
+              "iqr": 0.0086,
+              "p95": 0.7486,
+              "mean": 0.734,
+              "min": 0.713,
+              "max": 0.7536
+            },
+            "verification_ms": {
+              "median": 0.0084,
+              "iqr": 0.0002,
+              "p95": 0.0086,
+              "mean": 0.0085,
+              "min": 0.0083,
+              "max": 0.0096
+            },
+            "peak_memory_kb": {
+              "median": 2.86,
+              "iqr": 0.0,
+              "p95": 2.86,
+              "mean": 2.86,
+              "min": 2.86,
+              "max": 2.86
+            },
+            "representation_size": {
+              "median": 8.0,
+              "iqr": 0.0,
+              "p95": 8.0,
+              "mean": 8.0,
+              "min": 8.0,
+              "max": 8.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.2338,
+              "iqr": 0.0033,
+              "p95": 0.2423,
+              "mean": 0.2352,
+              "min": 0.2262,
+              "max": 0.2482
+            },
+            "construction_ms": {
+              "median": 0.1204,
+              "iqr": 0.0013,
+              "p95": 0.1235,
+              "mean": 0.1205,
+              "min": 0.1138,
+              "max": 0.1265
+            },
+            "optimization_ms": {
+              "median": 0.0552,
+              "iqr": 0.0009,
+              "p95": 0.059,
+              "mean": 0.0557,
+              "min": 0.0527,
+              "max": 0.06
+            },
+            "verification_ms": {
+              "median": 0.0085,
+              "iqr": 0.0002,
+              "p95": 0.0089,
+              "mean": 0.0087,
+              "min": 0.0083,
+              "max": 0.0126
+            },
+            "peak_memory_kb": {
+              "median": 4.52,
+              "iqr": 0.0,
+              "p95": 4.52,
+              "mean": 4.46,
+              "min": 4.16,
+              "max": 4.52
+            },
+            "representation_size": {
+              "median": 8.0,
+              "iqr": 0.0,
+              "p95": 8.0,
+              "mean": 8.0,
+              "min": 8.0,
+              "max": 8.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1813,
+              "iqr": 0.0088,
+              "p95": 0.1941,
+              "mean": 0.181,
+              "min": 0.1629,
+              "max": 0.1978
+            },
+            "construction_ms": {
+              "median": 0.0966,
+              "iqr": 0.0066,
+              "p95": 0.1036,
+              "mean": 0.0968,
+              "min": 0.0848,
+              "max": 0.1145
+            },
+            "optimization_ms": {
+              "median": 0.0073,
+              "iqr": 0.001,
+              "p95": 0.0091,
+              "mean": 0.0081,
+              "min": 0.0063,
+              "max": 0.0213
+            },
+            "verification_ms": {
+              "median": 0.0083,
+              "iqr": 0.0001,
+              "p95": 0.0084,
+              "mean": 0.0083,
+              "min": 0.008,
+              "max": 0.0088
+            },
+            "peak_memory_kb": {
+              "median": 4.455,
+              "iqr": 0.0,
+              "p95": 5.985,
+              "mean": 4.771,
+              "min": 4.36,
+              "max": 5.985
+            },
+            "representation_size": {
+              "median": 17.0,
+              "iqr": 0.0,
+              "p95": 17.0,
+              "mean": 17.0,
+              "min": 17.0,
+              "max": 17.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 23.3069,
+              "iqr": 0.4721,
+              "p95": 23.7983,
+              "mean": 23.2264,
+              "min": 21.7998,
+              "max": 24.616
+            },
+            "construction_ms": {
+              "median": 0.0822,
+              "iqr": 0.0033,
+              "p95": 0.0923,
+              "mean": 0.0836,
+              "min": 0.0776,
+              "max": 0.0954
+            },
+            "optimization_ms": {
+              "median": 11.6001,
+              "iqr": 0.2315,
+              "p95": 11.8465,
+              "mean": 11.5593,
+              "min": 10.6769,
+              "max": 11.9837
+            },
+            "verification_ms": {
+              "median": 10.9349,
+              "iqr": 0.448,
+              "p95": 11.2755,
+              "mean": 10.9166,
+              "min": 9.8657,
+              "max": 11.6938
+            },
+            "peak_memory_kb": {
+              "median": 107.135,
+              "iqr": 0.285,
+              "p95": 107.19,
+              "mean": 107.0412,
+              "min": 106.59,
+              "max": 107.195
+            },
+            "representation_size": {
+              "median": 9.0,
+              "iqr": 0.0,
+              "p95": 9.0,
+              "mean": 9.0,
+              "min": 9.0,
+              "max": 9.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 2.3087,
+              "iqr": 0.1037,
+              "p95": 2.4091,
+              "mean": 2.3118,
+              "min": 2.1566,
+              "max": 2.5311
+            },
+            "construction_ms": {
+              "median": 0.3834,
+              "iqr": 0.018,
+              "p95": 0.4114,
+              "mean": 0.3889,
+              "min": 0.3325,
+              "max": 0.5595
+            },
+            "optimization_ms": {
+              "median": 1.8406,
+              "iqr": 0.0855,
+              "p95": 1.9107,
+              "mean": 1.8376,
+              "min": 1.7233,
+              "max": 1.9979
+            },
+            "verification_ms": {
+              "median": 0.0103,
+              "iqr": 0.0002,
+              "p95": 0.0106,
+              "mean": 0.0102,
+              "min": 0.0093,
+              "max": 0.0107
+            },
+            "peak_memory_kb": {
+              "median": 12.895,
+              "iqr": 0.0,
+              "p95": 13.49,
+              "mean": 13.0005,
+              "min": 12.7,
+              "max": 13.49
+            },
+            "representation_size": {
+              "median": 12.0,
+              "iqr": 0.0,
+              "p95": 12.0,
+              "mean": 12.0,
+              "min": 12.0,
+              "max": 12.0
+            }
+          }
+        }
+      },
+      {
+        "family": "cm_freq_0.25_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.8184,
+              "iqr": 0.335,
+              "p95": 2.601,
+              "mean": 1.1539,
+              "min": 0.2631,
+              "max": 2.638
+            },
+            "construction_ms": {
+              "median": 0.0723,
+              "iqr": 0.0045,
+              "p95": 0.0788,
+              "mean": 0.0722,
+              "min": 0.0583,
+              "max": 0.0839
+            },
+            "optimization_ms": {
+              "median": 0.6494,
+              "iqr": 0.383,
+              "p95": 2.4221,
+              "mean": 0.9854,
+              "min": 0.0951,
+              "max": 2.4668
+            },
+            "verification_ms": {
+              "median": 0.0166,
+              "iqr": 0.0025,
+              "p95": 0.0187,
+              "mean": 0.0165,
+              "min": 0.0088,
+              "max": 0.0284
+            },
+            "peak_memory_kb": {
+              "median": 4.42,
+              "iqr": 0.28,
+              "p95": 4.91,
+              "mean": 4.3862,
+              "min": 3.1,
+              "max": 5.12
+            },
+            "representation_size": {
+              "median": 12.0,
+              "iqr": 0.0,
+              "p95": 12.0,
+              "mean": 11.6333,
+              "min": 9.0,
+              "max": 12.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3279,
+              "iqr": 0.0215,
+              "p95": 0.4022,
+              "mean": 0.3317,
+              "min": 0.2435,
+              "max": 0.4192
+            },
+            "construction_ms": {
+              "median": 0.1553,
+              "iqr": 0.0122,
+              "p95": 0.1656,
+              "mean": 0.1539,
+              "min": 0.1255,
+              "max": 0.1669
+            },
+            "optimization_ms": {
+              "median": 0.0824,
+              "iqr": 0.0435,
+              "p95": 0.1497,
+              "mean": 0.0943,
+              "min": 0.0379,
+              "max": 0.1651
+            },
+            "verification_ms": {
+              "median": 0.0161,
+              "iqr": 0.0027,
+              "p95": 0.0183,
+              "mean": 0.0157,
+              "min": 0.0083,
+              "max": 0.0183
+            },
+            "peak_memory_kb": {
+              "median": 6.41,
+              "iqr": 0.915,
+              "p95": 7.45,
+              "mean": 6.5473,
+              "min": 4.765,
+              "max": 7.545
+            },
+            "representation_size": {
+              "median": 5.0,
+              "iqr": 2.0,
+              "p95": 6.0,
+              "mean": 5.0667,
+              "min": 3.0,
+              "max": 8.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.5121,
+              "iqr": 0.1507,
+              "p95": 0.6312,
+              "mean": 0.5017,
+              "min": 0.1772,
+              "max": 0.8357
+            },
+            "construction_ms": {
+              "median": 0.3705,
+              "iqr": 0.1362,
+              "p95": 0.4792,
+              "mean": 0.3669,
+              "min": 0.0919,
+              "max": 0.6949
+            },
+            "optimization_ms": {
+              "median": 0.0126,
+              "iqr": 0.003,
+              "p95": 0.0151,
+              "mean": 0.0124,
+              "min": 0.0064,
+              "max": 0.0207
+            },
+            "verification_ms": {
+              "median": 0.016,
+              "iqr": 0.0019,
+              "p95": 0.0174,
+              "mean": 0.0155,
+              "min": 0.0083,
+              "max": 0.0182
+            },
+            "peak_memory_kb": {
+              "median": 10.5325,
+              "iqr": 2.5,
+              "p95": 12.045,
+              "mean": 10.2135,
+              "min": 4.36,
+              "max": 13.73
+            },
+            "representation_size": {
+              "median": 55.0,
+              "iqr": 19.0,
+              "p95": 69.0,
+              "mean": 53.7,
+              "min": 17.0,
+              "max": 73.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 24.3952,
+              "iqr": 1.7968,
+              "p95": 25.9056,
+              "mean": 24.1589,
+              "min": 20.6574,
+              "max": 26.0602
+            },
+            "construction_ms": {
+              "median": 0.1142,
+              "iqr": 0.0132,
+              "p95": 0.126,
+              "mean": 0.1131,
+              "min": 0.0854,
+              "max": 0.1313
+            },
+            "optimization_ms": {
+              "median": 11.7505,
+              "iqr": 1.069,
+              "p95": 12.349,
+              "mean": 11.6186,
+              "min": 10.3518,
+              "max": 12.4888
+            },
+            "verification_ms": {
+              "median": 12.536,
+              "iqr": 0.8662,
+              "p95": 13.3598,
+              "mean": 12.2968,
+              "min": 9.6398,
+              "max": 13.5276
+            },
+            "peak_memory_kb": {
+              "median": 109.9,
+              "iqr": 0.625,
+              "p95": 110.535,
+              "mean": 109.6945,
+              "min": 107.18,
+              "max": 110.675
+            },
+            "representation_size": {
+              "median": 20.0,
+              "iqr": 4.0,
+              "p95": 24.0,
+              "mean": 19.2667,
+              "min": 9.0,
+              "max": 25.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 9.2154,
+              "iqr": 1.0523,
+              "p95": 10.3515,
+              "mean": 9.045,
+              "min": 2.3112,
+              "max": 10.921
+            },
+            "construction_ms": {
+              "median": 0.5325,
+              "iqr": 0.057,
+              "p95": 0.6028,
+              "mean": 0.5333,
+              "min": 0.3797,
+              "max": 0.7048
+            },
+            "optimization_ms": {
+              "median": 8.5345,
+              "iqr": 1.071,
+              "p95": 9.6468,
+              "mean": 8.3769,
+              "min": 1.8477,
+              "max": 10.2065
+            },
+            "verification_ms": {
+              "median": 0.0181,
+              "iqr": 0.0024,
+              "p95": 0.0233,
+              "mean": 0.0185,
+              "min": 0.01,
+              "max": 0.0245
+            },
+            "peak_memory_kb": {
+              "median": 22.9625,
+              "iqr": 3.935,
+              "p95": 26.18,
+              "mean": 22.3282,
+              "min": 13.035,
+              "max": 27.605
+            },
+            "representation_size": {
+              "median": 27.5,
+              "iqr": 6.0,
+              "p95": 32.0,
+              "mean": 26.4333,
+              "min": 12.0,
+              "max": 33.0
+            }
+          }
+        }
+      },
+      {
+        "family": "cm_freq_0.5_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.2877,
+              "iqr": 0.5349,
+              "p95": 0.8405,
+              "mean": 0.4663,
+              "min": 0.2699,
+              "max": 0.8624
+            },
+            "construction_ms": {
+              "median": 0.0731,
+              "iqr": 0.0024,
+              "p95": 0.0752,
+              "mean": 0.0734,
+              "min": 0.0701,
+              "max": 0.0834
+            },
+            "optimization_ms": {
+              "median": 0.1049,
+              "iqr": 0.5301,
+              "p95": 0.6643,
+              "mean": 0.2869,
+              "min": 0.1004,
+              "max": 0.6857
+            },
+            "verification_ms": {
+              "median": 0.0193,
+              "iqr": 0.002,
+              "p95": 0.0211,
+              "mean": 0.0194,
+              "min": 0.0177,
+              "max": 0.0237
+            },
+            "peak_memory_kb": {
+              "median": 4.92,
+              "iqr": 0.61,
+              "p95": 5.77,
+              "mean": 5.1362,
+              "min": 4.46,
+              "max": 6.04
+            },
+            "representation_size": {
+              "median": 12.0,
+              "iqr": 0.0,
+              "p95": 12.0,
+              "mean": 12.0,
+              "min": 12.0,
+              "max": 12.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3274,
+              "iqr": 0.0372,
+              "p95": 0.3515,
+              "mean": 0.3222,
+              "min": 0.2893,
+              "max": 0.3765
+            },
+            "construction_ms": {
+              "median": 0.1651,
+              "iqr": 0.0039,
+              "p95": 0.172,
+              "mean": 0.1655,
+              "min": 0.1585,
+              "max": 0.1738
+            },
+            "optimization_ms": {
+              "median": 0.0716,
+              "iqr": 0.0378,
+              "p95": 0.0812,
+              "mean": 0.0623,
+              "min": 0.0359,
+              "max": 0.1196
+            },
+            "verification_ms": {
+              "median": 0.0191,
+              "iqr": 0.0019,
+              "p95": 0.0215,
+              "mean": 0.0194,
+              "min": 0.0171,
+              "max": 0.0229
+            },
+            "peak_memory_kb": {
+              "median": 7.4075,
+              "iqr": 0.76,
+              "p95": 8.305,
+              "mean": 7.4965,
+              "min": 6.29,
+              "max": 8.685
+            },
+            "representation_size": {
+              "median": 4.0,
+              "iqr": 1.0,
+              "p95": 5.0,
+              "mean": 3.6,
+              "min": 2.0,
+              "max": 5.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.5793,
+              "iqr": 0.0717,
+              "p95": 0.6301,
+              "mean": 0.5903,
+              "min": 0.493,
+              "max": 0.9819
+            },
+            "construction_ms": {
+              "median": 0.4345,
+              "iqr": 0.066,
+              "p95": 0.4904,
+              "mean": 0.4476,
+              "min": 0.3594,
+              "max": 0.8365
+            },
+            "optimization_ms": {
+              "median": 0.0122,
+              "iqr": 0.0023,
+              "p95": 0.0143,
+              "mean": 0.0118,
+              "min": 0.0091,
+              "max": 0.0145
+            },
+            "verification_ms": {
+              "median": 0.0188,
+              "iqr": 0.0014,
+              "p95": 0.0212,
+              "mean": 0.0192,
+              "min": 0.017,
+              "max": 0.0244
+            },
+            "peak_memory_kb": {
+              "median": 11.6125,
+              "iqr": 0.815,
+              "p95": 12.46,
+              "mean": 11.6335,
+              "min": 9.95,
+              "max": 12.82
+            },
+            "representation_size": {
+              "median": 65.0,
+              "iqr": 8.0,
+              "p95": 71.0,
+              "mean": 65.2,
+              "min": 51.0,
+              "max": 77.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 21.3584,
+              "iqr": 1.7094,
+              "p95": 23.1203,
+              "mean": 21.5189,
+              "min": 19.6551,
+              "max": 23.8299
+            },
+            "construction_ms": {
+              "median": 0.1168,
+              "iqr": 0.0039,
+              "p95": 0.1242,
+              "mean": 0.117,
+              "min": 0.1048,
+              "max": 0.1264
+            },
+            "optimization_ms": {
+              "median": 10.6924,
+              "iqr": 0.4308,
+              "p95": 11.1716,
+              "mean": 10.6454,
+              "min": 9.8941,
+              "max": 11.3283
+            },
+            "verification_ms": {
+              "median": 9.8218,
+              "iqr": 1.6893,
+              "p95": 11.8576,
+              "mean": 10.2422,
+              "min": 9.045,
+              "max": 12.1593
+            },
+            "peak_memory_kb": {
+              "median": 110.6475,
+              "iqr": 0.36,
+              "p95": 111.22,
+              "mean": 110.6633,
+              "min": 110.04,
+              "max": 111.46
+            },
+            "representation_size": {
+              "median": 26.0,
+              "iqr": 3.0,
+              "p95": 30.0,
+              "mean": 26.3,
+              "min": 22.0,
+              "max": 32.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 8.8293,
+              "iqr": 0.7054,
+              "p95": 14.7682,
+              "mean": 9.5367,
+              "min": 7.952,
+              "max": 16.7644
+            },
+            "construction_ms": {
+              "median": 0.5952,
+              "iqr": 0.0474,
+              "p95": 0.6486,
+              "mean": 0.5898,
+              "min": 0.5261,
+              "max": 0.6596
+            },
+            "optimization_ms": {
+              "median": 8.1384,
+              "iqr": 0.791,
+              "p95": 13.9792,
+              "mean": 8.8082,
+              "min": 7.2926,
+              "max": 15.9483
+            },
+            "verification_ms": {
+              "median": 0.0211,
+              "iqr": 0.0021,
+              "p95": 0.0257,
+              "mean": 0.022,
+              "min": 0.0195,
+              "max": 0.0285
+            },
+            "peak_memory_kb": {
+              "median": 27.905,
+              "iqr": 3.025,
+              "p95": 30.975,
+              "mean": 27.9325,
+              "min": 24.61,
+              "max": 32.21
+            },
+            "representation_size": {
+              "median": 35.0,
+              "iqr": 3.0,
+              "p95": 39.0,
+              "mean": 34.8667,
+              "min": 30.0,
+              "max": 41.0
+            }
+          }
+        }
+      }
+    ],
+    "depth_sweep": [
+      {
+        "family": "depth_1_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1862,
+              "iqr": 0.0208,
+              "p95": 0.3546,
+              "mean": 0.2075,
+              "min": 0.1457,
+              "max": 0.3647
+            },
+            "construction_ms": {
+              "median": 0.0407,
+              "iqr": 0.005,
+              "p95": 0.0461,
+              "mean": 0.0406,
+              "min": 0.0311,
+              "max": 0.0479
+            },
+            "optimization_ms": {
+              "median": 0.0588,
+              "iqr": 0.0121,
+              "p95": 0.2334,
+              "mean": 0.0863,
+              "min": 0.0407,
+              "max": 0.2366
+            },
+            "verification_ms": {
+              "median": 0.0133,
+              "iqr": 0.0013,
+              "p95": 0.0147,
+              "mean": 0.0138,
+              "min": 0.0106,
+              "max": 0.0299
+            },
+            "peak_memory_kb": {
+              "median": 2.92,
+              "iqr": 0.17,
+              "p95": 3.01,
+              "mean": 2.904,
+              "min": 2.5,
+              "max": 3.09
+            },
+            "representation_size": {
+              "median": 6.0,
+              "iqr": 2.0,
+              "p95": 7.0,
+              "mean": 6.0333,
+              "min": 4.0,
+              "max": 7.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.2084,
+              "iqr": 0.0229,
+              "p95": 0.2356,
+              "mean": 0.2119,
+              "min": 0.183,
+              "max": 0.2549
+            },
+            "construction_ms": {
+              "median": 0.0868,
+              "iqr": 0.0134,
+              "p95": 0.098,
+              "mean": 0.0871,
+              "min": 0.0698,
+              "max": 0.1006
+            },
+            "optimization_ms": {
+              "median": 0.0605,
+              "iqr": 0.0271,
+              "p95": 0.0693,
+              "mean": 0.0539,
+              "min": 0.033,
+              "max": 0.0881
+            },
+            "verification_ms": {
+              "median": 0.0135,
+              "iqr": 0.0009,
+              "p95": 0.0146,
+              "mean": 0.0135,
+              "min": 0.0109,
+              "max": 0.0199
+            },
+            "peak_memory_kb": {
+              "median": 3.8425,
+              "iqr": 0.53,
+              "p95": 4.395,
+              "mean": 3.7968,
+              "min": 3.175,
+              "max": 4.475
+            },
+            "representation_size": {
+              "median": 2.0,
+              "iqr": 1.0,
+              "p95": 4.0,
+              "mean": 2.4333,
+              "min": 1.0,
+              "max": 4.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.2508,
+              "iqr": 0.0396,
+              "p95": 0.314,
+              "mean": 0.2603,
+              "min": 0.1993,
+              "max": 0.3259
+            },
+            "construction_ms": {
+              "median": 0.1436,
+              "iqr": 0.0371,
+              "p95": 0.2026,
+              "mean": 0.1525,
+              "min": 0.1036,
+              "max": 0.2135
+            },
+            "optimization_ms": {
+              "median": 0.0076,
+              "iqr": 0.0015,
+              "p95": 0.0092,
+              "mean": 0.0078,
+              "min": 0.006,
+              "max": 0.01
+            },
+            "verification_ms": {
+              "median": 0.013,
+              "iqr": 0.001,
+              "p95": 0.0149,
+              "mean": 0.0131,
+              "min": 0.0102,
+              "max": 0.016
+            },
+            "peak_memory_kb": {
+              "median": 5.925,
+              "iqr": 1.12,
+              "p95": 7.21,
+              "mean": 6.0762,
+              "min": 4.835,
+              "max": 7.865
+            },
+            "representation_size": {
+              "median": 23.0,
+              "iqr": 6.0,
+              "p95": 30.0,
+              "mean": 23.5333,
+              "min": 16.0,
+              "max": 32.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 21.4606,
+              "iqr": 1.5411,
+              "p95": 22.4578,
+              "mean": 21.1992,
+              "min": 19.9429,
+              "max": 23.5733
+            },
+            "construction_ms": {
+              "median": 0.0991,
+              "iqr": 0.005,
+              "p95": 0.1067,
+              "mean": 0.1,
+              "min": 0.0932,
+              "max": 0.1147
+            },
+            "optimization_ms": {
+              "median": 10.5607,
+              "iqr": 0.5418,
+              "p95": 11.3129,
+              "mean": 10.6195,
+              "min": 9.945,
+              "max": 11.586
+            },
+            "verification_ms": {
+              "median": 10.0049,
+              "iqr": 0.9357,
+              "p95": 11.3599,
+              "mean": 10.0729,
+              "min": 9.0949,
+              "max": 11.6415
+            },
+            "peak_memory_kb": {
+              "median": 107.99,
+              "iqr": 0.39,
+              "p95": 108.23,
+              "mean": 107.9347,
+              "min": 107.27,
+              "max": 108.335
+            },
+            "representation_size": {
+              "median": 16.0,
+              "iqr": 2.0,
+              "p95": 17.0,
+              "mean": 15.8333,
+              "min": 12.0,
+              "max": 18.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 8.5208,
+              "iqr": 0.4428,
+              "p95": 9.2509,
+              "mean": 8.9493,
+              "min": 8.1188,
+              "max": 16.2071
+            },
+            "construction_ms": {
+              "median": 0.4672,
+              "iqr": 0.0258,
+              "p95": 0.4961,
+              "mean": 0.4675,
+              "min": 0.43,
+              "max": 0.5171
+            },
+            "optimization_ms": {
+              "median": 7.9102,
+              "iqr": 0.4877,
+              "p95": 8.6785,
+              "mean": 8.3728,
+              "min": 7.5415,
+              "max": 15.6095
+            },
+            "verification_ms": {
+              "median": 0.0153,
+              "iqr": 0.0011,
+              "p95": 0.0165,
+              "mean": 0.0151,
+              "min": 0.0124,
+              "max": 0.0174
+            },
+            "peak_memory_kb": {
+              "median": 18.3325,
+              "iqr": 1.185,
+              "p95": 19.215,
+              "mean": 18.1747,
+              "min": 15.0,
+              "max": 19.715
+            },
+            "representation_size": {
+              "median": 23.0,
+              "iqr": 2.0,
+              "p95": 24.0,
+              "mean": 22.6333,
+              "min": 17.0,
+              "max": 25.0
+            }
+          }
+        }
+      },
+      {
+        "family": "depth_2_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1838,
+              "iqr": 0.0266,
+              "p95": 0.2023,
+              "mean": 0.1905,
+              "min": 0.1471,
+              "max": 0.4953
+            },
+            "construction_ms": {
+              "median": 0.0397,
+              "iqr": 0.0091,
+              "p95": 0.0456,
+              "mean": 0.0395,
+              "min": 0.0293,
+              "max": 0.0507
+            },
+            "optimization_ms": {
+              "median": 0.0585,
+              "iqr": 0.0156,
+              "p95": 0.0682,
+              "mean": 0.0653,
+              "min": 0.0397,
+              "max": 0.3192
+            },
+            "verification_ms": {
+              "median": 0.0156,
+              "iqr": 0.0022,
+              "p95": 0.0178,
+              "mean": 0.016,
+              "min": 0.0134,
+              "max": 0.0261
+            },
+            "peak_memory_kb": {
+              "median": 3.35,
+              "iqr": 0.34,
+              "p95": 3.78,
+              "mean": 3.3783,
+              "min": 2.97,
+              "max": 3.87
+            },
+            "representation_size": {
+              "median": 6.0,
+              "iqr": 1.0,
+              "p95": 7.0,
+              "mean": 5.7667,
+              "min": 4.0,
+              "max": 7.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1943,
+              "iqr": 0.0145,
+              "p95": 0.2044,
+              "mean": 0.1949,
+              "min": 0.1642,
+              "max": 0.3054
+            },
+            "construction_ms": {
+              "median": 0.0819,
+              "iqr": 0.0101,
+              "p95": 0.0917,
+              "mean": 0.0805,
+              "min": 0.0624,
+              "max": 0.1053
+            },
+            "optimization_ms": {
+              "median": 0.0348,
+              "iqr": 0.002,
+              "p95": 0.0377,
+              "mean": 0.0362,
+              "min": 0.0331,
+              "max": 0.0646
+            },
+            "verification_ms": {
+              "median": 0.0159,
+              "iqr": 0.0031,
+              "p95": 0.0178,
+              "mean": 0.0158,
+              "min": 0.0133,
+              "max": 0.0192
+            },
+            "peak_memory_kb": {
+              "median": 3.5025,
+              "iqr": 0.34,
+              "p95": 3.78,
+              "mean": 3.4632,
+              "min": 3.015,
+              "max": 3.87
+            },
+            "representation_size": {
+              "median": 1.0,
+              "iqr": 0.0,
+              "p95": 2.0,
+              "mean": 1.3,
+              "min": 1.0,
+              "max": 3.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3548,
+              "iqr": 0.1092,
+              "p95": 0.4517,
+              "mean": 0.3482,
+              "min": 0.2069,
+              "max": 0.4685
+            },
+            "construction_ms": {
+              "median": 0.2347,
+              "iqr": 0.0984,
+              "p95": 0.3266,
+              "mean": 0.2313,
+              "min": 0.1026,
+              "max": 0.3376
+            },
+            "optimization_ms": {
+              "median": 0.0065,
+              "iqr": 0.0015,
+              "p95": 0.009,
+              "mean": 0.0066,
+              "min": 0.0049,
+              "max": 0.0116
+            },
+            "verification_ms": {
+              "median": 0.0154,
+              "iqr": 0.0022,
+              "p95": 0.0174,
+              "mean": 0.0204,
+              "min": 0.013,
+              "max": 0.1656
+            },
+            "peak_memory_kb": {
+              "median": 7.05,
+              "iqr": 1.77,
+              "p95": 7.97,
+              "mean": 6.6855,
+              "min": 4.775,
+              "max": 8.085
+            },
+            "representation_size": {
+              "median": 28.5,
+              "iqr": 12.0,
+              "p95": 39.0,
+              "mean": 27.6,
+              "min": 11.0,
+              "max": 43.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 21.5062,
+              "iqr": 1.3485,
+              "p95": 23.451,
+              "mean": 21.5833,
+              "min": 20.179,
+              "max": 24.2659
+            },
+            "construction_ms": {
+              "median": 0.1016,
+              "iqr": 0.0055,
+              "p95": 0.1092,
+              "mean": 0.1016,
+              "min": 0.0883,
+              "max": 0.1099
+            },
+            "optimization_ms": {
+              "median": 10.8856,
+              "iqr": 0.7336,
+              "p95": 11.7047,
+              "mean": 10.9311,
+              "min": 10.0906,
+              "max": 12.5034
+            },
+            "verification_ms": {
+              "median": 9.8871,
+              "iqr": 0.5787,
+              "p95": 10.8466,
+              "mean": 9.8843,
+              "min": 9.1023,
+              "max": 11.1262
+            },
+            "peak_memory_kb": {
+              "median": 108.52,
+              "iqr": 0.595,
+              "p95": 108.995,
+              "mean": 108.552,
+              "min": 107.89,
+              "max": 109.2
+            },
+            "representation_size": {
+              "median": 21.0,
+              "iqr": 4.0,
+              "p95": 26.0,
+              "mean": 21.4,
+              "min": 17.0,
+              "max": 27.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 8.3513,
+              "iqr": 0.4075,
+              "p95": 8.8328,
+              "mean": 8.3917,
+              "min": 2.5577,
+              "max": 13.7366
+            },
+            "construction_ms": {
+              "median": 0.5313,
+              "iqr": 0.0652,
+              "p95": 0.6156,
+              "mean": 0.5997,
+              "min": 0.4714,
+              "max": 2.4992
+            },
+            "optimization_ms": {
+              "median": 7.7163,
+              "iqr": 0.5096,
+              "p95": 8.1627,
+              "mean": 7.6672,
+              "min": 1.9743,
+              "max": 10.9622
+            },
+            "verification_ms": {
+              "median": 0.0182,
+              "iqr": 0.002,
+              "p95": 0.021,
+              "mean": 0.0302,
+              "min": 0.0156,
+              "max": 0.3803
+            },
+            "peak_memory_kb": {
+              "median": 20.7725,
+              "iqr": 2.04,
+              "p95": 23.86,
+              "mean": 21.0732,
+              "min": 18.04,
+              "max": 24.53
+            },
+            "representation_size": {
+              "median": 28.0,
+              "iqr": 4.0,
+              "p95": 33.0,
+              "mean": 28.2,
+              "min": 23.0,
+              "max": 34.0
+            }
+          }
+        }
+      },
+      {
+        "family": "depth_3_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1798,
+              "iqr": 0.0169,
+              "p95": 0.198,
+              "mean": 0.1789,
+              "min": 0.1516,
+              "max": 0.2123
+            },
+            "construction_ms": {
+              "median": 0.0389,
+              "iqr": 0.0058,
+              "p95": 0.0437,
+              "mean": 0.0376,
+              "min": 0.0285,
+              "max": 0.0467
+            },
+            "optimization_ms": {
+              "median": 0.0553,
+              "iqr": 0.0097,
+              "p95": 0.0666,
+              "mean": 0.0539,
+              "min": 0.0393,
+              "max": 0.0748
+            },
+            "verification_ms": {
+              "median": 0.0171,
+              "iqr": 0.0021,
+              "p95": 0.0202,
+              "mean": 0.0174,
+              "min": 0.0145,
+              "max": 0.021
+            },
+            "peak_memory_kb": {
+              "median": 3.7,
+              "iqr": 0.35,
+              "p95": 4.21,
+              "mean": 3.725,
+              "min": 3.35,
+              "max": 4.38
+            },
+            "representation_size": {
+              "median": 5.5,
+              "iqr": 1.0,
+              "p95": 7.0,
+              "mean": 5.4667,
+              "min": 4.0,
+              "max": 7.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1807,
+              "iqr": 0.0148,
+              "p95": 0.1948,
+              "mean": 0.1963,
+              "min": 0.1598,
+              "max": 0.6874
+            },
+            "construction_ms": {
+              "median": 0.0686,
+              "iqr": 0.01,
+              "p95": 0.0793,
+              "mean": 0.0685,
+              "min": 0.0528,
+              "max": 0.0843
+            },
+            "optimization_ms": {
+              "median": 0.0339,
+              "iqr": 0.0017,
+              "p95": 0.0359,
+              "mean": 0.0342,
+              "min": 0.0317,
+              "max": 0.0406
+            },
+            "verification_ms": {
+              "median": 0.0169,
+              "iqr": 0.0021,
+              "p95": 0.0192,
+              "mean": 0.0169,
+              "min": 0.0145,
+              "max": 0.0195
+            },
+            "peak_memory_kb": {
+              "median": 3.7,
+              "iqr": 0.35,
+              "p95": 4.21,
+              "mean": 3.7257,
+              "min": 3.35,
+              "max": 4.38
+            },
+            "representation_size": {
+              "median": 1.0,
+              "iqr": 0.0,
+              "p95": 1.0,
+              "mean": 1.0333,
+              "min": 1.0,
+              "max": 2.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3684,
+              "iqr": 0.0888,
+              "p95": 0.5128,
+              "mean": 0.3659,
+              "min": 0.2426,
+              "max": 0.5286
+            },
+            "construction_ms": {
+              "median": 0.2473,
+              "iqr": 0.085,
+              "p95": 0.3795,
+              "mean": 0.244,
+              "min": 0.1311,
+              "max": 0.3943
+            },
+            "optimization_ms": {
+              "median": 0.0063,
+              "iqr": 0.0006,
+              "p95": 0.0069,
+              "mean": 0.0063,
+              "min": 0.0051,
+              "max": 0.0073
+            },
+            "verification_ms": {
+              "median": 0.017,
+              "iqr": 0.0017,
+              "p95": 0.0192,
+              "mean": 0.0174,
+              "min": 0.014,
+              "max": 0.0309
+            },
+            "peak_memory_kb": {
+              "median": 7.4,
+              "iqr": 1.295,
+              "p95": 9.48,
+              "mean": 7.2987,
+              "min": 5.595,
+              "max": 9.735
+            },
+            "representation_size": {
+              "median": 23.0,
+              "iqr": 11.0,
+              "p95": 37.0,
+              "mean": 24.1333,
+              "min": 11.0,
+              "max": 41.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 20.3235,
+              "iqr": 0.4224,
+              "p95": 21.5436,
+              "mean": 20.5086,
+              "min": 19.5949,
+              "max": 22.9003
+            },
+            "construction_ms": {
+              "median": 0.0991,
+              "iqr": 0.0061,
+              "p95": 0.1102,
+              "mean": 0.1006,
+              "min": 0.094,
+              "max": 0.1121
+            },
+            "optimization_ms": {
+              "median": 10.3471,
+              "iqr": 0.2202,
+              "p95": 11.0553,
+              "mean": 10.4379,
+              "min": 9.9287,
+              "max": 12.1141
+            },
+            "verification_ms": {
+              "median": 9.3103,
+              "iqr": 0.1905,
+              "p95": 9.6494,
+              "mean": 9.3476,
+              "min": 8.9488,
+              "max": 10.3762
+            },
+            "peak_memory_kb": {
+              "median": 108.995,
+              "iqr": 0.49,
+              "p95": 109.515,
+              "mean": 108.9648,
+              "min": 108.05,
+              "max": 109.89
+            },
+            "representation_size": {
+              "median": 25.0,
+              "iqr": 4.0,
+              "p95": 31.0,
+              "mean": 25.3667,
+              "min": 21.0,
+              "max": 33.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 7.9871,
+              "iqr": 5.6047,
+              "p95": 8.6443,
+              "mean": 6.5083,
+              "min": 2.7475,
+              "max": 9.5484
+            },
+            "construction_ms": {
+              "median": 0.5492,
+              "iqr": 0.065,
+              "p95": 0.6305,
+              "mean": 0.5552,
+              "min": 0.4978,
+              "max": 0.6403
+            },
+            "optimization_ms": {
+              "median": 7.2716,
+              "iqr": 5.5854,
+              "p95": 8.0103,
+              "mean": 5.8337,
+              "min": 2.1187,
+              "max": 8.9172
+            },
+            "verification_ms": {
+              "median": 0.0191,
+              "iqr": 0.0028,
+              "p95": 0.0232,
+              "mean": 0.0197,
+              "min": 0.0156,
+              "max": 0.0262
+            },
+            "peak_memory_kb": {
+              "median": 23.38,
+              "iqr": 2.65,
+              "p95": 25.545,
+              "mean": 23.3497,
+              "min": 20.92,
+              "max": 27.635
+            },
+            "representation_size": {
+              "median": 32.0,
+              "iqr": 4.0,
+              "p95": 38.0,
+              "mean": 32.3333,
+              "min": 28.0,
+              "max": 40.0
+            }
+          }
+        }
+      },
+      {
+        "family": "depth_4_30seeds",
+        "instance_count": 30,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1741,
+              "iqr": 0.0222,
+              "p95": 0.1973,
+              "mean": 0.178,
+              "min": 0.1536,
+              "max": 0.2078
+            },
+            "construction_ms": {
+              "median": 0.0352,
+              "iqr": 0.0055,
+              "p95": 0.044,
+              "mean": 0.0369,
+              "min": 0.0292,
+              "max": 0.0452
+            },
+            "optimization_ms": {
+              "median": 0.0503,
+              "iqr": 0.0105,
+              "p95": 0.064,
+              "mean": 0.0528,
+              "min": 0.0397,
+              "max": 0.068
+            },
+            "verification_ms": {
+              "median": 0.0182,
+              "iqr": 0.0021,
+              "p95": 0.0211,
+              "mean": 0.0183,
+              "min": 0.015,
+              "max": 0.0214
+            },
+            "peak_memory_kb": {
+              "median": 3.87,
+              "iqr": 0.43,
+              "p95": 4.47,
+              "mean": 3.933,
+              "min": 3.35,
+              "max": 4.55
+            },
+            "representation_size": {
+              "median": 5.0,
+              "iqr": 1.0,
+              "p95": 7.0,
+              "mean": 5.4,
+              "min": 4.0,
+              "max": 7.0
+            }
+          },
+          "optimized_hitting_set": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.1766,
+              "iqr": 0.0142,
+              "p95": 0.1857,
+              "mean": 0.1755,
+              "min": 0.1585,
+              "max": 0.2001
+            },
+            "construction_ms": {
+              "median": 0.0622,
+              "iqr": 0.0081,
+              "p95": 0.0713,
+              "mean": 0.063,
+              "min": 0.0513,
+              "max": 0.0824
+            },
+            "optimization_ms": {
+              "median": 0.0336,
+              "iqr": 0.0013,
+              "p95": 0.0369,
+              "mean": 0.034,
+              "min": 0.0323,
+              "max": 0.0388
+            },
+            "verification_ms": {
+              "median": 0.0178,
+              "iqr": 0.0017,
+              "p95": 0.0209,
+              "mean": 0.0179,
+              "min": 0.0146,
+              "max": 0.0217
+            },
+            "peak_memory_kb": {
+              "median": 3.87,
+              "iqr": 0.43,
+              "p95": 4.47,
+              "mean": 3.933,
+              "min": 3.35,
+              "max": 4.55
+            },
+            "representation_size": {
+              "median": 1.0,
+              "iqr": 0.0,
+              "p95": 1.0,
+              "mean": 1.0,
+              "min": 1.0,
+              "max": 1.0
+            }
+          },
+          "bdd_fta_phase2": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 0.3373,
+              "iqr": 0.0635,
+              "p95": 0.4466,
+              "mean": 0.351,
+              "min": 0.2559,
+              "max": 0.5549
+            },
+            "construction_ms": {
+              "median": 0.2161,
+              "iqr": 0.0573,
+              "p95": 0.3107,
+              "mean": 0.2251,
+              "min": 0.1422,
+              "max": 0.4232
+            },
+            "optimization_ms": {
+              "median": 0.0063,
+              "iqr": 0.0004,
+              "p95": 0.0069,
+              "mean": 0.0064,
+              "min": 0.0057,
+              "max": 0.0076
+            },
+            "verification_ms": {
+              "median": 0.0175,
+              "iqr": 0.0021,
+              "p95": 0.0205,
+              "mean": 0.0178,
+              "min": 0.0141,
+              "max": 0.0233
+            },
+            "peak_memory_kb": {
+              "median": 6.975,
+              "iqr": 0.9,
+              "p95": 8.72,
+              "mean": 7.2872,
+              "min": 5.67,
+              "max": 10.46
+            },
+            "representation_size": {
+              "median": 20.0,
+              "iqr": 6.0,
+              "p95": 30.0,
+              "mean": 20.7333,
+              "min": 12.0,
+              "max": 46.0
+            }
+          },
+          "smt_z3": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 20.7141,
+              "iqr": 1.3344,
+              "p95": 22.3653,
+              "mean": 20.9878,
+              "min": 19.4173,
+              "max": 23.4693
+            },
+            "construction_ms": {
+              "median": 0.1016,
+              "iqr": 0.0064,
+              "p95": 0.1073,
+              "mean": 0.1014,
+              "min": 0.0924,
+              "max": 0.1076
+            },
+            "optimization_ms": {
+              "median": 10.5077,
+              "iqr": 0.6589,
+              "p95": 11.469,
+              "mean": 10.5774,
+              "min": 9.8246,
+              "max": 11.8696
+            },
+            "verification_ms": {
+              "median": 9.7022,
+              "iqr": 0.9547,
+              "p95": 10.3116,
+              "mean": 9.6635,
+              "min": 8.7295,
+              "max": 10.686
+            },
+            "peak_memory_kb": {
+              "median": 109.2275,
+              "iqr": 0.535,
+              "p95": 109.79,
+              "mean": 109.1948,
+              "min": 108.26,
+              "max": 110.025
+            },
+            "representation_size": {
+              "median": 27.0,
+              "iqr": 5.0,
+              "p95": 34.0,
+              "mean": 27.7667,
+              "min": 21.0,
+              "max": 35.0
+            }
+          },
+          "milp_highs": {
+            "supported_rate": 1.0,
+            "timeout_rate": 0.0,
+            "end_to_end_ms": {
+              "median": 3.014,
+              "iqr": 0.681,
+              "p95": 8.4619,
+              "mean": 4.4378,
+              "min": 2.7242,
+              "max": 9.5287
+            },
+            "construction_ms": {
+              "median": 0.5858,
+              "iqr": 0.0449,
+              "p95": 0.6438,
+              "mean": 0.5875,
+              "min": 0.5042,
+              "max": 0.6602
+            },
+            "optimization_ms": {
+              "median": 2.2549,
+              "iqr": 0.6735,
+              "p95": 7.8256,
+              "mean": 3.7253,
+              "min": 2.0465,
+              "max": 8.8946
+            },
+            "verification_ms": {
+              "median": 0.0198,
+              "iqr": 0.0021,
+              "p95": 0.0232,
+              "mean": 0.0204,
+              "min": 0.0161,
+              "max": 0.0254
+            },
+            "peak_memory_kb": {
+              "median": 24.4825,
+              "iqr": 2.195,
+              "p95": 27.245,
+              "mean": 24.6417,
+              "min": 21.235,
+              "max": 28.72
+            },
+            "representation_size": {
+              "median": 34.0,
+              "iqr": 5.0,
+              "p95": 41.0,
+              "mean": 34.7667,
+              "min": 28.0,
+              "max": 42.0
+            }
+          }
+        }
+      }
+    ],
+    "hard_instances": [
+      {
+        "scenario": "hard_symmetric_hs_n18_s3",
+        "n_roots": 18,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 18,
+            "construction_ms": 0.116,
+            "optimization_ms": 296.63925,
+            "verification_ms": 0.0508,
+            "end_to_end_ms": 296.97285,
+            "peak_memory_kb": 8.71
+          },
+          "optimized_hitting_set": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 18,
+            "construction_ms": 0.25585,
+            "optimization_ms": 3.3748500000000003,
+            "verification_ms": 0.04865,
+            "end_to_end_ms": 3.83885,
+            "peak_memory_kb": 22.259999999999998
+          },
+          "bdd_fta_phase2": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 453,
+            "construction_ms": 3.6802,
+            "optimization_ms": 0.04315,
+            "verification_ms": 0.0479,
+            "end_to_end_ms": 4.01905,
+            "peak_memory_kb": 76.315
+          },
+          "smt_z3": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 73,
+            "construction_ms": 0.1865,
+            "optimization_ms": 11.2872,
+            "verification_ms": 12.928899999999999,
+            "end_to_end_ms": 24.5948,
+            "peak_memory_kb": 118.3
+          },
+          "milp_highs": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 92,
+            "construction_ms": 1.13785,
+            "optimization_ms": 7.35295,
+            "verification_ms": 0.0494,
+            "end_to_end_ms": 8.73465,
+            "peak_memory_kb": 86.485
+          }
+        }
+      },
+      {
+        "scenario": "hard_symmetric_hs_n24_s3",
+        "n_roots": 24,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "kappa": null,
+            "supported": true,
+            "timed_out": true,
+            "representation_size": 24,
+            "construction_ms": 0.163,
+            "optimization_ms": 3000.00825,
+            "verification_ms": 0.00055,
+            "end_to_end_ms": 3000.4647999999997,
+            "peak_memory_kb": 14.31
+          },
+          "optimized_hitting_set": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 24,
+            "construction_ms": 0.34005,
+            "optimization_ms": 8.2289,
+            "verification_ms": 0.0674,
+            "end_to_end_ms": 8.838650000000001,
+            "peak_memory_kb": 32.065
+          },
+          "bdd_fta_phase2": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 822,
+            "construction_ms": 6.894500000000001,
+            "optimization_ms": 0.059399999999999994,
+            "verification_ms": 0.0644,
+            "end_to_end_ms": 7.33855,
+            "peak_memory_kb": 168.69
+          },
+          "smt_z3": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 97,
+            "construction_ms": 0.23099999999999998,
+            "optimization_ms": 11.742999999999999,
+            "verification_ms": 13.4864,
+            "end_to_end_ms": 26.553800000000003,
+            "peak_memory_kb": 124.975
+          },
+          "milp_highs": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 122,
+            "construction_ms": 1.38965,
+            "optimization_ms": 7.8777,
+            "verification_ms": 0.0655,
+            "end_to_end_ms": 9.56845,
+            "peak_memory_kb": 138.36
+          }
+        }
+      },
+      {
+        "scenario": "hard_bdd_interleaved_p7",
+        "n_roots": 14,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 0.0002,
+            "end_to_end_ms": 0.06025,
+            "peak_memory_kb": 1.45
+          },
+          "optimized_hitting_set": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 0.00015000000000000001,
+            "end_to_end_ms": 0.04135,
+            "peak_memory_kb": 1.45
+          },
+          "bdd_fta_phase2": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 3191,
+            "construction_ms": 33.30445,
+            "optimization_ms": 0.17775,
+            "verification_ms": 0.0162,
+            "end_to_end_ms": 34.07495,
+            "peak_memory_kb": 757.915
+          },
+          "smt_z3": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 45,
+            "construction_ms": 0.20515,
+            "optimization_ms": 24.4815,
+            "verification_ms": 13.14715,
+            "end_to_end_ms": 38.0357,
+            "peak_memory_kb": 110.22999999999999
+          },
+          "milp_highs": {
+            "kappa": 6,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 50,
+            "construction_ms": 0.9049,
+            "optimization_ms": 7.1219,
+            "verification_ms": 0.01865,
+            "end_to_end_ms": 8.138,
+            "peak_memory_kb": 45.3
+          }
+        }
+      },
+      {
+        "scenario": "hard_bdd_interleaved_p9",
+        "n_roots": 18,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 0.00015000000000000001,
+            "end_to_end_ms": 0.05325,
+            "peak_memory_kb": 1.45
+          },
+          "optimized_hitting_set": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 0.00015000000000000001,
+            "end_to_end_ms": 0.043,
+            "peak_memory_kb": 1.45
+          },
+          "bdd_fta_phase2": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 16833,
+            "construction_ms": 181.91705000000002,
+            "optimization_ms": 0.9728,
+            "verification_ms": 0.0191,
+            "end_to_end_ms": 186.832,
+            "peak_memory_kb": 4371.094999999999
+          },
+          "smt_z3": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 57,
+            "construction_ms": 0.2372,
+            "optimization_ms": 73.96770000000001,
+            "verification_ms": 14.120999999999999,
+            "end_to_end_ms": 89.09755,
+            "peak_memory_kb": 112.08500000000001
+          },
+          "milp_highs": {
+            "kappa": 8,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 62,
+            "construction_ms": 1.0577999999999999,
+            "optimization_ms": 7.432,
+            "verification_ms": 0.0228,
+            "end_to_end_ms": 8.59995,
+            "peak_memory_kb": 63.235
+          }
+        }
+      },
+      {
+        "scenario": "general_gate_r14_s0",
+        "n_roots": 14,
+        "solvers": {
+          "ailee_hypergraph_strict": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 0.0002,
+            "end_to_end_ms": 0.04485,
+            "peak_memory_kb": 1.84
+          },
+          "optimized_hitting_set": {
+            "kappa": null,
+            "supported": false,
+            "timed_out": false,
+            "representation_size": 0,
+            "construction_ms": 0.0,
+            "optimization_ms": 0.0,
+            "verification_ms": 5e-05,
+            "end_to_end_ms": 0.03465,
+            "peak_memory_kb": 1.84
+          },
+          "bdd_fta_phase2": {
+            "kappa": 3,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 52,
+            "construction_ms": 1.7108500000000002,
+            "optimization_ms": 0.013600000000000001,
+            "verification_ms": 0.00875,
+            "end_to_end_ms": 1.81825,
+            "peak_memory_kb": 11.58
+          },
+          "smt_z3": {
+            "kappa": 3,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 20,
+            "construction_ms": 0.1373,
+            "optimization_ms": 11.75655,
+            "verification_ms": 12.0957,
+            "end_to_end_ms": 23.88625,
+            "peak_memory_kb": 109.16
+          },
+          "milp_highs": {
+            "kappa": 3,
+            "supported": true,
+            "timed_out": false,
+            "representation_size": 24,
+            "construction_ms": 0.5126,
+            "optimization_ms": 8.7873,
+            "verification_ms": 0.01025,
+            "end_to_end_ms": 9.38205,
+            "peak_memory_kb": 20.65
+          }
+        }
+      }
+    ]
+  },
+  "expanded_crypto_conditioning": [
+    {
+      "regime": "all_crypto_secure",
+      "description": "All classical ECDSA and PQC algorithms unforgeable.",
+      "crypto_bypassed_components": [],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 2,
+      "l1_consensus_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "certificates_valid": true
+    },
+    {
+      "regime": "single_classical_key_compromise_A",
+      "description": "Single classical key priv_a stolen.",
+      "crypto_bypassed_components": [
+        "c_sign_A"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 1,
+      "l1_consensus_witness": [
+        "d_admin_B"
+      ],
+      "certificates_valid": true
+    },
+    {
+      "regime": "selected_classical_key_forgery_A",
+      "description": "Selective forgery of pub_a only.",
+      "crypto_bypassed_components": [
+        "c_sign_A"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 1,
+      "l1_consensus_witness": [
+        "d_admin_B"
+      ],
+      "certificates_valid": true
+    },
+    {
+      "regime": "multiple_classical_key_compromise_AB",
+      "description": "Both classical keys priv_a & priv_b compromised.",
+      "crypto_bypassed_components": [
+        "c_sign_A",
+        "c_sign_B_l1"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 0,
+      "l1_consensus_witness": [],
+      "certificates_valid": true
+    },
+    {
+      "regime": "algo_wide_ecdsa_forgery_pubkeys_exposed",
+      "description": "ECDSA broken globally and both pub_a, pub_b available on-chain/xpub.",
+      "crypto_bypassed_components": [
+        "c_sign_A",
+        "c_sign_B_l1"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 0,
+      "l1_consensus_witness": [],
+      "certificates_valid": true
+    },
+    {
+      "regime": "algo_wide_ecdsa_forgery_pub_B_hidden",
+      "description": "ECDSA broken globally, pub_a exposed, pub_b hidden behind unspent P2WSH hash (requires operational access to B to learn pub_b).",
+      "crypto_bypassed_components": [
+        "c_sign_A"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 1,
+      "l1_consensus_witness": [
+        "d_admin_B"
+      ],
+      "certificates_valid": true
+    },
+    {
+      "regime": "individual_pqc_failure",
+      "description": "ML-DSA/PQ component c_pq fails; classical ECDSA & Domain B intact.",
+      "crypto_bypassed_components": [
+        "c_pq"
+      ],
+      "wallet_side_kappa_op": 2,
+      "wallet_side_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "l1_consensus_kappa_op": 2,
+      "l1_consensus_witness": [
+        "d_admin_A",
+        "d_admin_B"
+      ],
+      "certificates_valid": true
+    },
+    {
+      "regime": "combined_classical_pqc_and_shared_admin",
+      "description": "Classical + PQ fail AND Domain A/B share admin.",
+      "crypto_bypassed_components": [
+        "c_pq",
+        "c_sign_A",
+        "c_sign_B_l1"
+      ],
+      "wallet_side_kappa_op": 1,
+      "wallet_side_witness": [
+        "d_admin_shared"
+      ],
+      "l1_consensus_kappa_op": 0,
+      "l1_consensus_witness": [],
+      "certificates_valid": true
+    }
+  ],
+  "completeness_and_correlated_omissions": {
+    "true_kappa_with_correlated_omission": 1,
+    "recorded_kappa_without_omitted_root": 2,
+    "phase2_guard_false_positive_on_incomplete_observed_model": true,
+    "phase2_reason": "All dependency edges observed/inferred and kappa >= 2.",
+    "phase3_strict_gate_allowed": false,
+    "phase3_reason": "Blocked: model completeness against external infrastructure inventory is unverified."
+  }
+}

@@ -1,0 +1,3014 @@
+{
+  "aggregated_scenarios": {
+    "adaptive_parallel_evasion_drift": {
+      "kf_temporal_coupled": {
+        "censored_ttfa_mean": {
+          "iqr": 2.9813,
+          "mean": 41.63,
+          "median": 41.2625,
+          "sd": 3.4903
+        },
+        "detection_rate": {
+          "iqr": 0.0219,
+          "mean": 0.9688,
+          "median": 0.975,
+          "sd": 0.0396
+        },
+        "total_misses": 25,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 2.6622,
+          "mean": 40.3034,
+          "median": 40.0551,
+          "sd": 2.2447
+        }
+      },
+      "kf_temporal_coupled_clipped": {
+        "censored_ttfa_mean": {
+          "iqr": 3.1406,
+          "mean": 39.4413,
+          "median": 38.7313,
+          "sd": 3.9489
+        },
+        "detection_rate": {
+          "iqr": 0.0094,
+          "mean": 0.9775,
+          "median": 0.9875,
+          "sd": 0.0412
+        },
+        "total_misses": 18,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 3.8136,
+          "mean": 38.4841,
+          "median": 38.0823,
+          "sd": 2.7268
+        }
+      },
+      "kf_uncoupled_ablation": {
+        "censored_ttfa_mean": {
+          "iqr": 2.0781,
+          "mean": 31.265,
+          "median": 30.9875,
+          "sd": 1.9617
+        },
+        "detection_rate": {
+          "iqr": 0.0,
+          "mean": 0.9988,
+          "median": 1.0,
+          "sd": 0.004
+        },
+        "total_misses": 1,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 1.6078,
+          "mean": 31.2023,
+          "median": 30.9875,
+          "sd": 1.9289
+        }
+      },
+      "temporal_covariance_baseline": {
+        "censored_ttfa_mean": {
+          "iqr": 2.4688,
+          "mean": 42.715,
+          "median": 42.4312,
+          "sd": 2.3061
+        },
+        "detection_rate": {
+          "iqr": 0.0312,
+          "mean": 0.965,
+          "median": 0.975,
+          "sd": 0.0293
+        },
+        "total_misses": 28,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 1.1898,
+          "mean": 41.1248,
+          "median": 41.312,
+          "sd": 1.9013
+        }
+      }
+    },
+    "correlation_inversion_drift": {
+      "kf_temporal_coupled": {
+        "censored_ttfa_mean": {
+          "iqr": 2.3062,
+          "mean": 91.6263,
+          "median": 91.6813,
+          "sd": 2.1196
+        },
+        "detection_rate": {
+          "iqr": 0.0125,
+          "mean": 0.0075,
+          "median": 0.0,
+          "sd": 0.0105
+        },
+        "total_misses": 794,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 8.75,
+          "mean": 34.75,
+          "median": 33.5,
+          "sd": 6.5511
+        }
+      },
+      "kf_temporal_coupled_clipped": {
+        "censored_ttfa_mean": {
+          "iqr": 5.7562,
+          "mean": 88.07,
+          "median": 89.9688,
+          "sd": 5.7962
+        },
+        "detection_rate": {
+          "iqr": 0.0813,
+          "mean": 0.0913,
+          "median": 0.075,
+          "sd": 0.0975
+        },
+        "total_misses": 727,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 8.5,
+          "mean": 51.2604,
+          "median": 51.3333,
+          "sd": 11.9246
+        }
+      },
+      "kf_uncoupled_ablation": {
+        "censored_ttfa_mean": {
+          "iqr": 1.1437,
+          "mean": 89.1587,
+          "median": 89.1937,
+          "sd": 2.4779
+        },
+        "detection_rate": {
+          "iqr": 0.0563,
+          "mean": 0.06,
+          "median": 0.05,
+          "sd": 0.0353
+        },
+        "total_misses": 752,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 13.0208,
+          "mean": 42.0967,
+          "median": 43.9,
+          "sd": 11.9423
+        }
+      },
+      "temporal_covariance_baseline": {
+        "censored_ttfa_mean": {
+          "iqr": 0.9531,
+          "mean": 91.3013,
+          "median": 91.1312,
+          "sd": 1.9605
+        },
+        "detection_rate": {
+          "iqr": 0.0219,
+          "mean": 0.0138,
+          "median": 0.0125,
+          "sd": 0.0109
+        },
+        "total_misses": 789,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 21.25,
+          "mean": 39.5,
+          "median": 30.0,
+          "sd": 30.6839
+        }
+      }
+    },
+    "coupled_parallel_perp_ramp": {
+      "kf_temporal_coupled": {
+        "censored_ttfa_mean": {
+          "iqr": 5.1344,
+          "mean": 62.2888,
+          "median": 61.8625,
+          "sd": 5.5588
+        },
+        "detection_rate": {
+          "iqr": 0.1188,
+          "mean": 0.695,
+          "median": 0.6813,
+          "sd": 0.1131
+        },
+        "total_misses": 244,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 2.2292,
+          "mean": 50.2154,
+          "median": 50.2848,
+          "sd": 2.1431
+        }
+      },
+      "kf_temporal_coupled_clipped": {
+        "censored_ttfa_mean": {
+          "iqr": 5.1094,
+          "mean": 57.5463,
+          "median": 56.7437,
+          "sd": 5.7045
+        },
+        "detection_rate": {
+          "iqr": 0.075,
+          "mean": 0.775,
+          "median": 0.7875,
+          "sd": 0.1029
+        },
+        "total_misses": 180,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 3.2676,
+          "mean": 48.5047,
+          "median": 48.7235,
+          "sd": 2.2123
+        }
+      },
+      "kf_uncoupled_ablation": {
+        "censored_ttfa_mean": {
+          "iqr": 3.2531,
+          "mean": 41.8675,
+          "median": 41.3875,
+          "sd": 3.2628
+        },
+        "detection_rate": {
+          "iqr": 0.0562,
+          "mean": 0.9512,
+          "median": 0.9563,
+          "sd": 0.0423
+        },
+        "total_misses": 39,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 2.1274,
+          "mean": 39.5353,
+          "median": 38.9711,
+          "sd": 2.0533
+        }
+      },
+      "temporal_covariance_baseline": {
+        "censored_ttfa_mean": {
+          "iqr": 4.3781,
+          "mean": 60.7612,
+          "median": 61.3125,
+          "sd": 3.298
+        },
+        "detection_rate": {
+          "iqr": 0.0781,
+          "mean": 0.7213,
+          "median": 0.7,
+          "sd": 0.0748
+        },
+        "total_misses": 223,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 2.0669,
+          "mean": 49.4795,
+          "median": 49.5275,
+          "sd": 2.1562
+        }
+      }
+    },
+    "sustained_low_amp_shift": {
+      "kf_temporal_coupled": {
+        "censored_ttfa_mean": {
+          "iqr": 6.5031,
+          "mean": 82.8237,
+          "median": 82.675,
+          "sd": 3.8712
+        },
+        "detection_rate": {
+          "iqr": 0.0969,
+          "mean": 0.2375,
+          "median": 0.2375,
+          "sd": 0.0939
+        },
+        "total_misses": 610,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 7.7731,
+          "mean": 55.4138,
+          "median": 56.4236,
+          "sd": 6.3679
+        }
+      },
+      "kf_temporal_coupled_clipped": {
+        "censored_ttfa_mean": {
+          "iqr": 9.075,
+          "mean": 79.9813,
+          "median": 80.3125,
+          "sd": 4.733
+        },
+        "detection_rate": {
+          "iqr": 0.1625,
+          "mean": 0.32,
+          "median": 0.3187,
+          "sd": 0.1038
+        },
+        "total_misses": 544,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 7.4875,
+          "mean": 56.5488,
+          "median": 55.7806,
+          "sd": 5.6708
+        }
+      },
+      "kf_uncoupled_ablation": {
+        "censored_ttfa_mean": {
+          "iqr": 8.925,
+          "mean": 64.5375,
+          "median": 62.4312,
+          "sd": 5.4829
+        },
+        "detection_rate": {
+          "iqr": 0.0906,
+          "mean": 0.645,
+          "median": 0.65,
+          "sd": 0.1043
+        },
+        "total_misses": 284,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 5.72,
+          "mean": 50.4667,
+          "median": 50.7559,
+          "sd": 4.2911
+        }
+      },
+      "temporal_covariance_baseline": {
+        "censored_ttfa_mean": {
+          "iqr": 5.2344,
+          "mean": 79.6163,
+          "median": 79.35,
+          "sd": 3.6221
+        },
+        "detection_rate": {
+          "iqr": 0.1156,
+          "mean": 0.3175,
+          "median": 0.3438,
+          "sd": 0.0672
+        },
+        "total_misses": 546,
+        "total_runs": 800,
+        "ttfa_mean_detected": {
+          "iqr": 5.7903,
+          "mean": 54.9455,
+          "median": 53.7481,
+          "sd": 5.1759
+        }
+      }
+    }
+  },
+  "aggregated_unseen_nominal": {
+    "kf_temporal_coupled": {
+      "calibration_fa_episodes_per_1k": {
+        "iqr": 0.0948,
+        "mean": 0.3931,
+        "median": 0.3621,
+        "sd": 0.0591
+      },
+      "calibration_run_far": {
+        "iqr": 0.0,
+        "mean": 0.05,
+        "median": 0.05,
+        "sd": 0.0
+      },
+      "fa_episodes_per_1k_steps": {
+        "iqr": 0.1293,
+        "mean": 0.4172,
+        "median": 0.3448,
+        "sd": 0.1588
+      },
+      "fa_steps_per_1k_steps": {
+        "iqr": 1.3276,
+        "mean": 3.1586,
+        "median": 3.0517,
+        "sd": 0.9084
+      },
+      "nominal_run_far": {
+        "iqr": 0.0175,
+        "mean": 0.052,
+        "median": 0.0475,
+        "sd": 0.0153
+      }
+    },
+    "kf_temporal_coupled_clipped": {
+      "calibration_fa_episodes_per_1k": {
+        "iqr": 0.0345,
+        "mean": 0.4345,
+        "median": 0.431,
+        "sd": 0.0436
+      },
+      "calibration_run_far": {
+        "iqr": 0.0,
+        "mean": 0.05,
+        "median": 0.05,
+        "sd": 0.0
+      },
+      "fa_episodes_per_1k_steps": {
+        "iqr": 0.1983,
+        "mean": 0.4138,
+        "median": 0.3621,
+        "sd": 0.2037
+      },
+      "fa_steps_per_1k_steps": {
+        "iqr": 1.2759,
+        "mean": 1.7966,
+        "median": 1.8793,
+        "sd": 0.8934
+      },
+      "nominal_run_far": {
+        "iqr": 0.0275,
+        "mean": 0.05,
+        "median": 0.0475,
+        "sd": 0.0222
+      }
+    },
+    "kf_uncoupled_ablation": {
+      "calibration_fa_episodes_per_1k": {
+        "iqr": 0.0345,
+        "mean": 0.4,
+        "median": 0.3966,
+        "sd": 0.0333
+      },
+      "calibration_run_far": {
+        "iqr": 0.0,
+        "mean": 0.05,
+        "median": 0.05,
+        "sd": 0.0
+      },
+      "fa_episodes_per_1k_steps": {
+        "iqr": 0.1724,
+        "mean": 0.4241,
+        "median": 0.431,
+        "sd": 0.1978
+      },
+      "fa_steps_per_1k_steps": {
+        "iqr": 0.931,
+        "mean": 2.7483,
+        "median": 3.0172,
+        "sd": 1.4108
+      },
+      "nominal_run_far": {
+        "iqr": 0.0125,
+        "mean": 0.0515,
+        "median": 0.055,
+        "sd": 0.024
+      }
+    },
+    "temporal_covariance_baseline": {
+      "calibration_fa_episodes_per_1k": {
+        "iqr": 0.0948,
+        "mean": 0.3897,
+        "median": 0.3621,
+        "sd": 0.054
+      },
+      "calibration_run_far": {
+        "iqr": 0.0,
+        "mean": 0.05,
+        "median": 0.05,
+        "sd": 0.0
+      },
+      "fa_episodes_per_1k_steps": {
+        "iqr": 0.1983,
+        "mean": 0.369,
+        "median": 0.3276,
+        "sd": 0.1658
+      },
+      "fa_steps_per_1k_steps": {
+        "iqr": 1.2931,
+        "mean": 2.2724,
+        "median": 2.1724,
+        "sd": 0.8813
+      },
+      "nominal_run_far": {
+        "iqr": 0.0275,
+        "mean": 0.048,
+        "median": 0.0425,
+        "sd": 0.0203
+      }
+    }
+  },
+  "design": {
+    "advisory_only": true,
+    "cal_runs_per_seed": 200,
+    "calibration_run_fa_budget": 0.05,
+    "clip_quantile": 0.99,
+    "core_monitor_vector_max_abs_diff": 1.199040866595169e-14,
+    "eval_anomaly_runs_per_scenario_per_seed": 80,
+    "eval_nominal_runs_per_seed": 200,
+    "lookback": 16,
+    "seeds": [
+      20261001,
+      20261002,
+      20261003,
+      20261004,
+      20261005,
+      20261006,
+      20261007,
+      20261008,
+      20261009,
+      20261010
+    ],
+    "seq_len": 160,
+    "tolerances": {
+      "comparable_fa_ep_1k": 0.15,
+      "comparable_run_far_pp": 2.0,
+      "min_ttfa_gain_steps": 2.0,
+      "min_winning_seeds": 8,
+      "non_inferior_detection_pp": -1.0
+    },
+    "train_runs_per_seed": 120
+  },
+  "environment": {
+    "numpy": "2.5.1",
+    "python": "3.13.13"
+  },
+  "overall_verdict": "NEGATIVE",
+  "paired_comparisons": {
+    "clipped_minus_kf_temporal_coupled": {
+      "delta_censored_ttfa_steps": {
+        "iqr": 3.0984,
+        "mean": -3.3325,
+        "median": -3.4188,
+        "sd": 2.3712
+      },
+      "delta_detection_pp": {
+        "iqr": 4.61,
+        "mean": 6.38,
+        "median": 6.41,
+        "sd": 4.11
+      },
+      "delta_heldout_fa_episodes_per_1k": {
+        "iqr": 0.3103,
+        "mean": -0.0034,
+        "median": -0.0862,
+        "sd": 0.2668
+      },
+      "delta_heldout_run_far_pp": {
+        "iqr": 2.75,
+        "mean": -0.2,
+        "median": -1.0,
+        "sd": 2.67
+      },
+      "fa_comparable": true,
+      "faster_seeds_out_of_10": 9,
+      "faster_warning_achieved": true,
+      "non_inferior_detection": true,
+      "verdict": "WIN"
+    },
+    "clipped_minus_kf_uncoupled_ablation": {
+      "delta_censored_ttfa_steps": {
+        "iqr": 1.8852,
+        "mean": 9.5525,
+        "median": 9.9922,
+        "sd": 4.038
+      },
+      "delta_detection_pp": {
+        "iqr": 3.44,
+        "mean": -12.28,
+        "median": -12.5,
+        "sd": 7.42
+      },
+      "delta_heldout_fa_episodes_per_1k": {
+        "iqr": 0.3017,
+        "mean": -0.0103,
+        "median": -0.0172,
+        "sd": 0.2631
+      },
+      "delta_heldout_run_far_pp": {
+        "iqr": 3.87,
+        "mean": -0.15,
+        "median": -0.5,
+        "sd": 3.32
+      },
+      "fa_comparable": true,
+      "faster_seeds_out_of_10": 0,
+      "faster_warning_achieved": false,
+      "non_inferior_detection": false,
+      "verdict": "NEGATIVE"
+    },
+    "clipped_minus_temporal_covariance_baseline": {
+      "delta_censored_ttfa_steps": {
+        "iqr": 2.718,
+        "mean": -2.3387,
+        "median": -2.0297,
+        "sd": 2.6557
+      },
+      "delta_detection_pp": {
+        "iqr": 3.52,
+        "mean": 3.66,
+        "median": 3.91,
+        "sd": 4.69
+      },
+      "delta_heldout_fa_episodes_per_1k": {
+        "iqr": 0.1552,
+        "mean": 0.0448,
+        "median": 0.0345,
+        "sd": 0.1351
+      },
+      "delta_heldout_run_far_pp": {
+        "iqr": 3.12,
+        "mean": 0.2,
+        "median": 0.0,
+        "sd": 1.89
+      },
+      "fa_comparable": true,
+      "faster_seeds_out_of_10": 9,
+      "faster_warning_achieved": true,
+      "non_inferior_detection": true,
+      "verdict": "WIN"
+    }
+  },
+  "per_seed": [
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 2.9310344827586206,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 2.4827586206896552,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 1.310344827586207,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 1.793103448275862,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.739069,
+        2.630942
+      ],
+      "clip_bounds_dy": [
+        2.74958,
+        2.714867,
+        2.674028
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 50.2875,
+            "detected": 69,
+            "detection_rate": 0.8625,
+            "misses": 11,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 44.79710144927536,
+            "ttfa_median_detected": 40.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 48.9625,
+            "detected": 69,
+            "detection_rate": 0.8625,
+            "misses": 11,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 43.26086956521739,
+            "ttfa_median_detected": 40.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 32.4625,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 31.835443037974684,
+            "ttfa_median_detected": 32.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 46.4375,
+            "detected": 72,
+            "detection_rate": 0.9,
+            "misses": 8,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 41.65277777777778,
+            "ttfa_median_detected": 39.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 92.9625,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 92.9625,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 89.1625,
+            "detected": 8,
+            "detection_rate": 0.1,
+            "misses": 72,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 53.25,
+            "ttfa_median_detected": 49.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 91.875,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 53.5,
+            "ttfa_median_detected": 53.5
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 72.2,
+            "detected": 39,
+            "detection_rate": 0.4875,
+            "misses": 41,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.256410256410255,
+            "ttfa_median_detected": 49.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 68.975,
+            "detected": 45,
+            "detection_rate": 0.5625,
+            "misses": 35,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 52.0,
+            "ttfa_median_detected": 49.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 42.175,
+            "detected": 75,
+            "detection_rate": 0.9375,
+            "misses": 5,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 39.306666666666665,
+            "ttfa_median_detected": 38.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 62.35,
+            "detected": 56,
+            "detection_rate": 0.7,
+            "misses": 24,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 50.232142857142854,
+            "ttfa_median_detected": 44.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 87.3875,
+            "detected": 15,
+            "detection_rate": 0.1875,
+            "misses": 65,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 59.6,
+            "ttfa_median_detected": 55.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 86.1,
+            "detected": 19,
+            "detection_rate": 0.2375,
+            "misses": 61,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 59.578947368421055,
+            "ttfa_median_detected": 53.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 60.1375,
+            "detected": 64,
+            "detection_rate": 0.8,
+            "misses": 16,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 51.59375,
+            "ttfa_median_detected": 46.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 84.2625,
+            "detected": 21,
+            "detection_rate": 0.2625,
+            "misses": 59,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 57.666666666666664,
+            "ttfa_median_detected": 54.0
+          }
+        }
+      },
+      "seed": 20261001,
+      "thresholds": {
+        "kf_temporal_coupled": 6.341869,
+        "kf_temporal_coupled_clipped": 6.128686,
+        "kf_uncoupled_ablation": 3.890028,
+        "temporal_covariance_baseline": 4.856794
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 1.8620689655172413,
+          "nominal_run_far": 0.04
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.17241379310344826,
+          "fa_steps_per_1k_steps": 0.5172413793103449,
+          "nominal_run_far": 0.02
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 3.0689655172413794,
+          "nominal_run_far": 0.055
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.17241379310344826,
+          "fa_steps_per_1k_steps": 1.5517241379310345,
+          "nominal_run_far": 0.025
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.137931034482759,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.310344827586207,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.172413793103448,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.2758620689655173,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.769142,
+        2.763337
+      ],
+      "clip_bounds_dy": [
+        2.655574,
+        2.734083,
+        2.664776
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 41.5125,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 41.10126582278481,
+            "ttfa_median_detected": 40.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 37.4625,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 37.0,
+            "ttfa_median_detected": 38.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 30.325,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 30.325,
+            "ttfa_median_detected": 31.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 41.1625,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 41.1625,
+            "ttfa_median_detected": 39.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 91.4625,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 37.0,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 91.4,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 32.0,
+            "ttfa_median_detected": 32.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 90.2875,
+            "detected": 3,
+            "detection_rate": 0.0375,
+            "misses": 77,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 38.666666666666664,
+            "ttfa_median_detected": 31.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 90.8875,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 32.5,
+            "ttfa_median_detected": 32.5
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 56.3,
+            "detected": 67,
+            "detection_rate": 0.8375,
+            "misses": 13,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 50.53731343283582,
+            "ttfa_median_detected": 45.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 47.4125,
+            "detected": 76,
+            "detection_rate": 0.95,
+            "misses": 4,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 45.473684210526315,
+            "ttfa_median_detected": 43.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 37.65,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 6,
+            "runs": 80,
+            "ttfa_mean_detected": 37.65,
+            "ttfa_median_detected": 36.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 54.25,
+            "detected": 70,
+            "detection_rate": 0.875,
+            "misses": 10,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 49.614285714285714,
+            "ttfa_median_detected": 44.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 81.1125,
+            "detected": 22,
+            "detection_rate": 0.275,
+            "misses": 58,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 51.0,
+            "ttfa_median_detected": 50.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 74.4375,
+            "detected": 33,
+            "detection_rate": 0.4125,
+            "misses": 47,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 49.18181818181818,
+            "ttfa_median_detected": 47.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 60.025,
+            "detected": 56,
+            "detection_rate": 0.7,
+            "misses": 24,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 47.07142857142857,
+            "ttfa_median_detected": 42.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 77.475,
+            "detected": 27,
+            "detection_rate": 0.3375,
+            "misses": 53,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 48.592592592592595,
+            "ttfa_median_detected": 45.0
+          }
+        }
+      },
+      "seed": 20261002,
+      "thresholds": {
+        "kf_temporal_coupled": 5.35804,
+        "kf_temporal_coupled_clipped": 4.578475,
+        "kf_uncoupled_ablation": 3.490537,
+        "temporal_covariance_baseline": 4.450692
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.758620689655172,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.6206896551724138,
+          "fa_steps_per_1k_steps": 1.8620689655172413,
+          "nominal_run_far": 0.065
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.5517241379310345,
+          "fa_steps_per_1k_steps": 3.5172413793103448,
+          "nominal_run_far": 0.07
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.689655172413793,
+          "fa_steps_per_1k_steps": 3.5172413793103448,
+          "nominal_run_far": 0.085
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 3.2413793103448274,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 2.96551724137931,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 3.103448275862069,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.2758620689655173,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.790935,
+        2.711873
+      ],
+      "clip_bounds_dy": [
+        2.73347,
+        2.724436,
+        2.683645
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 38.0375,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 38.0375,
+            "ttfa_median_detected": 35.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 34.0625,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 34.0625,
+            "ttfa_median_detected": 32.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 29.0,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 29.0,
+            "ttfa_median_detected": 28.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 42.175,
+            "detected": 77,
+            "detection_rate": 0.9625,
+            "misses": 3,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 40.48051948051948,
+            "ttfa_median_detected": 37.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 93.875,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 92.775,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 56.5,
+            "ttfa_median_detected": 56.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 88.2875,
+            "detected": 9,
+            "detection_rate": 0.1125,
+            "misses": 71,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.333333333333336,
+            "ttfa_median_detected": 41.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 91.825,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 22.5,
+            "ttfa_median_detected": 22.5
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 61.5375,
+            "detected": 55,
+            "detection_rate": 0.6875,
+            "misses": 25,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 46.836363636363636,
+            "ttfa_median_detected": 45.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 53.7125,
+            "detected": 66,
+            "detection_rate": 0.825,
+            "misses": 14,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 45.68181818181818,
+            "ttfa_median_detected": 44.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 39.6125,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 5,
+            "runs": 80,
+            "ttfa_mean_detected": 38.79746835443038,
+            "ttfa_median_detected": 39.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 62.4625,
+            "detected": 54,
+            "detection_rate": 0.675,
+            "misses": 26,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 48.574074074074076,
+            "ttfa_median_detected": 43.5
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 78.775,
+            "detected": 28,
+            "detection_rate": 0.35,
+            "misses": 52,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 53.57142857142857,
+            "ttfa_median_detected": 50.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 73.9,
+            "detected": 37,
+            "detection_rate": 0.4625,
+            "misses": 43,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 52.027027027027025,
+            "ttfa_median_detected": 49.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 59.2375,
+            "detected": 55,
+            "detection_rate": 0.6875,
+            "misses": 25,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 44.8,
+            "ttfa_median_detected": 44.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 77.525,
+            "detected": 31,
+            "detection_rate": 0.3875,
+            "misses": 49,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 55.516129032258064,
+            "ttfa_median_detected": 56.0
+          }
+        }
+      },
+      "seed": 20261003,
+      "thresholds": {
+        "kf_temporal_coupled": 5.394265,
+        "kf_temporal_coupled_clipped": 4.597502,
+        "kf_uncoupled_ablation": 3.921761,
+        "temporal_covariance_baseline": 4.175147
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3103448275862069,
+          "fa_steps_per_1k_steps": 3.0,
+          "nominal_run_far": 0.04
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.5172413793103449,
+          "fa_steps_per_1k_steps": 2.7241379310344827,
+          "nominal_run_far": 0.065
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.6206896551724138,
+          "fa_steps_per_1k_steps": 3.103448275862069,
+          "nominal_run_far": 0.065
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 2.206896551724138,
+          "nominal_run_far": 0.045
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 2.137931034482759,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 1.6206896551724137,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.758620689655172,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.758620689655172,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.710896,
+        2.715089
+      ],
+      "clip_bounds_dy": [
+        2.6843,
+        2.676438,
+        2.784092
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 43.1375,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 41.98717948717949,
+            "ttfa_median_detected": 39.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 38.8625,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 38.18987341772152,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 29.05,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 29.05,
+            "ttfa_median_detected": 30.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 41.4125,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 40.77215189873418,
+            "ttfa_median_detected": 38.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 91.9,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 86.15,
+            "detected": 11,
+            "detection_rate": 0.1375,
+            "misses": 69,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 50.45454545454545,
+            "ttfa_median_detected": 35.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 89.225,
+            "detected": 3,
+            "detection_rate": 0.0375,
+            "misses": 77,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 21.333333333333332,
+            "ttfa_median_detected": 20.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 91.2,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 21.0,
+            "ttfa_median_detected": 21.0
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 70.275,
+            "detected": 44,
+            "detection_rate": 0.55,
+            "misses": 36,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 54.06818181818182,
+            "ttfa_median_detected": 52.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 60.525,
+            "detected": 59,
+            "detection_rate": 0.7375,
+            "misses": 21,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 50.74576271186441,
+            "ttfa_median_detected": 48.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 41.1125,
+            "detected": 74,
+            "detection_rate": 0.925,
+            "misses": 6,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 37.7027027027027,
+            "ttfa_median_detected": 39.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 63.1625,
+            "detected": 50,
+            "detection_rate": 0.625,
+            "misses": 30,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 48.5,
+            "ttfa_median_detected": 48.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 88.2375,
+            "detected": 7,
+            "detection_rate": 0.0875,
+            "misses": 73,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 60.0,
+            "ttfa_median_detected": 52.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 84.7125,
+            "detected": 17,
+            "detection_rate": 0.2125,
+            "misses": 63,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 64.17647058823529,
+            "ttfa_median_detected": 68.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 69.6125,
+            "detected": 50,
+            "detection_rate": 0.625,
+            "misses": 30,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 57.44,
+            "ttfa_median_detected": 55.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 83.7,
+            "detected": 21,
+            "detection_rate": 0.2625,
+            "misses": 59,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 65.95238095238095,
+            "ttfa_median_detected": 69.0
+          }
+        }
+      },
+      "seed": 20261004,
+      "thresholds": {
+        "kf_temporal_coupled": 6.40004,
+        "kf_temporal_coupled_clipped": 5.277598,
+        "kf_uncoupled_ablation": 3.922406,
+        "temporal_covariance_baseline": 4.827361
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.27586206896551724,
+          "fa_steps_per_1k_steps": 2.3793103448275863,
+          "nominal_run_far": 0.04
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 1.0,
+          "nominal_run_far": 0.045
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.344827586206897,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.27586206896551724,
+          "fa_steps_per_1k_steps": 1.6551724137931034,
+          "nominal_run_far": 0.04
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 3.4827586206896552,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.5172413793103449,
+          "fa_steps_per_1k_steps": 1.793103448275862,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.0689655172413794,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 1.7586206896551724,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.715938,
+        2.694096
+      ],
+      "clip_bounds_dy": [
+        2.713909,
+        2.742177,
+        2.75247
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 40.0125,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 38.94871794871795,
+            "ttfa_median_detected": 37.5
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 37.225,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 36.54430379746835,
+            "ttfa_median_detected": 35.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 31.05,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 31.05,
+            "ttfa_median_detected": 31.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 42.2125,
+            "detected": 76,
+            "detection_rate": 0.95,
+            "misses": 4,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 39.76315789473684,
+            "ttfa_median_detected": 38.5
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 89.375,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 30.0,
+            "ttfa_median_detected": 30.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 73.875,
+            "detected": 27,
+            "detection_rate": 0.3375,
+            "misses": 53,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 40.22222222222222,
+            "ttfa_median_detected": 35.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 88.4625,
+            "detected": 6,
+            "detection_rate": 0.075,
+            "misses": 74,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 58.166666666666664,
+            "ttfa_median_detected": 57.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 91.0625,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 59.375,
+            "detected": 62,
+            "detection_rate": 0.775,
+            "misses": 18,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 50.03225806451613,
+            "ttfa_median_detected": 44.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 54.775,
+            "detected": 65,
+            "detection_rate": 0.8125,
+            "misses": 15,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 46.13846153846154,
+            "ttfa_median_detected": 42.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 43.4875,
+            "detected": 72,
+            "detection_rate": 0.9,
+            "misses": 8,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 37.958333333333336,
+            "ttfa_median_detected": 37.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 60.275,
+            "detected": 59,
+            "detection_rate": 0.7375,
+            "misses": 21,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 49.440677966101696,
+            "ttfa_median_detected": 43.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 79.4125,
+            "detected": 23,
+            "detection_rate": 0.2875,
+            "misses": 57,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 57.78260869565217,
+            "ttfa_median_detected": 59.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 74.1375,
+            "detected": 36,
+            "detection_rate": 0.45,
+            "misses": 44,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 55.861111111111114,
+            "ttfa_median_detected": 50.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 62.9375,
+            "detected": 51,
+            "detection_rate": 0.6375,
+            "misses": 29,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 49.0,
+            "ttfa_median_detected": 45.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 73.325,
+            "detected": 31,
+            "detection_rate": 0.3875,
+            "misses": 49,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 50.774193548387096,
+            "ttfa_median_detected": 46.0
+          }
+        }
+      },
+      "seed": 20261005,
+      "thresholds": {
+        "kf_temporal_coupled": 5.496218,
+        "kf_temporal_coupled_clipped": 4.85952,
+        "kf_uncoupled_ablation": 4.130715,
+        "temporal_covariance_baseline": 4.663369
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 3.93103448275862,
+          "nominal_run_far": 0.045
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.8275862068965517,
+          "fa_steps_per_1k_steps": 3.2413793103448274,
+          "nominal_run_far": 0.095
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.5517241379310345,
+          "fa_steps_per_1k_steps": 2.96551724137931,
+          "nominal_run_far": 0.06
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.5517241379310345,
+          "fa_steps_per_1k_steps": 3.2413793103448274,
+          "nominal_run_far": 0.075
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 3.793103448275862,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.0344827586206895,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 3.0344827586206895,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 2.96551724137931,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.673217,
+        2.689485
+      ],
+      "clip_bounds_dy": [
+        2.674187,
+        2.74308,
+        2.822771
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 42.3375,
+            "detected": 77,
+            "detection_rate": 0.9625,
+            "misses": 3,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 40.5974025974026,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 39.6375,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 39.6375,
+            "ttfa_median_detected": 36.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 30.925,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 30.925,
+            "ttfa_median_detected": 30.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 44.3125,
+            "detected": 75,
+            "detection_rate": 0.9375,
+            "misses": 5,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 41.77333333333333,
+            "ttfa_median_detected": 38.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 87.9875,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 29.0,
+            "ttfa_median_detected": 29.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 84.475,
+            "detected": 8,
+            "detection_rate": 0.1,
+            "misses": 72,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 47.5,
+            "ttfa_median_detected": 41.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 84.1375,
+            "detected": 8,
+            "detection_rate": 0.1,
+            "misses": 72,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 37.75,
+            "ttfa_median_detected": 32.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 87.05,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 14.0,
+            "ttfa_median_detected": 14.0
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 63.4125,
+            "detected": 54,
+            "detection_rate": 0.675,
+            "misses": 26,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 49.888888888888886,
+            "ttfa_median_detected": 44.5
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 58.7875,
+            "detected": 62,
+            "detection_rate": 0.775,
+            "misses": 18,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 49.16129032258065,
+            "ttfa_median_detected": 42.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 39.5,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 38.38461538461539,
+            "ttfa_median_detected": 36.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 59.9125,
+            "detected": 55,
+            "detection_rate": 0.6875,
+            "misses": 25,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 45.27272727272727,
+            "ttfa_median_detected": 41.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 87.225,
+            "detected": 16,
+            "detection_rate": 0.2,
+            "misses": 64,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 65.4375,
+            "ttfa_median_detected": 67.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 83.2875,
+            "detected": 26,
+            "detection_rate": 0.325,
+            "misses": 54,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 65.1923076923077,
+            "ttfa_median_detected": 60.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 67.075,
+            "detected": 53,
+            "detection_rate": 0.6625,
+            "misses": 27,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 53.698113207547166,
+            "ttfa_median_detected": 49.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 81.925,
+            "detected": 28,
+            "detection_rate": 0.35,
+            "misses": 52,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 60.07142857142857,
+            "ttfa_median_detected": 54.0
+          }
+        }
+      },
+      "seed": 20261006,
+      "thresholds": {
+        "kf_temporal_coupled": 5.992181,
+        "kf_temporal_coupled_clipped": 5.401577,
+        "kf_uncoupled_ablation": 3.7838,
+        "temporal_covariance_baseline": 4.535839
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.103448275862069,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3103448275862069,
+          "fa_steps_per_1k_steps": 1.2758620689655173,
+          "nominal_run_far": 0.035
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.344827586206897,
+          "nominal_run_far": 0.055
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.0689655172413794,
+          "nominal_run_far": 0.06
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.793103448275862,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.4827586206896552,
+          "fa_steps_per_1k_steps": 2.0689655172413794,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 3.5172413793103448,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.4827586206896552,
+          "fa_steps_per_1k_steps": 3.0344827586206895,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.735536,
+        2.727205
+      ],
+      "clip_bounds_dy": [
+        2.795173,
+        2.746319,
+        2.63777
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 42.2625,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 41.835443037974684,
+            "ttfa_median_detected": 40.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 41.5625,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 41.12658227848101,
+            "ttfa_median_detected": 39.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 33.15,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 33.15,
+            "ttfa_median_detected": 33.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 42.65,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 41.46153846153846,
+            "ttfa_median_detected": 41.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 90.6875,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 86.825,
+            "detected": 6,
+            "detection_rate": 0.075,
+            "misses": 74,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 51.333333333333336,
+            "ttfa_median_detected": 46.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 89.4,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 44.0,
+            "ttfa_median_detected": 44.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 90.6875,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 64.0375,
+            "detected": 53,
+            "detection_rate": 0.6625,
+            "misses": 27,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 51.35849056603774,
+            "ttfa_median_detected": 50.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 62.1875,
+            "detected": 54,
+            "detection_rate": 0.675,
+            "misses": 26,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 49.96296296296296,
+            "ttfa_median_detected": 49.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 43.3875,
+            "detected": 77,
+            "detection_rate": 0.9625,
+            "misses": 3,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 41.935064935064936,
+            "ttfa_median_detected": 41.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 65.325,
+            "detected": 52,
+            "detection_rate": 0.65,
+            "misses": 28,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.25,
+            "ttfa_median_detected": 49.5
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 83.6875,
+            "detected": 11,
+            "detection_rate": 0.1375,
+            "misses": 69,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 49.81818181818182,
+            "ttfa_median_detected": 51.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 84.8,
+            "detected": 13,
+            "detection_rate": 0.1625,
+            "misses": 67,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 60.23076923076923,
+            "ttfa_median_detected": 58.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 69.925,
+            "detected": 42,
+            "detection_rate": 0.525,
+            "misses": 38,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.0,
+            "ttfa_median_detected": 53.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 80.6125,
+            "detected": 19,
+            "detection_rate": 0.2375,
+            "misses": 61,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 53.21052631578947,
+            "ttfa_median_detected": 52.0
+          }
+        }
+      },
+      "seed": 20261007,
+      "thresholds": {
+        "kf_temporal_coupled": 5.995129,
+        "kf_temporal_coupled_clipped": 5.888933,
+        "kf_uncoupled_ablation": 4.270138,
+        "temporal_covariance_baseline": 4.915544
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.896551724137931,
+          "nominal_run_far": 0.06
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.344827586206897,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.3793103448275863,
+          "nominal_run_far": 0.055
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.27586206896551724,
+          "fa_steps_per_1k_steps": 2.137931034482759,
+          "nominal_run_far": 0.035
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 1.96551724137931,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 1.6896551724137931,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 1.4482758620689655,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.0689655172413794,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.752091,
+        2.652799
+      ],
+      "clip_bounds_dy": [
+        2.687484,
+        2.731457,
+        2.930131
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 39.1125,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 39.1125,
+            "ttfa_median_detected": 38.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 40.75,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 5,
+            "runs": 80,
+            "ttfa_mean_detected": 40.75,
+            "ttfa_median_detected": 39.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 35.3875,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 35.3875,
+            "ttfa_median_detected": 35.5
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 45.2125,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 44.77215189873418,
+            "ttfa_median_detected": 41.0
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 90.4625,
+            "detected": 2,
+            "detection_rate": 0.025,
+            "misses": 78,
+            "pre_onset_false_alert_runs": 5,
+            "runs": 80,
+            "ttfa_mean_detected": 43.0,
+            "ttfa_median_detected": 43.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 90.4375,
+            "detected": 3,
+            "detection_rate": 0.0375,
+            "misses": 77,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 56.0,
+            "ttfa_median_detected": 58.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 88.575,
+            "detected": 5,
+            "detection_rate": 0.0625,
+            "misses": 75,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 43.8,
+            "ttfa_median_detected": 49.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 90.975,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 30.0,
+            "ttfa_median_detected": 30.0
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 55.025,
+            "detected": 65,
+            "detection_rate": 0.8125,
+            "misses": 15,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 47.63076923076923,
+            "ttfa_median_detected": 45.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 56.4625,
+            "detected": 63,
+            "detection_rate": 0.7875,
+            "misses": 17,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 48.0,
+            "ttfa_median_detected": 46.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 49.6,
+            "detected": 70,
+            "detection_rate": 0.875,
+            "misses": 10,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 43.98571428571429,
+            "ttfa_median_detected": 41.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 58.0375,
+            "detected": 61,
+            "detection_rate": 0.7625,
+            "misses": 19,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 47.67213114754098,
+            "ttfa_median_detected": 46.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 77.05,
+            "detected": 31,
+            "detection_rate": 0.3875,
+            "misses": 49,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 55.064516129032256,
+            "ttfa_median_detected": 55.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 77.8125,
+            "detected": 30,
+            "detection_rate": 0.375,
+            "misses": 50,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 55.7,
+            "ttfa_median_detected": 54.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 74.9125,
+            "detected": 36,
+            "detection_rate": 0.45,
+            "misses": 44,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 54.833333333333336,
+            "ttfa_median_detected": 53.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 78.0875,
+            "detected": 28,
+            "detection_rate": 0.35,
+            "misses": 52,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 54.285714285714285,
+            "ttfa_median_detected": 51.0
+          }
+        }
+      },
+      "seed": 20261008,
+      "thresholds": {
+        "kf_temporal_coupled": 5.239864,
+        "kf_temporal_coupled_clipped": 5.468507,
+        "kf_uncoupled_ablation": 5.514923,
+        "temporal_covariance_baseline": 4.477986
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.7586206896551724,
+          "fa_steps_per_1k_steps": 4.862068965517241,
+          "nominal_run_far": 0.085
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.3103448275862069,
+          "fa_steps_per_1k_steps": 1.896551724137931,
+          "nominal_run_far": 0.04
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.10344827586206896,
+          "fa_steps_per_1k_steps": 0.5862068965517242,
+          "nominal_run_far": 0.01
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3793103448275862,
+          "fa_steps_per_1k_steps": 2.793103448275862,
+          "nominal_run_far": 0.055
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.4827586206896552,
+          "fa_steps_per_1k_steps": 2.7241379310344827,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 1.4137931034482758,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.93103448275862,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 2.896551724137931,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.713789,
+        2.702025
+      ],
+      "clip_bounds_dy": [
+        2.672749,
+        2.71724,
+        2.691439
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 38.5875,
+            "detected": 77,
+            "detection_rate": 0.9625,
+            "misses": 3,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 37.103896103896105,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 37.2875,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 36.294871794871796,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 30.0125,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 30.0125,
+            "ttfa_median_detected": 30.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 38.225,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 37.256410256410255,
+            "ttfa_median_detected": 37.5
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 95.1375,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 92.3,
+            "detected": 9,
+            "detection_rate": 0.1125,
+            "misses": 71,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 75.33333333333333,
+            "ttfa_median_detected": 93.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 94.3375,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 47.0,
+            "ttfa_median_detected": 47.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 95.0375,
+            "detected": 1,
+            "detection_rate": 0.0125,
+            "misses": 79,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 103.0,
+            "ttfa_median_detected": 103.0
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 58.5375,
+            "detected": 63,
+            "detection_rate": 0.7875,
+            "misses": 17,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 50.84126984126984,
+            "ttfa_median_detected": 49.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 55.6,
+            "detected": 67,
+            "detection_rate": 0.8375,
+            "misses": 13,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 49.59701492537314,
+            "ttfa_median_detected": 46.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 40.4875,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 4,
+            "runs": 80,
+            "ttfa_mean_detected": 40.4875,
+            "ttfa_median_detected": 37.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 58.175,
+            "detected": 64,
+            "detection_rate": 0.8,
+            "misses": 16,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 50.703125,
+            "ttfa_median_detected": 44.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 82.3,
+            "detected": 22,
+            "detection_rate": 0.275,
+            "misses": 58,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 58.86363636363637,
+            "ttfa_median_detected": 53.5
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 79.6625,
+            "detected": 25,
+            "detection_rate": 0.3125,
+            "misses": 55,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 54.24,
+            "ttfa_median_detected": 51.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 59.5875,
+            "detected": 61,
+            "detection_rate": 0.7625,
+            "misses": 19,
+            "pre_onset_false_alert_runs": 3,
+            "runs": 80,
+            "ttfa_mean_detected": 49.91803278688525,
+            "ttfa_median_detected": 47.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 76.2625,
+            "detected": 31,
+            "detection_rate": 0.3875,
+            "misses": 49,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 53.03225806451613,
+            "ttfa_median_detected": 54.0
+          }
+        }
+      },
+      "seed": 20261009,
+      "thresholds": {
+        "kf_temporal_coupled": 5.965856,
+        "kf_temporal_coupled_clipped": 5.487326,
+        "kf_uncoupled_ablation": 3.963731,
+        "temporal_covariance_baseline": 4.374264
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.27586206896551724,
+          "fa_steps_per_1k_steps": 2.2758620689655173,
+          "nominal_run_far": 0.04
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.17241379310344826,
+          "fa_steps_per_1k_steps": 0.7586206896551724,
+          "nominal_run_far": 0.025
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.689655172413793,
+          "fa_steps_per_1k_steps": 5.482758620689655,
+          "nominal_run_far": 0.085
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.20689655172413793,
+          "fa_steps_per_1k_steps": 1.8620689655172413,
+          "nominal_run_far": 0.03
+        }
+      }
+    },
+    {
+      "calibration_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.4827586206896552,
+          "fa_steps_per_1k_steps": 3.4482758620689653,
+          "nominal_run_far": 0.05
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.41379310344827586,
+          "fa_steps_per_1k_steps": 1.482758620689655,
+          "nominal_run_far": 0.05
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.4482758620689655,
+          "fa_steps_per_1k_steps": 3.2413793103448274,
+          "nominal_run_far": 0.05
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.3448275862068965,
+          "fa_steps_per_1k_steps": 1.896551724137931,
+          "nominal_run_far": 0.05
+        }
+      },
+      "clip_bounds_du": [
+        2.642157,
+        2.695015
+      ],
+      "clip_bounds_dy": [
+        2.715845,
+        2.729859,
+        2.725491
+      ],
+      "scenarios": {
+        "adaptive_parallel_evasion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 41.0125,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 39.51282051282051,
+            "ttfa_median_detected": 38.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 38.6,
+            "detected": 79,
+            "detection_rate": 0.9875,
+            "misses": 1,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 37.9746835443038,
+            "ttfa_median_detected": 37.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 31.2875,
+            "detected": 80,
+            "detection_rate": 1.0,
+            "misses": 0,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 31.2875,
+            "ttfa_median_detected": 31.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 43.35,
+            "detected": 78,
+            "detection_rate": 0.975,
+            "misses": 2,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 42.15384615384615,
+            "ttfa_median_detected": 38.5
+          }
+        },
+        "correlation_inversion_drift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 92.4125,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 89.5,
+            "detected": 6,
+            "detection_rate": 0.075,
+            "misses": 74,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.0,
+            "ttfa_median_detected": 60.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 89.7125,
+            "detected": 3,
+            "detection_rate": 0.0375,
+            "misses": 77,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 24.666666666666668,
+            "ttfa_median_detected": 17.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 92.4125,
+            "detected": 0,
+            "detection_rate": 0.0,
+            "misses": 80,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": NaN,
+            "ttfa_median_detected": NaN
+          }
+        },
+        "coupled_parallel_perp_ramp": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 62.1875,
+            "detected": 54,
+            "detection_rate": 0.675,
+            "misses": 26,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 48.7037037037037,
+            "ttfa_median_detected": 43.5
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 57.025,
+            "detected": 63,
+            "detection_rate": 0.7875,
+            "misses": 17,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 48.285714285714285,
+            "ttfa_median_detected": 44.0
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 41.6625,
+            "detected": 76,
+            "detection_rate": 0.95,
+            "misses": 4,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 39.14473684210526,
+            "ttfa_median_detected": 36.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 63.6625,
+            "detected": 56,
+            "detection_rate": 0.7,
+            "misses": 24,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 52.535714285714285,
+            "ttfa_median_detected": 46.0
+          }
+        },
+        "sustained_low_amp_shift": {
+          "kf_temporal_coupled": {
+            "censored_ttfa_mean": 83.05,
+            "detected": 15,
+            "detection_rate": 0.1875,
+            "misses": 65,
+            "pre_onset_false_alert_runs": 0,
+            "runs": 80,
+            "ttfa_mean_detected": 43.0,
+            "ttfa_median_detected": 43.0
+          },
+          "kf_temporal_coupled_clipped": {
+            "censored_ttfa_mean": 80.9625,
+            "detected": 20,
+            "detection_rate": 0.25,
+            "misses": 60,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 49.3,
+            "ttfa_median_detected": 48.5
+          },
+          "kf_uncoupled_ablation": {
+            "censored_ttfa_mean": 61.925,
+            "detected": 48,
+            "detection_rate": 0.6,
+            "misses": 32,
+            "pre_onset_false_alert_runs": 2,
+            "runs": 80,
+            "ttfa_mean_detected": 44.3125,
+            "ttfa_median_detected": 41.0
+          },
+          "temporal_covariance_baseline": {
+            "censored_ttfa_mean": 82.9875,
+            "detected": 17,
+            "detection_rate": 0.2125,
+            "misses": 63,
+            "pre_onset_false_alert_runs": 1,
+            "runs": 80,
+            "ttfa_mean_detected": 50.35294117647059,
+            "ttfa_median_detected": 54.0
+          }
+        }
+      },
+      "seed": 20261010,
+      "thresholds": {
+        "kf_temporal_coupled": 5.687619,
+        "kf_temporal_coupled_clipped": 5.345474,
+        "kf_uncoupled_ablation": 3.885318,
+        "temporal_covariance_baseline": 4.706893
+      },
+      "unseen_nominal": {
+        "kf_temporal_coupled": {
+          "fa_episodes_per_1k_steps": 0.6206896551724138,
+          "fa_steps_per_1k_steps": 3.5172413793103448,
+          "nominal_run_far": 0.07
+        },
+        "kf_temporal_coupled_clipped": {
+          "fa_episodes_per_1k_steps": 0.4827586206896552,
+          "fa_steps_per_1k_steps": 2.344827586206897,
+          "nominal_run_far": 0.06
+        },
+        "kf_uncoupled_ablation": {
+          "fa_episodes_per_1k_steps": 0.10344827586206896,
+          "fa_steps_per_1k_steps": 0.689655172413793,
+          "nominal_run_far": 0.01
+        },
+        "temporal_covariance_baseline": {
+          "fa_episodes_per_1k_steps": 0.2413793103448276,
+          "fa_steps_per_1k_steps": 0.689655172413793,
+          "nominal_run_far": 0.03
+        }
+      }
+    }
+  ],
+  "pooled_models": {
+    "kf_temporal_coupled": {
+      "censored_ttfa_mean": {
+        "iqr": 2.5109,
+        "mean": 69.5922,
+        "median": 69.1531,
+        "sd": 3.0513
+      },
+      "detection_rate": {
+        "iqr": 0.0641,
+        "mean": 0.4772,
+        "median": 0.4844,
+        "sd": 0.0555
+      },
+      "total_misses": 1673,
+      "total_runs": 3200
+    },
+    "kf_temporal_coupled_clipped": {
+      "censored_ttfa_mean": {
+        "iqr": 3.0461,
+        "mean": 66.2597,
+        "median": 66.4437,
+        "sd": 3.8205
+      },
+      "detection_rate": {
+        "iqr": 0.0531,
+        "mean": 0.5409,
+        "median": 0.55,
+        "sd": 0.0636
+      },
+      "total_misses": 1469,
+      "total_runs": 3200
+    },
+    "kf_uncoupled_ablation": {
+      "censored_ttfa_mean": {
+        "iqr": 1.5055,
+        "mean": 56.7072,
+        "median": 56.1266,
+        "sd": 2.3408
+      },
+      "detection_rate": {
+        "iqr": 0.0445,
+        "mean": 0.6637,
+        "median": 0.6687,
+        "sd": 0.0351
+      },
+      "total_misses": 1076,
+      "total_runs": 3200
+    },
+    "temporal_covariance_baseline": {
+      "censored_ttfa_mean": {
+        "iqr": 2.643,
+        "mean": 68.5984,
+        "median": 68.3984,
+        "sd": 1.7577
+      },
+      "detection_rate": {
+        "iqr": 0.0539,
+        "mean": 0.5044,
+        "median": 0.5063,
+        "sd": 0.0335
+      },
+      "total_misses": 1586,
+      "total_runs": 3200
+    }
+  },
+  "protocol": "phase4c-clipped-temporal-geometry-shadow/v1"
+}

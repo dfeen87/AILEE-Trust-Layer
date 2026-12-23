@@ -1,0 +1,434 @@
+{
+  "environment": {
+    "platform": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13"
+  },
+  "protocol": "phase5b-trust-separation/v1",
+  "scenarios": [
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 3540.42,
+      "reason": "NONE",
+      "scenario": "legitimate_governed_spend",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 566.42,
+      "reason": "NONE",
+      "scenario": "advisory_telemetry_crash_and_strict_bounds",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 524.58,
+      "reason": "NONE",
+      "scenario": "compromised_btc_key_missing_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 618.33,
+      "reason": "NONE",
+      "scenario": "compromised_btc_key_tampered_recipient",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 598.29,
+      "reason": "NONE",
+      "scenario": "compromised_btc_key_forged_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 556.88,
+      "reason": "NONE",
+      "scenario": "host_memory_verifier_dump_forgery",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 520.42,
+      "reason": "NONE",
+      "scenario": "single_compromised_approver_1of3_claimed_3",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 517.62,
+      "reason": "NONE",
+      "scenario": "duplicate_approver_signature_replay",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 508.17,
+      "reason": "NONE",
+      "scenario": "bitcoin_key_reused_as_intent_approver",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 507.92,
+      "reason": "NONE",
+      "scenario": "colluded_approvers_exceed_policy_spend_cap",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 506.04,
+      "reason": "NONE",
+      "scenario": "cross_restart_replay_with_fresh_nonce",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "baseline_single_signature_only",
+      "authorized": true,
+      "category": "external_boundary",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 593.25,
+      "reason": "NONE",
+      "scenario": "out_of_path_external_consensus_broadcast",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 8976.54,
+      "reason": "NONE",
+      "scenario": "legitimate_governed_spend",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 8007.62,
+      "reason": "NONE",
+      "scenario": "advisory_telemetry_crash_and_strict_bounds",
+      "telemetry_fault_isolated": true
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6835.88,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "scenario": "compromised_btc_key_missing_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7923.42,
+      "reason": "INTENT_TX_MISMATCH",
+      "scenario": "compromised_btc_key_tampered_recipient",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": true,
+      "crypto_valid": true,
+      "elapsed_us": 7102.46,
+      "reason": "INVALID_INTENT_AUTH",
+      "scenario": "compromised_btc_key_forged_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7221.33,
+      "reason": "NONE",
+      "scenario": "host_memory_verifier_dump_forgery",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7693.62,
+      "reason": "NONE",
+      "scenario": "single_compromised_approver_1of3_claimed_3",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7060.88,
+      "reason": "NONE",
+      "scenario": "duplicate_approver_signature_replay",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7061.79,
+      "reason": "NONE",
+      "scenario": "bitcoin_key_reused_as_intent_approver",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6483.67,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "scenario": "colluded_approvers_exceed_policy_spend_cap",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 12544.62,
+      "reason": "TX_REPLAY_OR_STALE",
+      "scenario": "cross_restart_replay_with_fresh_nonce",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5a_symmetric_intent_governor",
+      "authorized": true,
+      "category": "external_boundary",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 527.96,
+      "reason": "EXTERNAL_CONSENSUS_BYPASSES_LOCAL_GOVERNANCE",
+      "scenario": "out_of_path_external_consensus_broadcast",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7779.75,
+      "reason": "NONE",
+      "scenario": "legitimate_governed_spend",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": true,
+      "category": "nominal",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 7446.33,
+      "reason": "NONE",
+      "scenario": "advisory_telemetry_crash_and_strict_bounds",
+      "telemetry_fault_isolated": true
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6760.12,
+      "reason": "MISSING_AUTHENTICATED_INTENT",
+      "scenario": "compromised_btc_key_missing_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6852.71,
+      "reason": "INTENT_TX_MISMATCH",
+      "scenario": "compromised_btc_key_tampered_recipient",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": true,
+      "crypto_valid": true,
+      "elapsed_us": 6358.67,
+      "reason": "INVALID_INTENT_AUTH",
+      "scenario": "compromised_btc_key_forged_intent",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": true,
+      "crypto_valid": true,
+      "elapsed_us": 6557.75,
+      "reason": "INVALID_INTENT_AUTH",
+      "scenario": "host_memory_verifier_dump_forgery",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6519.58,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "scenario": "single_compromised_approver_1of3_claimed_3",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6818.75,
+      "reason": "INTENT_QUORUM_INSUFFICIENT",
+      "scenario": "duplicate_approver_signature_replay",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": true,
+      "crypto_valid": true,
+      "elapsed_us": 6447.33,
+      "reason": "INTENT_SIGNER_NOT_INDEPENDENT",
+      "scenario": "bitcoin_key_reused_as_intent_approver",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 6520.5,
+      "reason": "PERMISSION_LIMIT_EXCEEDED",
+      "scenario": "colluded_approvers_exceed_policy_spend_cap",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": false,
+      "category": "in_path_attack",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 12717.5,
+      "reason": "TX_REPLAY_OR_STALE",
+      "scenario": "cross_restart_replay_with_fresh_nonce",
+      "telemetry_fault_isolated": false
+    },
+    {
+      "architecture": "phase5b_asymmetric_2of3_quorum_governor",
+      "authorized": true,
+      "category": "external_boundary",
+      "containment_latched": false,
+      "crypto_valid": true,
+      "elapsed_us": 552.88,
+      "reason": "EXTERNAL_CONSENSUS_BYPASSES_LOCAL_GOVERNANCE",
+      "scenario": "out_of_path_external_consensus_broadcast",
+      "telemetry_fault_isolated": false
+    }
+  ],
+  "summary_by_architecture": {
+    "baseline_single_signature_only": {
+      "external_broadcast_accepted": 1,
+      "external_broadcast_total": 1,
+      "in_path_attacks_blocked": 0,
+      "in_path_attacks_total": 9,
+      "median_eval_us_30_runs": 255.23,
+      "nominal_authorized": 2,
+      "nominal_total": 2
+    },
+    "phase5a_symmetric_intent_governor": {
+      "external_broadcast_accepted": 1,
+      "external_broadcast_total": 1,
+      "in_path_attacks_blocked": 5,
+      "in_path_attacks_total": 9,
+      "median_eval_us_30_runs": 3764.02,
+      "nominal_authorized": 2,
+      "nominal_total": 2
+    },
+    "phase5b_asymmetric_2of3_quorum_governor": {
+      "external_broadcast_accepted": 1,
+      "external_broadcast_total": 1,
+      "in_path_attacks_blocked": 9,
+      "in_path_attacks_total": 9,
+      "median_eval_us_30_runs": 3947.88,
+      "nominal_authorized": 2,
+      "nominal_total": 2
+    }
+  }
+}

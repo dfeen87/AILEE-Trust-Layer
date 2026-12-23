@@ -1,0 +1,25 @@
+{
+  "protocol": "phase5f-cfr-hardened-inductive-safety-liveness/v1",
+  "solver": "Z3 version 4.16.0 - 64 bit",
+  "scope": "hardened symbolic transition model with C_c/PQ split, key pinning, hybrid/UTXO/clock binding, and two-phase remediation",
+  "checks": {
+    "initiation": "unsat",
+    "inductive_invariant": "unsat",
+    "f1_f2_classical_break_plus_rogue_pq_cannot_execute": "unsat",
+    "f1_classical_recovery_cannot_clear_or_remediate": "unsat",
+    "f5_unbundled_hybrid_cannot_execute": "unsat",
+    "f6_unbound_inputs_or_bad_clock_cannot_execute": "unsat",
+    "f8_remediation_never_clears_containment": "unsat",
+    "f8_ordinary_recovery_blocked_under_T": "unsat",
+    "monotone_state_seq_epochs_time_spend": "unsat",
+    "hardened_nominal_execution_reachable": "sat",
+    "single_witness_fault_tolerated": "sat",
+    "f8_two_phase_remediation_clears_T_preserving_K": "sat",
+    "f8_phase2_recovery_reachable_after_remediation": "sat"
+  },
+  "all_expected": true,
+  "safety_obligations_discharged": 9,
+  "safety_obligations_total": 9,
+  "liveness_checks_satisfiable": 4,
+  "liveness_checks_total": 4
+}

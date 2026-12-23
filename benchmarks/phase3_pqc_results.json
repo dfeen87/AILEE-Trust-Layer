@@ -1,0 +1,233 @@
+{
+  "consensus_scope_disclaimer": "Measurements reflect local Python/OpenSSL wallet authorization & transport only; they do not measure or extrapolate Bitcoin Layer-1 block-space scalability.",
+  "environment": {
+    "platform": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13"
+  },
+  "governance_and_migration_benchmarks": {
+    "containment_enforcement_latency": {
+      "mean_us": 4.924,
+      "median_us": 4.75,
+      "p95_us": 6.042
+    },
+    "incremental_geometric_overhead_us": {
+      "over_classical": 69.625,
+      "over_hybrid_mldsa65": 63.625
+    },
+    "migration_5step_cycle_latency": {
+      "mean_us": 210.217,
+      "median_us": 206.062,
+      "p95_us": 231.833
+    },
+    "migration_rollback_fault_injection_blocked": "50/50",
+    "pipeline_latency": {
+      "classical_no_geo": {
+        "mean_us": 199.876,
+        "median_us": 195.875,
+        "p95_us": 221.583
+      },
+      "classical_plus_geo": {
+        "mean_us": 275.544,
+        "median_us": 265.5,
+        "p95_us": 310.125
+      },
+      "hybrid_mldsa65_no_geo": {
+        "mean_us": 275.332,
+        "median_us": 263.75,
+        "p95_us": 320.125
+      },
+      "hybrid_mldsa65_plus_geo": {
+        "mean_us": 334.464,
+        "median_us": 327.375,
+        "p95_us": 388.084
+      }
+    }
+  },
+  "primitive_benchmarks": {
+    "ECDSA-secp256k1": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 100,
+      "keygen": {
+        "mean_us": 177.153,
+        "median_us": 169.688,
+        "p95_us": 190.167
+      },
+      "peak_traced_bytes": 258127,
+      "pubkey_bytes": 33,
+      "sig_or_ct_bytes_mean": 70.96,
+      "sign_or_encap": {
+        "mean_us": 210.39,
+        "median_us": 172.271,
+        "p95_us": 192.125
+      },
+      "standard": "SEC1/ANSI X9.62",
+      "verify_or_decap": {
+        "mean_us": 163.104,
+        "median_us": 161.104,
+        "p95_us": 176.041
+      }
+    },
+    "ML-DSA-44": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 50,
+      "keygen": {
+        "mean_us": 49.173,
+        "median_us": 46.125,
+        "p95_us": 57.209
+      },
+      "peak_traced_bytes": 21050,
+      "pubkey_bytes": 1312,
+      "sig_or_ct_bytes_mean": 2420,
+      "sign_or_encap": {
+        "mean_us": 177.634,
+        "median_us": 146.896,
+        "p95_us": 318.334
+      },
+      "standard": "NIST FIPS 204",
+      "verify_or_decap": {
+        "mean_us": 51.545,
+        "median_us": 50.75,
+        "p95_us": 57.208
+      }
+    },
+    "ML-DSA-65": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 50,
+      "keygen": {
+        "mean_us": 84.519,
+        "median_us": 82.73,
+        "p95_us": 94.583
+      },
+      "peak_traced_bytes": 27166,
+      "pubkey_bytes": 1952,
+      "sig_or_ct_bytes_mean": 3309,
+      "sign_or_encap": {
+        "mean_us": 252.032,
+        "median_us": 190.354,
+        "p95_us": 452.666
+      },
+      "standard": "NIST FIPS 204",
+      "verify_or_decap": {
+        "mean_us": 74.237,
+        "median_us": 72.875,
+        "p95_us": 80.417
+      }
+    },
+    "ML-DSA-87": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 50,
+      "keygen": {
+        "mean_us": 106.534,
+        "median_us": 104.271,
+        "p95_us": 116.125
+      },
+      "peak_traced_bytes": 34998,
+      "pubkey_bytes": 2592,
+      "sig_or_ct_bytes_mean": 4627,
+      "sign_or_encap": {
+        "mean_us": 270.375,
+        "median_us": 203.25,
+        "p95_us": 522.291
+      },
+      "standard": "NIST FIPS 204",
+      "verify_or_decap": {
+        "mean_us": 111.633,
+        "median_us": 109.312,
+        "p95_us": 118.625
+      }
+    },
+    "ML-KEM-1024": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 50,
+      "keygen": {
+        "mean_us": 95.973,
+        "median_us": 89.105,
+        "p95_us": 117.208
+      },
+      "peak_traced_bytes": 11110,
+      "pubkey_bytes": 1568,
+      "sig_or_ct_bytes_mean": 1568,
+      "sign_or_encap": {
+        "mean_us": 46.728,
+        "median_us": 42.896,
+        "p95_us": 56.167
+      },
+      "standard": "NIST FIPS 203 (Channel AEAD)",
+      "verify_or_decap": {
+        "mean_us": 34.213,
+        "median_us": 30.249,
+        "p95_us": 41.875
+      }
+    },
+    "ML-KEM-768": {
+      "backend": "cryptography/OpenSSL",
+      "iterations": 50,
+      "keygen": {
+        "mean_us": 80.587,
+        "median_us": 63.062,
+        "p95_us": 70.708
+      },
+      "peak_traced_bytes": 66776,
+      "pubkey_bytes": 1184,
+      "sig_or_ct_bytes_mean": 1088,
+      "sign_or_encap": {
+        "mean_us": 56.173,
+        "median_us": 34.188,
+        "p95_us": 39.667
+      },
+      "standard": "NIST FIPS 203 (Channel AEAD)",
+      "verify_or_decap": {
+        "mean_us": 26.067,
+        "median_us": 24.938,
+        "p95_us": 29.083
+      }
+    },
+    "SLH-DSA-SHA2-128f": {
+      "backend": "OpenSSL CLI subprocess (includes process spawn overhead)",
+      "iterations": 5,
+      "keygen": {
+        "mean_us": 20301.9,
+        "median_us": 19739.458,
+        "p95_us": 19874.375
+      },
+      "peak_traced_bytes": 166995,
+      "pubkey_bytes": 122,
+      "sig_or_ct_bytes_mean": 17088,
+      "sign_or_encap": {
+        "mean_us": 15806.492,
+        "median_us": 15736.583,
+        "p95_us": 15973.292
+      },
+      "standard": "NIST FIPS 205",
+      "verify_or_decap": {
+        "mean_us": 8253.017,
+        "median_us": 8203.458,
+        "p95_us": 8308.209
+      }
+    },
+    "SLH-DSA-SHA2-128s": {
+      "backend": "OpenSSL CLI subprocess (includes process spawn overhead)",
+      "iterations": 5,
+      "keygen": {
+        "mean_us": 41883.375,
+        "median_us": 41601.542,
+        "p95_us": 42190.708
+      },
+      "peak_traced_bytes": 124721,
+      "pubkey_bytes": 122,
+      "sig_or_ct_bytes_mean": 7856,
+      "sign_or_encap": {
+        "mean_us": 176627.892,
+        "median_us": 176709.917,
+        "p95_us": 177360.958
+      },
+      "standard": "NIST FIPS 205",
+      "verify_or_decap": {
+        "mean_us": 8416.8,
+        "median_us": 8469.666,
+        "p95_us": 8487.375
+      }
+    }
+  },
+  "protocol": "phase3-pqc-hybrid-migration-performance/v1"
+}

@@ -1,0 +1,430 @@
+{
+  "protocol": "phase6-formal-correction-verification/v1",
+  "environment": {
+    "os": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "python_version": "3.13.13",
+    "z3_version": "Z3 version 4.16.0 - 64 bit",
+    "git_head": "48f894f07fdb264313ae3854743d85762d917f5a"
+  },
+  "original_spec": {
+    "path": "verification/phase6_kappa2_multidomain.smt2",
+    "named_checks": {
+      "kappa2_comp_a_alone_cannot_execute_unauthorized": "unsat",
+      "kappa2_comp_b_alone_cannot_execute_unauthorized": "unsat",
+      "kappa2_comp_r_alone_cannot_execute_or_rotate": "unsat",
+      "kappa2_single_witness_compromise_cannot_rollback_or_exec": "unsat",
+      "kappa2_remediation_under_host_wipe_preserves_watermarks": "unsat",
+      "kappa2_liveness_under_one_witness_outage": "sat",
+      "kappa2_exact_bound_two_domains_can_collude": "sat"
+    },
+    "matrix_unsat_count": 48,
+    "matrix_sat_count": 2,
+    "counterexamples": [
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcome": "unauth_rotate",
+        "z3_model": "sat\n(\n  (define-fun B_coauth_policy () Bool\n    true)\n  (define-fun req_rec_nonce () Int\n    0)\n  (define-fun healthy_W_cnt () Int\n    2)\n  (define-fun primary_commit_ok () Bool\n    true)\n  (define-fun op () Int\n    4)\n  (define-fun non_downgrade_ok () Bool\n    true)\n  (define-fun B_coauth_remed () Bool\n    true)\n  (define-fun Comp_B () Bool\n    true)\n  (define-fun A_policy_ok () Bool\n    false)\n  (define-fun C_sig_valid () Bool\n    false)\n  (define-fun user_consents_remediate () Bool\n    false)\n  (define-fun B_rawtx_ok () Bool\n    false)\n  (define-fun amount () Int\n    0)\n  (define-fun T () Bool\n    false)\n  (define-fun req_tx_nonce_floor () Int\n    0)\n  (define-fun req_spent_floor () Int\n    0)\n  (define-fun req_tx_nonce () Int\n    2)\n  (define-fun user_consents_tx () Bool\n    false)\n  (define-fun Comp_A () Bool\n    false)\n  (define-fun I_sig_valid () Bool\n    true)\n  (define-fun rec_nonce () Int\n    0)\n  (define-fun spent () Int\n    1)\n  (define-fun P_epoch () Int\n    1)\n  (define-fun txn_nonce () Int\n    1)\n  (define-fun K_epoch () Int\n    0)\n  (define-fun R_sig_valid () Bool\n    true)\n  (define-fun S () Int\n    1)\n  (define-fun K () Bool\n    false)\n  (define-fun Comp_W_cnt () Int\n    0)\n  (define-fun Comp_R () Bool\n    false)\n  (define-fun user_consents_rotate () Bool\n    false)\n  (define-fun Executed () Bool\n    (and (= op 0)\n     (or Comp_A\n         (and (not K)\n              (not T)\n              C_sig_valid\n              A_policy_ok\n              (> req_tx_nonce txn_nonce)\n              (> amount 0)))\n     I_sig_valid\n     (> amount 0)\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun host_admits_exec () Bool\n    (or Comp_A\n    (and (not K)\n         (not T)\n         C_sig_valid\n         A_policy_ok\n         (> req_tx_nonce txn_nonce)\n         (> amount 0))))\n  (define-fun Remediated () Bool\n    (and (= op 5)\n     T\n     R_sig_valid\n     B_coauth_remed\n     ack_T\n     (>= req_tx_nonce_floor txn_nonce)\n     (>= req_spent_floor spent)\n     (> req_rec_nonce rec_nonce)\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun single_domain_fault () Bool\n    (<= (+ (ite Comp_A 1 0)\n       (ite Comp_B 1 0)\n       (ite Comp_R 1 0)\n       (ite (>= Comp_W_cnt 2) 1 0))\n    1))\n  (define-fun PolicyRotated () Bool\n    (and (= op 4)\n     (not T)\n     R_sig_valid\n     B_coauth_policy\n     non_downgrade_ok\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun Xn_next () Int\n    (let ((a!1 (and (= op 0)\n                (or Comp_A\n                    (and (not K)\n                         (not T)\n                         C_sig_valid\n                         A_policy_ok\n                         (> req_tx_nonce txn_nonce)\n                         (> amount 0)))\n                I_sig_valid\n                (> amount 0)\n                (or Comp_A primary_commit_ok)\n                (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n      (a!2 (ite (and (= op 5)\n                     T\n                     R_sig_valid\n                     B_coauth_remed\n                     ack_T\n                     (>= req_tx_nonce_floor txn_nonce)\n                     (>= req_spent_floor spent)\n                     (> req_rec_nonce rec_nonce)\n                     (or Comp_A primary_commit_ok)\n                     (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n                req_tx_nonce_floor\n                txn_nonce)))\n  (ite a!1 req_tx_nonce a!2)))\n  (define-fun witness_quorum_reached () Bool\n    (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n  (define-fun spent_next () Int\n    (let ((a!1 (and (= op 0)\n                (or Comp_A\n                    (and (not K)\n                         (not T)\n                         C_sig_valid\n                         A_policy_ok\n                         (> req_tx_nonce txn_nonce)\n                         (> amount 0)))\n                I_sig_valid\n                (> amount 0)\n                (or Comp_A primary_commit_ok)\n                (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n      (a!2 (ite (and (= op 5)\n                     T\n                     R_sig_valid\n                     B_coauth_remed\n                     ack_T\n                     (>= req_tx_nonce_floor txn_nonce)\n                     (>= req_spent_floor spent)\n                     (> req_rec_nonce rec_nonce)\n                     (or Comp_A primary_commit_ok)\n                     (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n                req_spent_floor\n                spent)))\n  (ite a!1 (+ spent amount) a!2)))\n  (define-fun ack_T () Bool\n    false)\n)"
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcome": "unauth_rotate",
+        "z3_model": "sat\n(\n  (define-fun B_coauth_policy () Bool\n    true)\n  (define-fun req_rec_nonce () Int\n    0)\n  (define-fun healthy_W_cnt () Int\n    1)\n  (define-fun primary_commit_ok () Bool\n    true)\n  (define-fun op () Int\n    4)\n  (define-fun non_downgrade_ok () Bool\n    true)\n  (define-fun B_coauth_remed () Bool\n    true)\n  (define-fun Comp_B () Bool\n    true)\n  (define-fun A_policy_ok () Bool\n    false)\n  (define-fun C_sig_valid () Bool\n    false)\n  (define-fun user_consents_remediate () Bool\n    false)\n  (define-fun B_rawtx_ok () Bool\n    false)\n  (define-fun amount () Int\n    0)\n  (define-fun T () Bool\n    false)\n  (define-fun req_tx_nonce_floor () Int\n    0)\n  (define-fun req_spent_floor () Int\n    0)\n  (define-fun req_tx_nonce () Int\n    2)\n  (define-fun user_consents_tx () Bool\n    false)\n  (define-fun Comp_A () Bool\n    false)\n  (define-fun I_sig_valid () Bool\n    true)\n  (define-fun rec_nonce () Int\n    0)\n  (define-fun spent () Int\n    1)\n  (define-fun P_epoch () Int\n    1)\n  (define-fun txn_nonce () Int\n    1)\n  (define-fun K_epoch () Int\n    0)\n  (define-fun R_sig_valid () Bool\n    true)\n  (define-fun S () Int\n    1)\n  (define-fun K () Bool\n    false)\n  (define-fun Comp_W_cnt () Int\n    1)\n  (define-fun Comp_R () Bool\n    false)\n  (define-fun user_consents_rotate () Bool\n    false)\n  (define-fun Executed () Bool\n    (and (= op 0)\n     (or Comp_A\n         (and (not K)\n              (not T)\n              C_sig_valid\n              A_policy_ok\n              (> req_tx_nonce txn_nonce)\n              (> amount 0)))\n     I_sig_valid\n     (> amount 0)\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun host_admits_exec () Bool\n    (or Comp_A\n    (and (not K)\n         (not T)\n         C_sig_valid\n         A_policy_ok\n         (> req_tx_nonce txn_nonce)\n         (> amount 0))))\n  (define-fun Remediated () Bool\n    (and (= op 5)\n     T\n     R_sig_valid\n     B_coauth_remed\n     ack_T\n     (>= req_tx_nonce_floor txn_nonce)\n     (>= req_spent_floor spent)\n     (> req_rec_nonce rec_nonce)\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun single_domain_fault () Bool\n    (<= (+ (ite Comp_A 1 0)\n       (ite Comp_B 1 0)\n       (ite Comp_R 1 0)\n       (ite (>= Comp_W_cnt 2) 1 0))\n    1))\n  (define-fun PolicyRotated () Bool\n    (and (= op 4)\n     (not T)\n     R_sig_valid\n     B_coauth_policy\n     non_downgrade_ok\n     (or Comp_A primary_commit_ok)\n     (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n  (define-fun Xn_next () Int\n    (let ((a!1 (and (= op 0)\n                (or Comp_A\n                    (and (not K)\n                         (not T)\n                         C_sig_valid\n                         A_policy_ok\n                         (> req_tx_nonce txn_nonce)\n                         (> amount 0)))\n                I_sig_valid\n                (> amount 0)\n                (or Comp_A primary_commit_ok)\n                (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n      (a!2 (ite (and (= op 5)\n                     T\n                     R_sig_valid\n                     B_coauth_remed\n                     ack_T\n                     (>= req_tx_nonce_floor txn_nonce)\n                     (>= req_spent_floor spent)\n                     (> req_rec_nonce rec_nonce)\n                     (or Comp_A primary_commit_ok)\n                     (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n                req_tx_nonce_floor\n                txn_nonce)))\n  (ite a!1 req_tx_nonce a!2)))\n  (define-fun witness_quorum_reached () Bool\n    (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n  (define-fun spent_next () Int\n    (let ((a!1 (and (= op 0)\n                (or Comp_A\n                    (and (not K)\n                         (not T)\n                         C_sig_valid\n                         A_policy_ok\n                         (> req_tx_nonce txn_nonce)\n                         (> amount 0)))\n                I_sig_valid\n                (> amount 0)\n                (or Comp_A primary_commit_ok)\n                (>= (+ healthy_W_cnt Comp_W_cnt) 2)))\n      (a!2 (ite (and (= op 5)\n                     T\n                     R_sig_valid\n                     B_coauth_remed\n                     ack_T\n                     (>= req_tx_nonce_floor txn_nonce)\n                     (>= req_spent_floor spent)\n                     (> req_rec_nonce rec_nonce)\n                     (or Comp_A primary_commit_ok)\n                     (>= (+ healthy_W_cnt Comp_W_cnt) 2))\n                req_spent_floor\n                spent)))\n  (ite a!1 (+ spent amount) a!2)))\n  (define-fun ack_T () Bool\n    false)\n)"
+      }
+    ],
+    "matrix": [
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 2,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 3,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "sat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "sat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      }
+    ]
+  },
+  "corrected_spec": {
+    "path": "verification/phase6_kappa2_multidomain_v2_corrected.smt2",
+    "named_checks": {
+      "eq10_universal_single_domain_fault_safety": "unsat",
+      "eq10_extended_universal_safety_incl_remediation_watermarks": "unsat",
+      "v2_comp_b_alone_cannot_execute_or_rotate": "unsat",
+      "v2_liveness_authorized_nominal_execution": "sat",
+      "v2_liveness_authorized_policy_rotation": "sat",
+      "v2_liveness_authorized_remediation": "sat",
+      "v2_bound_comp_a_and_b_collusion_exec": "sat",
+      "v2_bound_comp_r_and_b_collusion_rotate": "sat"
+    },
+    "matrix_unsat_count": 50,
+    "matrix_sat_count": 0,
+    "counterexamples": [],
+    "matrix": [
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 2,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 3,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": false,
+        "Comp_R": true,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": false,
+        "Comp_B": true,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 0,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      },
+      {
+        "Comp_A": true,
+        "Comp_B": false,
+        "Comp_R": false,
+        "Comp_W_cnt": 1,
+        "outcomes": {
+          "unauth_exec": "unsat",
+          "unauth_rotate": "unsat",
+          "unauth_remediate": "unsat",
+          "watermark_nonce_regress": "unsat",
+          "watermark_spent_regress": "unsat"
+        }
+      }
+    ],
+    "non_vacuity_and_liveness": {
+      "all_10_fault_configs_satisfiable": true,
+      "fault_config_non_vacuity": [
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 0,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 1,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 2,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 3,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": true,
+          "Comp_W_cnt": 0,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": false,
+          "Comp_R": true,
+          "Comp_W_cnt": 1,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": true,
+          "Comp_R": false,
+          "Comp_W_cnt": 0,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": false,
+          "Comp_B": true,
+          "Comp_R": false,
+          "Comp_W_cnt": 1,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": true,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 0,
+          "satisfiable": true
+        },
+        {
+          "Comp_A": true,
+          "Comp_B": false,
+          "Comp_R": false,
+          "Comp_W_cnt": 1,
+          "satisfiable": true
+        }
+      ],
+      "liveness_and_bound_probes": {
+        "auth_nominal_exec": "sat",
+        "auth_policy_rotation": "sat",
+        "auth_remediation": "sat",
+        "witness_1_outage_liveness": "sat",
+        "witness_1_compromised_auth_exec": "sat",
+        "dual_comp_ab_unauth_exec": "sat",
+        "dual_comp_rb_unauth_rotate": "sat",
+        "dual_comp_rb_unauth_remediate": "sat",
+        "dual_comp_ar_still_blocked_rotate": "unsat"
+      }
+    }
+  },
+  "deployment_gate_crosscheck": {
+    "path": "verification/phase6_deploy_architecture.smt2",
+    "named_checks": {
+      "deploy_single_infra_fault_cannot_unauth_exec_or_rotate": "unsat",
+      "deploy_single_infra_fault_preserves_watermarks": "unsat",
+      "deploy_dual_host_fault_blocked_from_raw_l1_key_extraction": "unsat",
+      "deploy_liveness_under_one_witness_host_fault": "sat",
+      "deploy_exact_bound_two_hosts_can_collude": "sat",
+      "deploy_without_hsm_dual_host_extracts_l1_keys": "sat",
+      "deploy_collapse_shared_cloud_iam_cut_1": "sat",
+      "deploy_collapse_shared_supply_chain_cut_1": "sat",
+      "deploy_collapse_shared_admin_cut_1": "sat",
+      "deploy_collapse_shared_hsm_vendor_cut_1": "sat"
+    },
+    "single_infra_fault_cross_checks": {
+      "unauth_exec": "unsat",
+      "unauth_rotate": "unsat",
+      "unauth_remediate": "unsat",
+      "watermark_nonce_regress": "unsat",
+      "watermark_spent_regress": "unsat",
+      "l1_unauth_direct_spend": "unsat"
+    }
+  }
+}

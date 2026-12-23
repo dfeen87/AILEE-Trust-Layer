@@ -1,0 +1,17 @@
+{
+  "protocol": "phase6-isolated-regtest-metadata-smoke/v1",
+  "node_version": "Bitcoin Core daemon version v30.2.0 bitcoind",
+  "chain": "regtest",
+  "network_disabled_before_and_after": true,
+  "peer_connections": 0,
+  "fresh_fixture_blocks": 101,
+  "mature_disposable_utxo_count": 1,
+  "offline_metadata_mapping_authorized": true,
+  "offline_witness_commit_verified": true,
+  "node_utxo_unchanged": true,
+  "node_mempool_empty": true,
+  "bitcoin_signing_or_broadcast_performed": false,
+  "scope": "regtest node/wallet functional smoke plus metadata-only offline simulator mapping; not Bitcoin signing or custody integration",
+  "fresh_child_stopped": true,
+  "temporary_state_removed": true
+}

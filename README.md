@@ -2,7 +2,7 @@
 ### Adaptive Integrity Layer for AI Decision Systems
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Status](https://img.shields.io/badge/status-production%2Fstable-brightgreen.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Version](https://img.shields.io/badge/version-11.1.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
@@ -1624,6 +1624,121 @@ helps enforce the selected decision at the integration boundary.
 > Trusted integrations must verify independent provenance and enforce actions.
 > This is not a sandbox or malware scanner.
 
+**Experimental research:** [Geometric Cybersecurity Governance Phase I](docs/CYBERSECURITY_GEOMETRIC.md)
+compares rational and exact irrational cut-and-project acceptance windows
+against full-state controls on synthetic observations. It is an opt-in,
+non-authorizing observer; it does not modify the existing security policies.
+
+#### Experimental cybersecurity research — scientific disposition (v10.4.1 and v10.4.2)
+
+> **Research status (2026-12-07):** The geometric, wallet-governance and
+> post-quantum migration research in these milestones is experimental and
+> offline. It is not a production custody solution or a validated
+> post-quantum security boundary. Do not rely on it to protect real funds.
+>
+> **Domain C research qualification:** See [verified research checkpoint and limitations](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md). The isolated Bitcoin Core descriptor tests and integrated synthetic signing tests are separate evidence; neither authorizes use with real funds.
+> This note concerns these research components, not unrelated AILEE domains.
+
+- **v10.4.1 — geometry and temporal monitoring:** Perpendicular-only
+  projections are invariant along the parallel null space. Retaining both
+  spaces improved detection in the tested distributions, but did not
+  establish superiority over full-state covariance; close rational
+  approximations reproduced nearly all tested irrational classifications.
+  Temporal coupling, including the clipped variant, underperformed its
+  uncoupled comparator. Deterministic representations of the same observed
+  history cannot increase its information about the target
+  (I(Y; Z) ≤ I(Y; Hₜ)). Geometry remains advisory and non-authorizing;
+  aperiodicity is not evidence of cryptographic hardness.
+- **v10.4.2 — wallet execution governance:** Archived classical, offline
+  authorization and containment fixtures, abstract Z3 safety obligations,
+  and isolated Bitcoin regtest/hardware capability probes retain their
+  original bounded meaning. Matched controls demonstrated no authorization
+  advantage over the witness-equipped comparator. The formal verification
+  does not establish implementation refinement, cryptographic correctness
+  or physical durability. The expanded post-quantum execution invariant is
+  a proposed specification, not an implemented or validated security guarantee.
+- **Subsequent adversarial assessment:** A private research investigation
+  reported weaknesses involving classical intent/recovery authentication,
+  credential and transaction-context binding, freshness, shared trust
+  dependencies and containment recovery availability. These findings require
+  independent reproduction and remediation; the affected research should not
+  be treated as evidence of cryptographic failure resilience in deployment.
+  No exploitation details are included here.
+  The new assessment reports offline Z3 4.16.0 models, synthetic
+  dependency and probability experiments, and isolated live runs against
+  PR #111 wallet-governance code. It did not test a production wallet,
+  Bitcoin's network or consensus implementation, real funds, or an actual
+  cryptographic break. The exact checkout SHA used by the private live
+  harness has not yet been recorded or independently verified. The pinned
+  PR source revisions below identify the research references, not proof
+  of the exact experimental checkout.
+- **Bitcoin consensus boundary:** Wallet-local authorization cannot prevent
+  an independently broadcast, consensus-valid Bitcoin spend. Classical
+  signature compromise was a modeled threat assumption, not an achieved
+  cryptographic break. These studies do not establish a new Bitcoin protocol
+  vulnerability, a practical attack on Bitcoin, or a break of standardized
+  post-quantum signatures. Consensus-enforced changes would be necessary to
+  address the underlying classical spending-signature exposure.
+
+Historical evidence is preserved for transparency and reproducibility:
+[Phase 4C temporal report](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/docs/PHASE4C_CLIPPED_TEMPORAL_REPORT.md),
+[Phase 5D matched evaluation](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5D_IMPLEMENTATION_RESULTS.md),
+and [Phase 5E abstract verification](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/docs/PHASE5E_ABSTRACT_VERIFICATION.md).
+Research conclusions remain subject to further assessment.
+
+**Research source revisions (immutable references):**
+
+- v10.4.1 temporal research: [`b1e4d0329d2f42e5e4e0399a18909dc709b50106`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/b1e4d0329d2f42e5e4e0399a18909dc709b50106).
+- v10.4.2 research series, PR head revisions: [#109 / `46571cedcfa8362b9069668a299a63ff5bdf754c`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/46571cedcfa8362b9069668a299a63ff5bdf754c),
+  [#110 / `29acbb8cdc00a46f417cf069d34e33fe640d9659`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/29acbb8cdc00a46f417cf069d34e33fe640d9659),
+  and [#111 / `b424fbbb53f4715517dc289750b6bca39b24b03d`](https://github.com/dfeen87/AILEE-Trust-Layer/tree/b424fbbb53f4715517dc289750b6bca39b24b03d).
+  PRs #110 and #111 targeted stacked research branches, not `main`
+  directly; these references do not assert that all research is deployed.
+
+**Reported v10.4.2 findings and follow-up requirements (software-remediable controls addressed in v10.5.0 within offline scope):**
+
+| Finding | Follow-up requirement |
+| --- | --- |
+| F1 — Intent and recovery authentication | Specify and validate independently enrolled PQ authorization and recovery quorums. |
+| F2 — Credential trust | Enforce authenticated enrollment and authorized key binding. |
+| F3 — Consensus boundary | Keep local governance claims scoped to the governed path; consensus-level changes are a separate protocol research question. |
+| F4 — Shared trust dependencies | Evaluate independent enforcement, isolation and common-mode faults. |
+| F5 — Hybrid composition | Validate context-bound composition and cross-domain separation. |
+| F6 — Transaction and freshness semantics | Bind the complete authorized operation and independently validate freshness. |
+| F7 — Formal abstraction | Develop code-to-model refinement evidence and adversarial regression obligations. |
+| F8 — Containment availability | Specify authenticated integrity remediation and verify recovery safety and liveness. |
+| F9 — Geometry | Retain advisory-only telemetry and matched controls. |
+| F10 — Correlated failure modeling | Use explicit dependence assumptions and sensitivity bounds; do not treat synthetic rates as empirical risk. |
+
+**v10.5.0 remediation disposition:** Software controls for **F1, F2, F4 (threshold
+witness quorum and PQ verifier bounds), F5, F6, F7, and F8** are implemented
+and regression-tested in `ailee/domains/wallet_governance/` (`tests/test_v10_5_cfr_remediation.py`)
+with hardened Z3 safety and liveness checks (`verification/phase5f_cfr_hardened.smt2`,
+`9/9` safety `unsat`, `4/4` liveness `sat`), documented in
+[v10.5.0 CFR Remediation](docs/V10_5_0_CFR_REMEDIATION.md). **F3** (Bitcoin
+Layer-1 consensus spend exposure) and **F9** (advisory-only geometry) remain
+permanent research boundaries that a local software patch cannot remove; **F4**
+single-host process/RAM/library cuts require external HSM/TEE and multi-host
+isolation, and **F10** common-cause dependence limits still apply. This codebase
+remains an offline, non-production research simulator (`MAINNET_FORBIDDEN`) and
+must not be relied upon to protect real funds; private adversarial exploit
+scripts remain excluded.
+
+**Reproducibility:** Existing public historical experiments have pinned
+scripts and archived results:
+
+| Historical experiment | Script | Results |
+| --- | --- | --- |
+| Phase 4C temporal comparison | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/scripts/phase4c_clipped_temporal_benchmark.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b1e4d0329d2f42e5e4e0399a18909dc709b50106/benchmarks/phase4c_clipped_results.json) |
+| Phase 5D matched evaluation | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/scripts/phase5d_implementation_comparison.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/benchmarks/phase5d_matched_implementation_results.json) |
+| Phase 5E abstract verification | [Script](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/scripts/phase5e_check_model.py) | [JSON](https://github.com/dfeen87/AILEE-Trust-Layer/blob/b424fbbb53f4715517dc289750b6bca39b24b03d/benchmarks/phase5e_abstract_model_results.json) |
+
+These are historical artifacts, not reproductions of the December 7
+adversarial investigation. The newer scripts and JSON outputs are private,
+not independently reproduced, and not linked here. An exact checkout SHA,
+environment manifest and sanitized reproduction package are prerequisites
+for any subsequent public report of those findings.
+
 ---
 
 ### 🩺 Health Safety Research Domain
@@ -1801,7 +1916,58 @@ authorization or a bearer credential. See the
 [benchmarks](ailee/domains/game_ai/BENCHMARKS.md).
 **No merge to `main` or release tag has occurred for v11.1.0.**
 
-### Previous candidate: v10.3.0 (OpenNAM research; PR #100)
+### Previous: v11.0.0 (Bitcoin Execution Governance — Research Preview)
+
+This research preview introduces the independent PSBT governance adapter and the Domain C experimental execution boundary. It combines transaction-specific post-quantum authorization, restricted synthetic signer enrollment, mutual IPC authentication, persistent continuity and containment, temporal checks, and reproducible installation qualification. Separate isolated Bitcoin Core experiments validate the classical operational and recovery spending conditions of the two-leaf Taproot descriptor. See the [research qualification checkpoint](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md) for measured outcomes and limitations. The integrated signer remains restricted to synthetic outpoints; this release is not intended for production wallet deployment or the protection of real funds. Existing core trust semantics are not intentionally changed.
+
+### v10.8.0 (Comparative trust-domain analysis & formal verification hardening)
+
+This additive research release extends `v10.7.0` with comparative solver infrastructure, adversarial verification and a separately versioned correction of the Equation (10) symbolic specification. The original ten structural thresholds were reproduced; the expanded original SMT matrix returned 48 UNSAT and two SAT, and the corrected matrix returned 50 UNSAT, with a direct Equation (10) counterexample query UNSAT and all ten fault configurations SAT for non-vacuity. The corrected results are conditional on the encoded authorization, cryptographic soundness and isolation assumptions; they do not establish production deployment independence, full implementation refinement or Bitcoin Layer-1 post-quantum security. See [Phase III audit](docs/COMPARATIVE_TRUST_DOMAIN_PHASE3_AUDIT.md), [formal correction report](docs/PHASE6_FORMAL_CORRECTION_REPORT.md) and [manuscript evidence supplement](docs/PHASE4_MANUSCRIPT_EVIDENCE_SUPPLEMENT.md). Historical specifications and archived results remain unchanged.
+
+### v10.7.0 (Modeled §6 deployment gates, mTLS+HMAC cross-host channels & Enclave P-256 adapter)
+
+This minor release extends `v10.6.2` (`3b0866c`) with formal §6 deployment-gate modeling, mutually authenticated cross-host/cross-VM network IPC, and a device-local Apple Silicon Secure Enclave `SignerAdapterProtocol` implementation:
+- **Deployment-Gate Hypergraph & Z3 Infrastructure Verification (`scripts/phase6_deploy_verify.py`, `verification/phase6_deploy_architecture.smt2`):** Extends `scripts/phase6_hypergraph_cut.py` and Z3 `QF_LIA` modeling with explicit physical host (`host_A/B/R/W1..3`), HSM/TEE (`hsm_A/B/R`), independent admin (`admin_A/B/R`), and common-mode collapse vertices (`cloud_IAM`, `supply_chain`, `shared_admin`, `shared_hsm_vendor`), verifying `3/3` safety `unsat`, `7/7` witness/collapse `sat`, and `5/5` deployment hypergraph cuts (`deploy_separated_isolated = 2` vs. size-`1` common-mode collapses) in `benchmarks/phase6_deployment_modeled_results.json`.
+- **Authenticated mTLS + HMAC Network IPC & Cross-VM Verification (`scripts/phase6_cross_host_verify.py`, `domain_separation_ipc.py`, `domain_b_approver_daemon.mjs`):** Adds mutually authenticated TLS + monotonic `HMAC-SHA256` network transport alongside `AF_UNIX` across witnesses, Domain B, and `ProcessIsolatedSigner`, verified in both `loopback-tls` and cross-OS `--mode cross-vm` (`Darwin-arm64` host ↔ `Linux aarch64` container VM) (`benchmarks/phase6_cross_host_network_results.json`), while noting single-workstation VM co-tenancy does not prove production $\kappa_{\mathrm{deploy}} \ge 2$.
+- **Device-Local Secure Enclave P-256 Adapter (`scripts/phase6_secure_enclave_signer.swift`, `SecureEnclaveP256Signer`):** Demonstrates non-exportable Apple Silicon P-256 hardware signing across the `SignerAdapterProtocol` boundary (`hardware_rooted=True`), explicitly noting NIST P-256 curve mismatch against `secp256k1`/FIPS 204/205 and lack of remote manufacturer CA attestation (`remote_hardware_attestation_verified=False`).
+- **Reproducibility & Container Integration:** Wires `scripts/phase6_deploy_verify.py` and `scripts/phase6_cross_host_verify.py --mode loopback-tls` into `scripts/reproduce_empirical.sh`, `tests/test_v10_6_1_empirical_validation.py`, and `.github/workflows/ci.yml` (`ailee-repro:v10.7.0`), updating [`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
+
+### v10.6.2 (Empirical reproducibility & offline container verification)
+
+This release builds on `v10.6.1` and adds a standardized reproduction harness for its archived empirical results.
+- **One-Command & Pinned-Container Reproducibility (`scripts/reproduce_empirical.sh`, `Dockerfile`, `requirements-repro.txt`):** Runs the entire Rust/Node/Python/C++/Z3/hypergraph/trace/1,000-case fuzzer/offline-regtest pipeline and checks exact parity against `benchmarks/*.json`; the pinned multi-arch `Dockerfile` (`ubuntu:24.04` digest, SHA-256-verified Z3 `4.16.0`, Node `v24.3.0`, Bitcoin Core `v30.2`, Rust `1.93.1 --locked`, and `requirements-repro.txt`) is built cleanly and runs offline via `docker run --rm --network=none`.
+- **CI & runtime compatibility:** Adds the network-disabled container verification job and extends OpenSSL binary discovery. Independent security auditing and physically separated deployment validation remain outstanding.
+
+### v10.6.1 (Dependency-hypergraph cut solver, cross-runtime differential fuzzing & Phase 6 trace conformance)
+
+This maintenance release builds directly on `v10.6.0` (`3b7f593`) with empirical verification and formal modeling upgrades for peer-review reproducibility:
+- **Executable Dependency-Hypergraph Cut Solver (`scripts/phase6_hypergraph_cut.py`):** Computes exact blast-radius hyperedges $\Phi(d)$ and minimum hitting/covering cuts across baseline `v10.5.0` ($\kappa_{\mathrm{host}}=1$), localhost `v10.6.0` ($\kappa_{\mathrm{host}}=1$ vs. pruned $\kappa_{\mathrm{model}}=2$), target deployment ($\kappa_{\mathrm{deploy}}=2$), and shared cloud-IAM negative control (`1`), archiving [`benchmarks/phase6_hypergraph_cuts.json`](benchmarks/phase6_hypergraph_cuts.json).
+- **Cross-Runtime Differential Fuzzing & Parser Hardening (`scripts/phase6_differential_fuzz.py`, `--batch`):** Streams 1,000 seeded scenarios (400 randomized P2WPKH/P2WSH/P2TR SegWit raw-tx and BIP-174 PSBT envelopes + 600 adversarial mutations across 12 fault families) through Python, pure Rust (`ailee_commitment_check --batch`), and Node.js (`--verify-only --batch`) with `400/400` unanimous digest agreement and `0` silent false accepts, while tightening Node.js `Number.isSafeInteger` and strict hex/base64 rejection (`benchmarks/phase6_differential_fuzz_results.json`).
+- **Direct Phase 6 SMT Trace Conformance (`scripts/phase6_implementation_trace.py`):** Projects 7 live multi-process transitions (`ProcessWitnessDaemon`, `DomainBProcessHandle`, `ProcessIsolatedSigner`, `(R + B)` `T=1` remediation & rotation) onto `verification/phase6_kappa2_multidomain.smt2` (`7/7` `[sat, unsat]`, `benchmarks/phase6_observed_transition_results.json`).
+- **Updated JCEN Manuscript (`docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md`):** Adopts dependency-hypergraph cut notation, distinguishes $\kappa_{\mathrm{host}}$ / $\kappa_{\mathrm{model}}$ / $\kappa_{\mathrm{deploy}}$, moves code identifiers to Appendix A, expands academic references, and documents the new empirical validation results.
+
+### v10.6.0 (Offline κ ≥ 2 multi-domain prototype, cross-runtime verification & CI)
+
+This release implements and benchmarks the six-part offline multi-domain wallet-governance strengthening prototype (`ailee/domains/wallet_governance/`): OS-isolated `ProcessWitnessDaemon` (`2-of-3` `AF_UNIX` IPC) and independent Node.js `DomainBProcessHandle` (`domain_b_approver_daemon.mjs`), mutual `(R + B)` co-authorization on policy rotation and `T=1` integrity remediation with monotonic nonce/spend watermark preservation, hardware-ready `SignerAdapterProtocol` / `ProcessIsolatedSigner` custody interface plus opt-in macOS Secure Enclave P-256 capability probe, unanimous Python + pure-Rust (`ailee_commitment_check`) + Node.js `CrossRuntimeVerifier`, `verification/phase6_kappa2_multidomain.smt2` (`5/5` safety `unsat`, `2/2` liveness `sat`), and offline Bitcoin Core regtest `2-of-2` P2WSH demonstration without network broadcast. See [Technical Note: Shared-Host Resilience & κ ≥ 2 Strengthening](docs/TECHNICAL_NOTE_SHARED_HOST_RESILIENCE_AND_KAPPA2_STRENGTHENING.md) and [JCEN Manuscript Draft](docs/JCEN_DRAFT_SHARED_HOST_RESILIENCE_AND_KAPPA2_GOVERNANCE.md).
+
+### v10.5.0 (Phase 5C–6 consolidation & experimental CFR hardening)
+
+This release consolidates stacked Phases 5C–6 (`PR #110`, `PR #111`) onto `main`, aligns cross-runtime version metadata to **v10.5.0**, and implements local post-classical software remediation (**F1, F2, F4-witness/bounds, F5, F6, F7, F8**) inside `ailee/domains/wallet_governance/` (`require_pq_hybrid=True` activates pinned PQ/hybrid/UTXO/monotonic-time locks fail-closed). Offline `REGTEST`/`TESTNET` scope (`MAINNET_FORBIDDEN`), unchanged production core (`ailee.domains.cybersecurity`), and permanent boundaries (`F3` L1 consensus, `F4` single-host OS/RAM TCB, `F9` advisory geometry, `F10` correlated faults) are preserved. See [v10.5.0 CFR Remediation](docs/V10_5_0_CFR_REMEDIATION.md), [Phase 5C Persistent Containment](docs/PHASE5C_PERSISTENT_CONTAINMENT.md), and [Phase 6 Review Package](docs/PHASE6_INDEPENDENT_REVIEW_PACKAGE.md).
+
+### v10.4.1 (experimental research maintenance)
+
+Preserves Phase 4B/4C temporal-geometry negative findings (PR #107) as isolated, non-authorizing shadow research. Production execution and cryptographic policies remain unchanged.
+
+### v10.4.0 research foundation
+
+AILEE Trust Layer **v10.4.0** synchronizes release metadata across Python, Rust, C++, TypeScript, governance ledgers, citations, and CI verification while integrating the experimental **Krüger–Feeney geometric cybersecurity research** (PR #103), **5D cut-and-project zonotope evaluation**, and **experimental geometric Bitcoin wallet & post-quantum migration governance** (`ailee.domains.wallet_governance`, PR #104):
+
+- **Experimental & Non-Authorizing Only:** Neither `ailee.domains.cybersecurity.geometric` nor `ailee.domains.wallet_governance` modifies production execution authority, `CybersecurityGovernor`, `CybersecurityActionWrapper`, `LocalComputingTrust`, or Bitcoin Layer-1 consensus. Mainnet Bitcoin addresses (`1...`, `3...`, `bc1...`) are rejected unconditionally (`MAINNET_FORBIDDEN`).
+- **Empirical Scientific Findings:** Both the 4D `Z[√2]` observer (PR #103) and the 5D `R^5 = E_parallel^2 + E_perp^3` canonical hypercube zonotope `W = pi_perp([-1/2, 1/2]^5)` (PR #104) demonstrate no detection advantage attributable to aperiodicity over matched rational convergents and trail full-state Mahalanobis covariance when used alone due to the continuous `E_parallel` null space. Geometric checks are therefore constrained strictly inside Layer 3 of a deny-overrides architecture (`E(x,t) = C ^ Q ^ I ^ P ^ T ^ A ^ ~K`) with independent containment (`K=1 => E=0`).
+- **Post-Quantum Integration Scope:** Wallet-level hybrid authorization (`ML-DSA`, `SLH-DSA`; `ML-KEM` for channel transport) and anti-rollback migration governance explore offline custody workflows only; they do not establish custody security or prevent an independently broadcast, consensus-valid spend. See the experimental cybersecurity research disposition above.
+- **Research Documentation:** See [Phase 1 Mathematical Report](docs/PHASE1_MATHEMATICAL_REPORT.md), [Phase 1 Computational Report](docs/PHASE1_COMPUTATIONAL_REPORT.md), [Phase 2 Wallet Threat Model](docs/PHASE2_WALLET_THREAT_MODEL.md), [Phase 2 Wallet Architecture](docs/PHASE2_WALLET_ARCHITECTURE.md), [Phase 3 Post-Quantum Report](docs/PHASE3_POST_QUANTUM_REPORT.md), and [Engineering Validation Report](docs/PHASE3_ENGINEERING_VALIDATION_REPORT.md).
+
+### Previous source candidate: v10.3.0 (OpenNAM research candidate; draft PR #100)
 
 The source version on the OpenNAM development branch is **v10.3.0**.
 This opt-in experimental research addition includes a synthetic evidence
@@ -1988,7 +2154,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v11.1.0 (unreleased candidate)**
+**AILEE Trust Layer v11.1.0 — Game AI Governance & Research Preview**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.

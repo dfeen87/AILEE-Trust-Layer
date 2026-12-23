@@ -1,0 +1,13 @@
+{
+  "algorithm" : "NIST P-256 ECDSA",
+  "existing_keys_accessed" : false,
+  "fixture_signature_verified" : true,
+  "fresh_hardware_api_key_generated" : true,
+  "independent_hardware_attestation_performed" : false,
+  "key_representation_persisted_by_runner" : false,
+  "matches_current_phase5c_intent_algorithms" : false,
+  "protocol" : "phase6-secure-enclave-capability\/v1",
+  "scope" : "Platform capability only; not Phase 5C hardware-backed authorization validation",
+  "secure_enclave_api_available" : true,
+  "signature_or_public_key_exported_by_runner" : false
+}

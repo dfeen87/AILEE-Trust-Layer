@@ -1,0 +1,1932 @@
+{
+  "protocol": "comparative-trust-domain-benchmark/v1",
+  "environment": {
+    "os": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 16,
+    "python_version": "3.13.13",
+    "packages": {
+      "numpy": "2.5.1",
+      "scipy": "1.18.0",
+      "matplotlib": "3.11.1",
+      "networkx": "3.6.1",
+      "pytest": "9.2.0",
+      "sympy": "1.14.0"
+    }
+  },
+  "timeout_s": 3.0,
+  "deterministic_scenarios": [
+    {
+      "scenario": "independent_n6_k3",
+      "assumptions_satisfied": true,
+      "n_components": 6,
+      "n_roots": 12,
+      "gt_kappa": 3,
+      "gt_min_cut_count": 8,
+      "solvers": {
+        "exhaustive_oracle": {
+          "task": "min_cut",
+          "kappa": 3,
+          "min_cut_count": 8,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 10,
+          "runtime_ms": 1.7279,
+          "peak_memory_kb": 4.71,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "fault_tree_mcs": {
+          "task": "min_cut",
+          "kappa": 3,
+          "min_cut_count": 8,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 8,
+          "runtime_ms": 0.3533,
+          "peak_memory_kb": 7.11,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "bdd_fta": {
+          "task": "min_cut",
+          "kappa": 3,
+          "min_cut_count": 8,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 17,
+          "runtime_ms": 0.2429,
+          "peak_memory_kb": 7.66,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "cmf_model": {
+          "task": "min_cut",
+          "kappa": 3,
+          "min_cut_count": 8,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 6,
+          "runtime_ms": 0.5077,
+          "peak_memory_kb": 6.87,
+          "timed_out": false,
+          "supported": true,
+          "notes": "CMF reduced 12 roots to 6 equivalence classes"
+        },
+        "ailee_hypergraph": {
+          "task": "min_cut",
+          "kappa": 3,
+          "min_cut_count": 8,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 12,
+          "runtime_ms": 2.0105,
+          "peak_memory_kb": 5.47,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "dep_graph_reachability": {
+          "task": "screening",
+          "kappa": null,
+          "min_cut_count": 0,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 30,
+          "runtime_ms": 3.2394,
+          "peak_memory_kb": 78.01,
+          "timed_out": false,
+          "supported": true,
+          "notes": "No single-root collapse; reachability alone does not solve kappa>=2"
+        }
+      }
+    },
+    {
+      "scenario": "universal_shared_n6_k3",
+      "assumptions_satisfied": true,
+      "n_components": 6,
+      "n_roots": 7,
+      "gt_kappa": 1,
+      "gt_min_cut_count": 1,
+      "solvers": {
+        "exhaustive_oracle": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 10,
+          "runtime_ms": 0.0875,
+          "peak_memory_kb": 2.95,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "fault_tree_mcs": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 1,
+          "runtime_ms": 0.1282,
+          "peak_memory_kb": 3.91,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "bdd_fta": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 14,
+          "runtime_ms": 0.1532,
+          "peak_memory_kb": 4.47,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "cmf_model": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 7,
+          "runtime_ms": 0.093,
+          "peak_memory_kb": 3.81,
+          "timed_out": false,
+          "supported": true,
+          "notes": "CMF single-cause screening detected kappa=1"
+        },
+        "ailee_hypergraph": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 7,
+          "runtime_ms": 0.093,
+          "peak_memory_kb": 4.06,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "dep_graph_reachability": {
+          "task": "screening",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 25,
+          "runtime_ms": 0.3807,
+          "peak_memory_kb": 18.28,
+          "timed_out": false,
+          "supported": true,
+          "notes": "Single-root reachability collapse detected"
+        }
+      }
+    },
+    {
+      "scenario": "non_transitive_chain_4",
+      "assumptions_satisfied": true,
+      "n_components": 4,
+      "n_roots": 7,
+      "gt_kappa": 2,
+      "gt_min_cut_count": 4,
+      "solvers": {
+        "exhaustive_oracle": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 4,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 7,
+          "runtime_ms": 0.1898,
+          "peak_memory_kb": 2.35,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "fault_tree_mcs": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 4,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 4,
+          "runtime_ms": 0.1575,
+          "peak_memory_kb": 3.69,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "bdd_fta": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 4,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 11,
+          "runtime_ms": 0.1258,
+          "peak_memory_kb": 3.63,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "cmf_model": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 4,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 7,
+          "runtime_ms": 0.3674,
+          "peak_memory_kb": 4.41,
+          "timed_out": false,
+          "supported": true,
+          "notes": "CMF reduced 7 roots to 7 equivalence classes"
+        },
+        "ailee_hypergraph": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 4,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 7,
+          "runtime_ms": 0.2097,
+          "peak_memory_kb": 3.07,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "dep_graph_reachability": {
+          "task": "screening",
+          "kappa": null,
+          "min_cut_count": 0,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": true,
+          "representation_size": 21,
+          "runtime_ms": 0.265,
+          "peak_memory_kb": 13.45,
+          "timed_out": false,
+          "supported": true,
+          "notes": "No single-root collapse; reachability alone does not solve kappa>=2"
+        }
+      }
+    },
+    {
+      "scenario": "counterexample_nonmonotone_bypass",
+      "assumptions_satisfied": false,
+      "n_components": 4,
+      "n_roots": 4,
+      "gt_kappa": 1,
+      "gt_min_cut_count": 1,
+      "solvers": {
+        "exhaustive_oracle": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 8,
+          "runtime_ms": 0.0433,
+          "peak_memory_kb": 1.34,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "fault_tree_mcs": {
+          "task": "min_cut",
+          "kappa": null,
+          "min_cut_count": 0,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 0,
+          "runtime_ms": 0.0086,
+          "peak_memory_kb": 0.8,
+          "timed_out": false,
+          "supported": false,
+          "notes": "Non-monotone fault tree outside classical MOCUS assumptions"
+        },
+        "bdd_fta": {
+          "task": "min_cut",
+          "kappa": 1,
+          "min_cut_count": 1,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 11,
+          "runtime_ms": 0.1025,
+          "peak_memory_kb": 3.19,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "cmf_model": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 2,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": true,
+          "false_collapse": false,
+          "representation_size": 4,
+          "runtime_ms": 0.2222,
+          "peak_memory_kb": 2.92,
+          "timed_out": false,
+          "supported": true,
+          "notes": "CMF reduced 4 roots to 4 equivalence classes"
+        },
+        "ailee_hypergraph": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 2,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": true,
+          "false_collapse": false,
+          "representation_size": 4,
+          "runtime_ms": 0.0929,
+          "peak_memory_kb": 2.05,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "dep_graph_reachability": {
+          "task": "screening",
+          "kappa": null,
+          "min_cut_count": 0,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": true,
+          "false_collapse": false,
+          "representation_size": 12,
+          "runtime_ms": 0.2264,
+          "peak_memory_kb": 9.57,
+          "timed_out": false,
+          "supported": true,
+          "notes": "No single-root collapse; reachability alone does not solve kappa>=2 (note: non-OR / non-monotone gates ignored by graph reachability)"
+        }
+      }
+    },
+    {
+      "scenario": "counterexample_conjunctive_threshold",
+      "assumptions_satisfied": false,
+      "n_components": 2,
+      "n_roots": 5,
+      "gt_kappa": 4,
+      "gt_min_cut_count": 3,
+      "solvers": {
+        "exhaustive_oracle": {
+          "task": "min_cut",
+          "kappa": 4,
+          "min_cut_count": 3,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 8,
+          "runtime_ms": 0.1788,
+          "peak_memory_kb": 1.96,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "fault_tree_mcs": {
+          "task": "min_cut",
+          "kappa": 4,
+          "min_cut_count": 3,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 3,
+          "runtime_ms": 0.67,
+          "peak_memory_kb": 4.47,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "bdd_fta": {
+          "task": "min_cut",
+          "kappa": 4,
+          "min_cut_count": 3,
+          "kappa_match_gt": true,
+          "min_cut_exact_match": true,
+          "min_cut_jaccard": 1.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 17,
+          "runtime_ms": 0.1859,
+          "peak_memory_kb": 4.7,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "cmf_model": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 6,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 2,
+          "runtime_ms": 0.1875,
+          "peak_memory_kb": 3.22,
+          "timed_out": false,
+          "supported": true,
+          "notes": "CMF reduced 5 roots to 2 equivalence classes"
+        },
+        "ailee_hypergraph": {
+          "task": "min_cut",
+          "kappa": 2,
+          "min_cut_count": 6,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 5,
+          "runtime_ms": 0.1226,
+          "peak_memory_kb": 2.48,
+          "timed_out": false,
+          "supported": true,
+          "notes": ""
+        },
+        "dep_graph_reachability": {
+          "task": "screening",
+          "kappa": null,
+          "min_cut_count": 0,
+          "kappa_match_gt": false,
+          "min_cut_exact_match": false,
+          "min_cut_jaccard": 0.0,
+          "false_independence": false,
+          "false_collapse": false,
+          "representation_size": 12,
+          "runtime_ms": 0.1845,
+          "peak_memory_kb": 9.72,
+          "timed_out": false,
+          "supported": true,
+          "notes": "No single-root collapse; reachability alone does not solve kappa>=2 (note: non-OR / non-monotone gates ignored by graph reachability)"
+        }
+      }
+    }
+  ],
+  "all_mcs_workload": [
+    {
+      "scenario": "independent_n6_k3",
+      "n_roots": 12,
+      "gt_mcs_count": 8,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 3,
+          "mcs_count": 8,
+          "mcs_exact_match_gt": true,
+          "representation_size": 8,
+          "runtime_ms": 33.1255,
+          "peak_memory_kb": 6.29,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 3,
+          "mcs_count": 8,
+          "mcs_exact_match_gt": true,
+          "representation_size": 8,
+          "runtime_ms": 0.2051,
+          "peak_memory_kb": 5.8,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 3,
+          "mcs_count": 8,
+          "mcs_exact_match_gt": true,
+          "representation_size": 17,
+          "runtime_ms": 0.2822,
+          "peak_memory_kb": 10.27,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "universal_shared_n6_k3",
+      "n_roots": 7,
+      "gt_mcs_count": 2,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 1,
+          "mcs_count": 2,
+          "mcs_exact_match_gt": true,
+          "representation_size": 2,
+          "runtime_ms": 0.9141,
+          "peak_memory_kb": 3.35,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 1,
+          "mcs_count": 2,
+          "mcs_exact_match_gt": true,
+          "representation_size": 2,
+          "runtime_ms": 0.1448,
+          "peak_memory_kb": 3.75,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 1,
+          "mcs_count": 2,
+          "mcs_exact_match_gt": true,
+          "representation_size": 14,
+          "runtime_ms": 0.1748,
+          "peak_memory_kb": 4.99,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "non_transitive_chain_4",
+      "n_roots": 7,
+      "gt_mcs_count": 4,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 2,
+          "mcs_count": 4,
+          "mcs_exact_match_gt": true,
+          "representation_size": 4,
+          "runtime_ms": 0.9145,
+          "peak_memory_kb": 3.48,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "mcs_count": 4,
+          "mcs_exact_match_gt": true,
+          "representation_size": 4,
+          "runtime_ms": 0.1103,
+          "peak_memory_kb": 3.49,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 2,
+          "mcs_count": 4,
+          "mcs_exact_match_gt": true,
+          "representation_size": 11,
+          "runtime_ms": 0.1681,
+          "peak_memory_kb": 5.94,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "mcs_sparse_n7_r12_p0.25_s0",
+      "n_roots": 12,
+      "gt_mcs_count": 29,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 2,
+          "mcs_count": 29,
+          "mcs_exact_match_gt": true,
+          "representation_size": 29,
+          "runtime_ms": 24.0972,
+          "peak_memory_kb": 16.14,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "mcs_count": 29,
+          "mcs_exact_match_gt": true,
+          "representation_size": 29,
+          "runtime_ms": 1.2717,
+          "peak_memory_kb": 31.77,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 2,
+          "mcs_count": 29,
+          "mcs_exact_match_gt": true,
+          "representation_size": 142,
+          "runtime_ms": 2.1073,
+          "peak_memory_kb": 56.53,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "mcs_sparse_n7_r12_p0.25_s1",
+      "n_roots": 12,
+      "gt_mcs_count": 13,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 2,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 13,
+          "runtime_ms": 32.954,
+          "peak_memory_kb": 9.28,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 13,
+          "runtime_ms": 0.7346,
+          "peak_memory_kb": 14.98,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 2,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 63,
+          "runtime_ms": 0.8879,
+          "peak_memory_kb": 17.0,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "mcs_sparse_n7_r12_p0.25_s2",
+      "n_roots": 12,
+      "gt_mcs_count": 5,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 2,
+          "mcs_count": 5,
+          "mcs_exact_match_gt": true,
+          "representation_size": 5,
+          "runtime_ms": 39.6357,
+          "peak_memory_kb": 6.37,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "mcs_count": 5,
+          "mcs_exact_match_gt": true,
+          "representation_size": 5,
+          "runtime_ms": 0.4384,
+          "peak_memory_kb": 9.24,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 2,
+          "mcs_count": 5,
+          "mcs_exact_match_gt": true,
+          "representation_size": 36,
+          "runtime_ms": 0.4375,
+          "peak_memory_kb": 9.86,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "mcs_sparse_n7_r12_p0.25_s3",
+      "n_roots": 12,
+      "gt_mcs_count": 16,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 2,
+          "mcs_count": 16,
+          "mcs_exact_match_gt": true,
+          "representation_size": 16,
+          "runtime_ms": 29.2082,
+          "peak_memory_kb": 9.31,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "mcs_count": 16,
+          "mcs_exact_match_gt": true,
+          "representation_size": 16,
+          "runtime_ms": 0.6484,
+          "peak_memory_kb": 12.77,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 2,
+          "mcs_count": 16,
+          "mcs_exact_match_gt": true,
+          "representation_size": 55,
+          "runtime_ms": 0.821,
+          "peak_memory_kb": 18.85,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    },
+    {
+      "scenario": "mcs_sparse_n7_r12_p0.25_s4",
+      "n_roots": 12,
+      "gt_mcs_count": 13,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa": 1,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 13,
+          "runtime_ms": 26.5195,
+          "peak_memory_kb": 9.09,
+          "timed_out": false,
+          "supported": true
+        },
+        "fault_tree_mcs": {
+          "kappa": 1,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 13,
+          "runtime_ms": 0.7873,
+          "peak_memory_kb": 18.35,
+          "timed_out": false,
+          "supported": true
+        },
+        "bdd_fta": {
+          "kappa": 1,
+          "mcs_count": 13,
+          "mcs_exact_match_gt": true,
+          "representation_size": 73,
+          "runtime_ms": 0.8218,
+          "peak_memory_kb": 17.3,
+          "timed_out": false,
+          "supported": true
+        }
+      }
+    }
+  ],
+  "seeded_summaries": [
+    {
+      "family": "sparse_random_monotone_20seeds",
+      "seed_count": 20,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 1.0751,
+            "std": 0.496,
+            "median": 1.3048,
+            "min": 0.2467,
+            "max": 1.549
+          },
+          "peak_memory_kb": {
+            "mean": 5.383,
+            "std": 0.6368,
+            "median": 5.48,
+            "min": 4.3,
+            "max": 6.34
+          },
+          "representation_size": {
+            "mean": 38.1,
+            "std": 6.8434,
+            "median": 39.0,
+            "min": 27.0,
+            "max": 49.0
+          }
+        },
+        "fault_tree_mcs": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.6554,
+            "std": 0.2323,
+            "median": 0.5966,
+            "min": 0.2939,
+            "max": 1.0608
+          },
+          "peak_memory_kb": {
+            "mean": 9.6605,
+            "std": 2.7614,
+            "median": 8.935,
+            "min": 6.2,
+            "max": 16.12
+          },
+          "representation_size": {
+            "mean": 6.0,
+            "std": 4.9418,
+            "median": 4.5,
+            "min": 1.0,
+            "max": 16.0
+          }
+        },
+        "bdd_fta": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.848,
+            "std": 0.2932,
+            "median": 0.8112,
+            "min": 0.4073,
+            "max": 1.2945
+          },
+          "peak_memory_kb": {
+            "mean": 17.0015,
+            "std": 5.7377,
+            "median": 17.715,
+            "min": 8.33,
+            "max": 29.49
+          },
+          "representation_size": {
+            "mean": 78.15,
+            "std": 31.1385,
+            "median": 70.0,
+            "min": 36.0,
+            "max": 140.0
+          }
+        },
+        "cmf_model": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.4404,
+            "std": 0.2277,
+            "median": 0.4445,
+            "min": 0.0972,
+            "max": 0.8201
+          },
+          "peak_memory_kb": {
+            "mean": 5.6655,
+            "std": 1.0506,
+            "median": 5.87,
+            "min": 3.56,
+            "max": 7.32
+          },
+          "representation_size": {
+            "mean": 10.9,
+            "std": 1.5861,
+            "median": 10.5,
+            "min": 9.0,
+            "max": 14.0
+          }
+        },
+        "ailee_hypergraph": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.4369,
+            "std": 0.1921,
+            "median": 0.5115,
+            "min": 0.116,
+            "max": 0.6367
+          },
+          "peak_memory_kb": {
+            "mean": 5.079,
+            "std": 0.4079,
+            "median": 5.115,
+            "min": 4.3,
+            "max": 5.82
+          },
+          "representation_size": {
+            "mean": 11.75,
+            "std": 1.1642,
+            "median": 12.0,
+            "min": 10.0,
+            "max": 14.0
+          }
+        },
+        "dep_graph_reachability": {
+          "kappa_match_rate": 0.25,
+          "min_cut_exact_rate": 0.25,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.6,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.5063,
+            "std": 0.0758,
+            "median": 0.4905,
+            "min": 0.4567,
+            "max": 0.8209
+          },
+          "peak_memory_kb": {
+            "mean": 24.6835,
+            "std": 1.8213,
+            "median": 24.415,
+            "min": 21.94,
+            "max": 28.37
+          },
+          "representation_size": {
+            "mean": 45.6,
+            "std": 4.1218,
+            "median": 45.0,
+            "min": 39.0,
+            "max": 54.0
+          }
+        }
+      }
+    },
+    {
+      "family": "dense_random_monotone_20seeds",
+      "seed_count": 20,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3928,
+            "std": 0.3299,
+            "median": 0.3189,
+            "min": 0.2987,
+            "max": 1.7932
+          },
+          "peak_memory_kb": {
+            "mean": 9.5265,
+            "std": 0.7846,
+            "median": 9.53,
+            "min": 7.77,
+            "max": 11.01
+          },
+          "representation_size": {
+            "mean": 85.65,
+            "std": 9.343,
+            "median": 86.0,
+            "min": 63.0,
+            "max": 103.0
+          }
+        },
+        "fault_tree_mcs": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 1.1346,
+            "std": 0.2893,
+            "median": 1.1109,
+            "min": 0.8426,
+            "max": 2.1317
+          },
+          "peak_memory_kb": {
+            "mean": 17.4285,
+            "std": 3.8785,
+            "median": 16.945,
+            "min": 13.76,
+            "max": 31.86
+          },
+          "representation_size": {
+            "mean": 6.65,
+            "std": 5.7699,
+            "median": 5.0,
+            "min": 3.0,
+            "max": 30.0
+          }
+        },
+        "bdd_fta": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 2.3447,
+            "std": 0.4848,
+            "median": 2.2353,
+            "min": 1.8061,
+            "max": 3.8861
+          },
+          "peak_memory_kb": {
+            "mean": 41.021,
+            "std": 11.7739,
+            "median": 34.915,
+            "min": 31.2,
+            "max": 67.33
+          },
+          "representation_size": {
+            "mean": 228.4,
+            "std": 32.7131,
+            "median": 221.5,
+            "min": 175.0,
+            "max": 279.0
+          }
+        },
+        "cmf_model": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1752,
+            "std": 0.2126,
+            "median": 0.1267,
+            "min": 0.1196,
+            "max": 1.0781
+          },
+          "peak_memory_kb": {
+            "mean": 8.6915,
+            "std": 1.1864,
+            "median": 8.48,
+            "min": 5.62,
+            "max": 10.2
+          },
+          "representation_size": {
+            "mean": 13.95,
+            "std": 0.2236,
+            "median": 14.0,
+            "min": 13.0,
+            "max": 14.0
+          }
+        },
+        "ailee_hypergraph": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1973,
+            "std": 0.1361,
+            "median": 0.1652,
+            "min": 0.155,
+            "max": 0.7745
+          },
+          "peak_memory_kb": {
+            "mean": 9.724,
+            "std": 1.1021,
+            "median": 9.52,
+            "min": 6.99,
+            "max": 11.24
+          },
+          "representation_size": {
+            "mean": 13.95,
+            "std": 0.2236,
+            "median": 14.0,
+            "min": 13.0,
+            "max": 14.0
+          }
+        },
+        "dep_graph_reachability": {
+          "kappa_match_rate": 0.95,
+          "min_cut_exact_rate": 0.95,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.05,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.6313,
+            "std": 0.0282,
+            "median": 0.6271,
+            "min": 0.5822,
+            "max": 0.6877
+          },
+          "peak_memory_kb": {
+            "mean": 38.4035,
+            "std": 1.9551,
+            "median": 38.28,
+            "min": 33.27,
+            "max": 41.27
+          },
+          "representation_size": {
+            "mean": 86.0,
+            "std": 6.0437,
+            "median": 87.0,
+            "min": 72.0,
+            "max": 95.0
+          }
+        }
+      }
+    },
+    {
+      "family": "hidden_common_mode_unflattened_20seeds",
+      "seed_count": 20,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.075,
+            "std": 0.002,
+            "median": 0.0747,
+            "min": 0.0726,
+            "max": 0.0805
+          },
+          "peak_memory_kb": {
+            "mean": 2.3635,
+            "std": 0.0544,
+            "median": 2.32,
+            "min": 2.3,
+            "max": 2.49
+          },
+          "representation_size": {
+            "mean": 10.5,
+            "std": 0.607,
+            "median": 10.0,
+            "min": 10.0,
+            "max": 12.0
+          }
+        },
+        "fault_tree_mcs": {
+          "kappa_match_rate": 0.0,
+          "min_cut_exact_rate": 0.0,
+          "false_independence_rate": 1.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1163,
+            "std": 0.0032,
+            "median": 0.1153,
+            "min": 0.1133,
+            "max": 0.1259
+          },
+          "peak_memory_kb": {
+            "mean": 1.78,
+            "std": 0.0,
+            "median": 1.78,
+            "min": 1.78,
+            "max": 1.78
+          },
+          "representation_size": {
+            "mean": 1.0,
+            "std": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "bdd_fta": {
+          "kappa_match_rate": 0.0,
+          "min_cut_exact_rate": 0.0,
+          "false_independence_rate": 1.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.0735,
+            "std": 0.0039,
+            "median": 0.0721,
+            "min": 0.0708,
+            "max": 0.086
+          },
+          "peak_memory_kb": {
+            "mean": 2.652,
+            "std": 0.1952,
+            "median": 2.58,
+            "min": 2.46,
+            "max": 3.14
+          },
+          "representation_size": {
+            "mean": 8.0,
+            "std": 0.0,
+            "median": 8.0,
+            "min": 8.0,
+            "max": 8.0
+          }
+        },
+        "cmf_model": {
+          "kappa_match_rate": 0.0,
+          "min_cut_exact_rate": 0.0,
+          "false_independence_rate": 1.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3748,
+            "std": 0.0613,
+            "median": 0.3567,
+            "min": 0.3545,
+            "max": 0.6307
+          },
+          "peak_memory_kb": {
+            "mean": 4.5725,
+            "std": 0.0112,
+            "median": 4.57,
+            "min": 4.57,
+            "max": 4.62
+          },
+          "representation_size": {
+            "mean": 6.0,
+            "std": 0.0,
+            "median": 6.0,
+            "min": 6.0,
+            "max": 6.0
+          }
+        },
+        "ailee_hypergraph": {
+          "kappa_match_rate": 0.0,
+          "min_cut_exact_rate": 0.0,
+          "false_independence_rate": 1.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.2839,
+            "std": 0.0033,
+            "median": 0.2828,
+            "min": 0.2813,
+            "max": 0.296
+          },
+          "peak_memory_kb": {
+            "mean": 3.1,
+            "std": 0.0,
+            "median": 3.1,
+            "min": 3.1,
+            "max": 3.1
+          },
+          "representation_size": {
+            "mean": 6.0,
+            "std": 0.0,
+            "median": 6.0,
+            "min": 6.0,
+            "max": 6.0
+          }
+        },
+        "dep_graph_reachability": {
+          "kappa_match_rate": 0.0,
+          "min_cut_exact_rate": 0.0,
+          "false_independence_rate": 1.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3322,
+            "std": 0.102,
+            "median": 0.3084,
+            "min": 0.2945,
+            "max": 0.7639
+          },
+          "peak_memory_kb": {
+            "mean": 17.0245,
+            "std": 1.2648,
+            "median": 17.91,
+            "min": 15.09,
+            "max": 18.09
+          },
+          "representation_size": {
+            "mean": 38.55,
+            "std": 1.0501,
+            "median": 39.0,
+            "min": 37.0,
+            "max": 41.0
+          }
+        }
+      }
+    },
+    {
+      "family": "hidden_common_mode_flattened_20seeds",
+      "seed_count": 20,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.0746,
+            "std": 0.0014,
+            "median": 0.0742,
+            "min": 0.073,
+            "max": 0.0777
+          },
+          "peak_memory_kb": {
+            "mean": 2.3645,
+            "std": 0.0534,
+            "median": 2.32,
+            "min": 2.32,
+            "max": 2.49
+          },
+          "representation_size": {
+            "mean": 10.5,
+            "std": 0.607,
+            "median": 10.0,
+            "min": 10.0,
+            "max": 12.0
+          }
+        },
+        "fault_tree_mcs": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1227,
+            "std": 0.0065,
+            "median": 0.1203,
+            "min": 0.1154,
+            "max": 0.136
+          },
+          "peak_memory_kb": {
+            "mean": 3.604,
+            "std": 0.2823,
+            "median": 3.37,
+            "min": 3.37,
+            "max": 4.25
+          },
+          "representation_size": {
+            "mean": 1.0,
+            "std": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "bdd_fta": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1366,
+            "std": 0.0054,
+            "median": 0.1361,
+            "min": 0.1263,
+            "max": 0.1542
+          },
+          "peak_memory_kb": {
+            "mean": 3.5645,
+            "std": 0.1672,
+            "median": 3.68,
+            "min": 3.37,
+            "max": 3.85
+          },
+          "representation_size": {
+            "mean": 13.1,
+            "std": 0.9679,
+            "median": 13.5,
+            "min": 12.0,
+            "max": 14.0
+          }
+        },
+        "cmf_model": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1442,
+            "std": 0.0601,
+            "median": 0.1297,
+            "min": 0.1275,
+            "max": 0.3993
+          },
+          "peak_memory_kb": {
+            "mean": 7.406,
+            "std": 0.1692,
+            "median": 7.38,
+            "min": 6.85,
+            "max": 7.64
+          },
+          "representation_size": {
+            "mean": 7.0,
+            "std": 0.0,
+            "median": 7.0,
+            "min": 7.0,
+            "max": 7.0
+          }
+        },
+        "ailee_hypergraph": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1328,
+            "std": 0.0021,
+            "median": 0.1323,
+            "min": 0.1305,
+            "max": 0.1391
+          },
+          "peak_memory_kb": {
+            "mean": 8.0175,
+            "std": 0.1223,
+            "median": 7.93,
+            "min": 7.93,
+            "max": 8.18
+          },
+          "representation_size": {
+            "mean": 7.0,
+            "std": 0.0,
+            "median": 7.0,
+            "min": 7.0,
+            "max": 7.0
+          }
+        },
+        "dep_graph_reachability": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3786,
+            "std": 0.0616,
+            "median": 0.3639,
+            "min": 0.3515,
+            "max": 0.6375
+          },
+          "peak_memory_kb": {
+            "mean": 19.572,
+            "std": 1.3144,
+            "median": 20.37,
+            "min": 17.52,
+            "max": 20.98
+          },
+          "representation_size": {
+            "mean": 38.55,
+            "std": 1.0501,
+            "median": 39.0,
+            "min": 37.0,
+            "max": 41.0
+          }
+        }
+      }
+    },
+    {
+      "family": "nested_dag_flattened_20seeds",
+      "seed_count": 20,
+      "solvers": {
+        "exhaustive_oracle": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1281,
+            "std": 0.0054,
+            "median": 0.1273,
+            "min": 0.1202,
+            "max": 0.1389
+          },
+          "peak_memory_kb": {
+            "mean": 4.114,
+            "std": 0.3143,
+            "median": 4.11,
+            "min": 3.73,
+            "max": 4.8
+          },
+          "representation_size": {
+            "mean": 25.25,
+            "std": 3.5075,
+            "median": 25.0,
+            "min": 21.0,
+            "max": 33.0
+          }
+        },
+        "fault_tree_mcs": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3092,
+            "std": 0.0525,
+            "median": 0.3068,
+            "min": 0.2473,
+            "max": 0.4332
+          },
+          "peak_memory_kb": {
+            "mean": 7.8575,
+            "std": 1.3191,
+            "median": 8.02,
+            "min": 6.0,
+            "max": 10.51
+          },
+          "representation_size": {
+            "mean": 4.85,
+            "std": 1.1367,
+            "median": 4.5,
+            "min": 3.0,
+            "max": 7.0
+          }
+        },
+        "bdd_fta": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.327,
+            "std": 0.0792,
+            "median": 0.3247,
+            "min": 0.2121,
+            "max": 0.4916
+          },
+          "peak_memory_kb": {
+            "mean": 6.329,
+            "std": 1.1462,
+            "median": 6.41,
+            "min": 4.67,
+            "max": 8.78
+          },
+          "representation_size": {
+            "mean": 24.55,
+            "std": 8.4944,
+            "median": 24.0,
+            "min": 11.0,
+            "max": 41.0
+          }
+        },
+        "cmf_model": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1178,
+            "std": 0.0107,
+            "median": 0.1208,
+            "min": 0.1002,
+            "max": 0.1337
+          },
+          "peak_memory_kb": {
+            "mean": 6.946,
+            "std": 1.0273,
+            "median": 7.025,
+            "min": 5.5,
+            "max": 8.53
+          },
+          "representation_size": {
+            "mean": 5.4,
+            "std": 1.0463,
+            "median": 5.5,
+            "min": 4.0,
+            "max": 7.0
+          }
+        },
+        "ailee_hypergraph": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.1228,
+            "std": 0.0135,
+            "median": 0.1268,
+            "min": 0.1013,
+            "max": 0.1448
+          },
+          "peak_memory_kb": {
+            "mean": 7.4365,
+            "std": 0.9144,
+            "median": 7.595,
+            "min": 5.96,
+            "max": 8.86
+          },
+          "representation_size": {
+            "mean": 5.45,
+            "std": 1.0501,
+            "median": 6.0,
+            "min": 4.0,
+            "max": 7.0
+          }
+        },
+        "dep_graph_reachability": {
+          "kappa_match_rate": 1.0,
+          "min_cut_exact_rate": 1.0,
+          "false_independence_rate": 0.0,
+          "false_collapse_rate": 0.0,
+          "timeout_rate": 0.0,
+          "runtime_ms": {
+            "mean": 0.3726,
+            "std": 0.1045,
+            "median": 0.3352,
+            "min": 0.3163,
+            "max": 0.6842
+          },
+          "peak_memory_kb": {
+            "mean": 18.419,
+            "std": 1.6599,
+            "median": 18.805,
+            "min": 14.95,
+            "max": 20.76
+          },
+          "representation_size": {
+            "mean": 44.2,
+            "std": 1.9894,
+            "median": 44.0,
+            "min": 40.0,
+            "max": 49.0
+          }
+        }
+      }
+    }
+  ],
+  "sensitivity_missing_deps": [
+    {
+      "drop_prob": 0.1,
+      "seed_count": 20,
+      "kappa_overestimate_count": 0,
+      "kappa_overestimate_rate": 0.0,
+      "k1_total": 11,
+      "k1_missed_count": 0,
+      "k1_missed_rate": 0.0
+    },
+    {
+      "drop_prob": 0.25,
+      "seed_count": 20,
+      "kappa_overestimate_count": 3,
+      "kappa_overestimate_rate": 0.15,
+      "k1_total": 11,
+      "k1_missed_count": 3,
+      "k1_missed_rate": 0.2727
+    },
+    {
+      "drop_prob": 0.5,
+      "seed_count": 20,
+      "kappa_overestimate_count": 9,
+      "kappa_overestimate_rate": 0.45,
+      "k1_total": 11,
+      "k1_missed_count": 6,
+      "k1_missed_rate": 0.5455
+    }
+  ],
+  "scaling_min_cut": [
+    {
+      "scenario": "scaling_c4_r12_k2",
+      "n_components": 4,
+      "n_roots": 12,
+      "true_kappa": 2,
+      "solvers": {
+        "bdd_fta": {
+          "kappa": 2,
+          "runtime_ms": 0.1693,
+          "peak_memory_kb": 4.73,
+          "representation_size": 17,
+          "timed_out": false
+        },
+        "cmf_model": {
+          "kappa": 2,
+          "runtime_ms": 0.2981,
+          "peak_memory_kb": 5.76,
+          "representation_size": 4,
+          "timed_out": false
+        },
+        "fault_tree_mcs": {
+          "kappa": 2,
+          "runtime_ms": 0.2178,
+          "peak_memory_kb": 6.01,
+          "representation_size": 9,
+          "timed_out": false
+        },
+        "ailee_hypergraph": {
+          "kappa": 2,
+          "runtime_ms": 0.5175,
+          "peak_memory_kb": 4.8,
+          "representation_size": 12,
+          "timed_out": false
+        }
+      }
+    },
+    {
+      "scenario": "scaling_c6_r18_k3",
+      "n_components": 6,
+      "n_roots": 18,
+      "true_kappa": 3,
+      "solvers": {
+        "bdd_fta": {
+          "kappa": 3,
+          "runtime_ms": 0.2727,
+          "peak_memory_kb": 8.31,
+          "representation_size": 29,
+          "timed_out": false
+        },
+        "cmf_model": {
+          "kappa": 3,
+          "runtime_ms": 0.5605,
+          "peak_memory_kb": 9.18,
+          "representation_size": 6,
+          "timed_out": false
+        },
+        "fault_tree_mcs": {
+          "kappa": 3,
+          "runtime_ms": 0.5528,
+          "peak_memory_kb": 14.41,
+          "representation_size": 27,
+          "timed_out": false
+        },
+        "ailee_hypergraph": {
+          "kappa": 3,
+          "runtime_ms": 5.9842,
+          "peak_memory_kb": 6.65,
+          "representation_size": 18,
+          "timed_out": false
+        }
+      }
+    },
+    {
+      "scenario": "scaling_c8_r24_k4",
+      "n_components": 8,
+      "n_roots": 24,
+      "true_kappa": 4,
+      "solvers": {
+        "bdd_fta": {
+          "kappa": 4,
+          "runtime_ms": 0.4644,
+          "peak_memory_kb": 17.86,
+          "representation_size": 44,
+          "timed_out": false
+        },
+        "cmf_model": {
+          "kappa": 4,
+          "runtime_ms": 1.2173,
+          "peak_memory_kb": 18.22,
+          "representation_size": 8,
+          "timed_out": false
+        },
+        "fault_tree_mcs": {
+          "kappa": 4,
+          "runtime_ms": 1.5437,
+          "peak_memory_kb": 41.53,
+          "representation_size": 81,
+          "timed_out": false
+        },
+        "ailee_hypergraph": {
+          "kappa": 4,
+          "runtime_ms": 77.4634,
+          "peak_memory_kb": 9.33,
+          "representation_size": 24,
+          "timed_out": false
+        }
+      }
+    },
+    {
+      "scenario": "scaling_c9_r27_k5",
+      "n_components": 9,
+      "n_roots": 27,
+      "true_kappa": 5,
+      "solvers": {
+        "bdd_fta": {
+          "kappa": 5,
+          "runtime_ms": 0.8884,
+          "peak_memory_kb": 21.87,
+          "representation_size": 62,
+          "timed_out": false
+        },
+        "cmf_model": {
+          "kappa": 5,
+          "runtime_ms": 3.5818,
+          "peak_memory_kb": 35.56,
+          "representation_size": 9,
+          "timed_out": false
+        },
+        "fault_tree_mcs": {
+          "kappa": 5,
+          "runtime_ms": 5.6854,
+          "peak_memory_kb": 171.76,
+          "representation_size": 243,
+          "timed_out": false
+        },
+        "ailee_hypergraph": {
+          "kappa": 5,
+          "runtime_ms": 644.4868,
+          "peak_memory_kb": 11.53,
+          "representation_size": 27,
+          "timed_out": false
+        }
+      }
+    },
+    {
+      "scenario": "scaling_c10_r30_k5",
+      "n_components": 10,
+      "n_roots": 30,
+      "true_kappa": 5,
+      "solvers": {
+        "bdd_fta": {
+          "kappa": 5,
+          "runtime_ms": 0.8802,
+          "peak_memory_kb": 21.46,
+          "representation_size": 62,
+          "timed_out": false
+        },
+        "cmf_model": {
+          "kappa": 5,
+          "runtime_ms": 2.8956,
+          "peak_memory_kb": 19.72,
+          "representation_size": 10,
+          "timed_out": false
+        },
+        "fault_tree_mcs": {
+          "kappa": 5,
+          "runtime_ms": 5.8592,
+          "peak_memory_kb": 171.98,
+          "representation_size": 243,
+          "timed_out": false
+        },
+        "ailee_hypergraph": {
+          "kappa": 5,
+          "runtime_ms": 1110.9767,
+          "peak_memory_kb": 12.3,
+          "representation_size": 30,
+          "timed_out": false
+        }
+      }
+    }
+  ]
+}

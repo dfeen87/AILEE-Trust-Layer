@@ -1,0 +1,30 @@
+{
+  "protocol": "phase5e-abstract-inductive-safety/v1",
+  "solver": "Z3 version 4.16.0 - 64 bit",
+  "scope": "symbolic abstract state-transition relation; not implementation equivalence",
+  "checks": {
+    "initiation": "unsat",
+    "inductive_state_invariant": "unsat",
+    "authorization_requires_all_controls_and_commit": "unsat",
+    "denial_preserves_spend_and_transaction_nonce": "unsat",
+    "containment_blocks_execution": "unsat",
+    "containment_persists_without_recovery": "unsat",
+    "recovery_requires_independent_bound_quorum_and_commit": "unsat",
+    "trusted_state_loss_cannot_clear_via_ordinary_recovery": "unsat",
+    "failed_commit_fails_closed": "unsat",
+    "healthy_restart_preserves_state": "unsat",
+    "untrusted_restart_contained": "unsat",
+    "monotone_sequences_epochs_nonces_spend": "unsat",
+    "policy_transition_cannot_release_containment": "unsat",
+    "policy_epoch_advances_only_on_authorized_commit": "unsat",
+    "advisory_noninterference_by_model_construction": "unsat",
+    "nominal_execution_reachable": "sat",
+    "operator_hold_reachable": "sat",
+    "ordinary_recovery_reachable": "sat"
+  },
+  "all_expected": true,
+  "safety_obligations_discharged": 15,
+  "safety_obligations_total": 15,
+  "nonvacuity_checks_satisfiable": 3,
+  "nonvacuity_checks_total": 3
+}

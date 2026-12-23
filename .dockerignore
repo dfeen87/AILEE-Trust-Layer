@@ -1,0 +1,10 @@
+.git
+.pytest_cache
+__pycache__
+*.pyc
+target
+build
+dist
+*.egg-info
+packages/ailee-ts/node_modules
+.DS_Store

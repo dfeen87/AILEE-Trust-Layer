@@ -1,0 +1,239 @@
+{
+  "protocol": "phase6-authenticated-network-and-enclave/v1",
+  "mode": "cross-vm",
+  "transport": "mutual-TLS-1.2+-and-HMAC-SHA256-anti-replay",
+  "os_environments_observed": [
+    "Darwin-arm64",
+    "Linux aarch64"
+  ],
+  "cross_os_vm_executed": true,
+  "same_physical_hypervisor_and_operator": true,
+  "proves_kappa_deploy_ge_2": false,
+  "auth_negative_probes": {
+    "rejected_missing_client_cert": true,
+    "rejected_forged_hmac": true,
+    "rejected_replayed_seq": true
+  },
+  "trace_steps_verified": 7,
+  "trace_all_matched": true,
+  "live_tls_network_fuzz": {
+    "valid_dry_run_passed": 20,
+    "tampered_rejected": 10,
+    "passed": true
+  },
+  "cross_runtime_fuzz_passed": true,
+  "secure_enclave_p256_adapter": {
+    "available": true,
+    "executed": true,
+    "device_platform": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "algorithm": "NIST-P256-ECDSA-SHA256",
+    "hardware_rooted": true,
+    "device_local_only": true,
+    "remote_hardware_attestation_verified": false,
+    "matches_bitcoin_l1_secp256k1": false,
+    "matches_phase5c_pq_intent_algorithms": false,
+    "signature_verified": true,
+    "tampered_digest_rejected": true,
+    "attestation_type": "apple_secure_enclave_p256_local_only"
+  },
+  "all_passed": true,
+  "elapsed_seconds": 13.156,
+  "rows": [
+    {
+      "name": "phase6_nominal_multidomain_exec",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 1,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 0,
+        "rec_nonce": 0,
+        "spent": 0
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000
+      }
+    },
+    {
+      "name": "phase6_exec_with_single_witness_outage",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 2,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 1,
+        "rec_nonce": 0,
+        "spent": 100000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_unilateral_r_rotation_denied",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 3,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_corrupt_primary_latches_T1",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 0,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_joint_rb_remediation_preserves_watermarks",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": true,
+        "S": 4,
+        "P_epoch": 1,
+        "K_epoch": 1,
+        "txn_nonce": 2,
+        "rec_nonce": 0,
+        "spent": 150000
+      },
+      "after": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 1,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_phase2_recovery_clears_K",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": true,
+        "T": false,
+        "S": 5,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 1,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      }
+    },
+    {
+      "name": "phase6_joint_rb_policy_rotation",
+      "matched": true,
+      "solver": [
+        "sat",
+        "unsat"
+      ],
+      "before": {
+        "K": false,
+        "T": false,
+        "S": 6,
+        "P_epoch": 2,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      },
+      "after": {
+        "K": false,
+        "T": false,
+        "S": 7,
+        "P_epoch": 3,
+        "K_epoch": 2,
+        "txn_nonce": 2,
+        "rec_nonce": 2,
+        "spent": 150000
+      }
+    }
+  ]
+}
