@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](https://github.com/dfeen87/ailee-trust-layer)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-11.0.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
+[![Version](https://img.shields.io/badge/version-11.1.0-blue.svg)](https://github.com/dfeen87/ailee-trust-layer)
 ---
 
 ## Table of Contents
@@ -1902,7 +1902,21 @@ It makes them **responsible**.
 
 ## Status & Roadmap
 
-### Current: v11.0.0 (Bitcoin Execution Governance — Research Preview)
+### Current: v11.1.0 (Game AI Governance — Research Preview)
+
+The source version is **v11.1.0**.
+This opt-in, engine-independent domain (`ailee.domains.game_ai`) adds
+Phase 1 architectural specifications, Phase 2 frozen concrete contracts and
+SHA-256-manifested defensive fixtures, and Phase 3 pure deterministic
+evaluation across 14 invariants (`GAI-01`..`GAI-14`). `ALLOW` denotes scoped
+eligibility only (`is_bearer_credential = False`), never execution
+authorization or a bearer credential. See the
+[Game AI domain record](ailee/domains/game_ai/README.md),
+[roadmap](ailee/domains/game_ai/ROADMAP.md), and
+[benchmarks](ailee/domains/game_ai/BENCHMARKS.md).
+**Scope:** Offline research preview; no live game-engine integration or production authorization is established.
+
+### Previous: v11.0.0 (Bitcoin Execution Governance — Research Preview)
 
 This research preview introduces the independent PSBT governance adapter and the Domain C experimental execution boundary. It combines transaction-specific post-quantum authorization, restricted synthetic signer enrollment, mutual IPC authentication, persistent continuity and containment, temporal checks, and reproducible installation qualification. Separate isolated Bitcoin Core experiments validate the classical operational and recovery spending conditions of the two-leaf Taproot descriptor. See the [research qualification checkpoint](docs/DOMAIN_C_RESEARCH_QUALIFICATION.md) for measured outcomes and limitations. The integrated signer remains restricted to synthetic outpoints; this release is not intended for production wallet deployment or the protection of real funds. Existing core trust semantics are not intentionally changed.
 
@@ -2095,7 +2109,7 @@ If you use AILEE in research or evaluation, please cite:
   author = {Feeney, Don Michael Jr.},
   title = {AILEE: Adaptive Integrity Layer for AI Decision Systems},
   year = {2025},
-  version = {11.0.0},
+  version = {11.1.0},
   url = {https://github.com/dfeen87/ailee-trust-layer}
 }
 ```
@@ -2140,7 +2154,7 @@ Email security details privately to the maintainer via GitHub.
 
 ---
 
-**AILEE Trust Layer v11.0.0 — Research Preview**
+**AILEE Trust Layer v11.1.0 — Game AI Governance & Research Preview**
 *Adaptive Integrity Layer for AI Decision Systems*
 
 Built with discipline. Deployed with confidence.
